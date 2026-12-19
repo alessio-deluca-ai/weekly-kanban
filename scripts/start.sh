@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+cd "$(dirname "$0")/.."
+
+docker build -t pm .
+docker rm -f pm >/dev/null 2>&1 || true
+docker run -d --rm --name pm -p 127.0.0.1:8000:8000 pm
+echo "Running at http://localhost:8000"

@@ -34,16 +34,16 @@ Success criteria: the user has approved this document. **User sign-off.**
 
 ## Part 2: Scaffolding
 
-- [ ] Create the FastAPI project in `backend/`, managed by uv, with a committed `uv.lock`
-- [ ] Add `GET /api/health`
-- [ ] Serve a placeholder static page at `/` that calls `/api/health` and shows the result
-- [ ] Write the `Dockerfile` and `.dockerignore` (excluding `.env`, `node_modules` and build output)
-- [ ] Write start and stop scripts in `scripts/`: one `.sh` pair for Mac and Linux, one `.ps1` pair for Windows
-- [ ] Update `backend/AGENTS.md` and `scripts/AGENTS.md`
+- [x] Create the FastAPI project in `backend/`, managed by uv, with a committed `uv.lock`
+- [x] Add `GET /api/health`
+- [x] Serve a placeholder static page at `/` that calls `/api/health` and shows the result
+- [x] Write the `Dockerfile` and `.dockerignore` (excluding `.env`, `node_modules` and build output)
+- [x] Write start and stop scripts in `scripts/`: one `.sh` pair for Mac and Linux, one `.ps1` pair for Windows
+- [x] Update `backend/AGENTS.md` and `scripts/AGENTS.md`
 
 Tests:
-- [ ] pytest: the health route returns 200, and `/` returns HTML
-- [ ] Manual: start, open the page, stop, start again
+- [x] pytest: the health route returns 200, and `/` returns HTML
+- [x] Manual: start, open the page, stop, start again
 
 Success criteria: one command starts the app, `http://localhost:8000` shows the page with a live API result, and one command stops it. The Windows scripts cannot be run on this Mac, so they need a check on a PC.
 

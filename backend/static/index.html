@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Project Management MVP</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 4rem auto; max-width: 40rem; padding: 0 1rem; color: #888888; }
+      h1 { color: #032147; border-bottom: 3px solid #ecad0a; padding-bottom: 0.5rem; }
+      #health { color: #209dd7; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <h1>Hello world</h1>
+    <p>API health: <span id="health">checking</span></p>
+    <script>
+      const health = document.getElementById("health");
+      fetch("/api/health")
+        .then((response) => response.json())
+        .then((data) => { health.textContent = data.status; })
+        .catch(() => { health.textContent = "unreachable"; });
+    </script>
+  </body>
+</html>
