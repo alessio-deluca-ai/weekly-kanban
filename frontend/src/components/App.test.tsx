@@ -1,11 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "@/components/App";
+import { testBoard } from "@/test/board";
 
 const fetchMock = vi.fn<typeof fetch>();
 
 const respond = (status: number) =>
   fetchMock.mockResolvedValueOnce(new Response(null, { status }));
+
+const respondWithBoard = () =>
+  fetchMock.mockResolvedValueOnce(Response.json(testBoard));
 
 const signIn = async (username: string, password: string) => {
   await userEvent.type(await screen.findByLabelText("Username"), username);
@@ -25,6 +29,7 @@ describe("App", () => {
 
   it("shows the board when already signed in", async () => {
     respond(200);
+    respondWithBoard();
     render(<App />);
     expect(await screen.findAllByTestId(/^column-/)).toHaveLength(5);
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
@@ -34,6 +39,7 @@ describe("App", () => {
     respond(401);
     render(<App />);
     respond(200);
+    respondWithBoard();
     await signIn("user", "password");
 
     expect(await screen.findAllByTestId(/^column-/)).toHaveLength(5);
@@ -71,11 +77,20 @@ describe("App", () => {
 
   it("returns to the login form after logging out", async () => {
     respond(200);
+    respondWithBoard();
     render(<App />);
+    const logout = await screen.findByRole("button", { name: "Log out" });
     respond(204);
-    await userEvent.click(await screen.findByRole("button", { name: "Log out" }));
+    await userEvent.click(logout);
 
     expect(await screen.findByLabelText("Username")).toBeInTheDocument();
-    expect(fetchMock.mock.calls[1][0]).toBe("/api/logout");
+    expect(fetchMock.mock.calls[2][0]).toBe("/api/logout");
+  });
+
+  it("returns to the login form when the session has expired", async () => {
+    respond(200);
+    respond(401);
+    render(<App />);
+    expect(await screen.findByLabelText("Username")).toBeInTheDocument();
   });
 });

@@ -114,19 +114,19 @@ Success criteria: all tests pass, and a saved board survives a stop and start of
 
 ## Part 7: Frontend + backend
 
-- [ ] Add a small API client
-- [ ] Load the board from the API after login, with loading and error states
-- [ ] Save after each add, edit, delete, move and rename. Saves are sent one at a time, in order
-- [ ] Save a column rename on blur or Enter, not on every keystroke
-- [ ] Add card editing: an Edit button opens title and details fields on the card, with Save and Cancel
-- [ ] If a save fails, show an error and reload the board from the server
-- [ ] Return to the login form on a 401
+- [x] Add a small API client
+- [x] Load the board from the API after login, with loading and error states
+- [x] Save after each add, edit, delete, move and rename. Saves are sent one at a time, in order
+- [x] Save a column rename on blur or Enter, not on every keystroke
+- [x] Add card editing: an Edit button opens title and details fields on the card, with Save and Cancel
+- [x] If a save fails, show an error and reload the board from the server
+- [x] Return to the login form on a 401
 
 Tests:
-- [ ] Vitest with a mocked API: load, each change, edit and cancel, failed save, 401
-- [ ] Playwright: add, edit, move, rename and delete, each still correct after a refresh
-- [ ] Playwright: dragging still works, and the Edit fields don't start a drag
-- [ ] Playwright runs against a throwaway container with an empty database, never the user's volume
+- [x] Vitest with a mocked API: load, each change, edit and cancel, failed save, 401
+- [x] Playwright: add, edit, move, rename and delete, each still correct after a refresh
+- [x] Playwright: dragging still works, and the Edit fields don't start a drag
+- [x] Playwright runs against a throwaway container with an empty database, never the user's volume
 
 Success criteria: every board change survives a refresh and a container restart.
 

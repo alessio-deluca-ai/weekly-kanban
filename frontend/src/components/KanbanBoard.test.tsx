@@ -1,55 +1,222 @@
-import { render, screen, within } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { DndContext, DragEndEvent } from "@dnd-kit/core";
 import { KanbanBoard } from "@/components/KanbanBoard";
+import type { BoardData } from "@/lib/kanban";
+import { testBoard } from "@/test/board";
 
-const getFirstColumn = () => screen.getAllByTestId(/column-/i)[0];
+// jsdom has no layout to drag across, so tests call the drag handler directly.
+let dragEnd: ComponentProps<typeof DndContext>["onDragEnd"];
+vi.mock("@dnd-kit/core", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@dnd-kit/core")>();
+  return {
+    ...actual,
+    DndContext: (props: ComponentProps<typeof DndContext>) => {
+      dragEnd = props.onDragEnd;
+      return <actual.DndContext {...props} />;
+    },
+  };
+});
 
-describe("KanbanBoard", () => {
-  it("renders five columns", () => {
-    render(<KanbanBoard onLogout={() => {}} />);
-    expect(screen.getAllByTestId(/column-/i)).toHaveLength(5);
+const fetchMock = vi.fn<typeof fetch>();
+const onSessionExpired = vi.fn();
+let stored: BoardData;
+let saves: BoardData[];
+
+const respondOnce = (status: number) =>
+  fetchMock.mockResolvedValueOnce(new Response(null, { status }));
+
+beforeEach(() => {
+  stored = testBoard;
+  saves = [];
+  onSessionExpired.mockReset();
+  fetchMock.mockReset();
+  fetchMock.mockImplementation(async (_url, init) => {
+    if (init?.method === "PUT") {
+      stored = JSON.parse(init.body as string);
+      saves.push(stored);
+      return new Response(null, { status: 204 });
+    }
+    return Response.json(stored);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const renderBoard = () =>
+  render(<KanbanBoard onLogout={() => {}} onSessionExpired={onSessionExpired} />);
+
+const renderLoadedBoard = async () => {
+  renderBoard();
+  await screen.findByTestId("column-col-backlog");
+};
+
+const column = (id: string) => within(screen.getByTestId(`column-${id}`));
+const click = (name: string | RegExp) =>
+  userEvent.click(screen.getByRole("button", { name }));
+
+describe("loading", () => {
+  it("shows a loading state, then the board", async () => {
+    renderBoard();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
+    expect(await screen.findAllByTestId(/^column-/)).toHaveLength(5);
+    expect(column("col-backlog").getByText("First")).toBeInTheDocument();
+    expect(saves).toHaveLength(0);
   });
 
-  it("renames a column", async () => {
-    render(<KanbanBoard onLogout={() => {}} />);
-    const column = getFirstColumn();
-    const input = within(column).getByLabelText("Column title");
+  it("shows an error and can try again", async () => {
+    respondOnce(500);
+    renderBoard();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load");
+    await click("Try again");
+    expect(await screen.findAllByTestId(/^column-/)).toHaveLength(5);
+  });
+
+  it("reports an expired session", async () => {
+    respondOnce(401);
+    renderBoard();
+    await waitFor(() => expect(onSessionExpired).toHaveBeenCalledOnce());
+  });
+});
+
+describe("changes", () => {
+  it("saves a rename once, on Enter", async () => {
+    await renderLoadedBoard();
+    const input = column("col-backlog").getByLabelText("Column title");
     await userEvent.clear(input);
-    await userEvent.type(input, "New Name");
-    expect(input).toHaveValue("New Name");
+    await userEvent.type(input, "Ideas");
+    expect(saves).toHaveLength(0);
+    await userEvent.keyboard("{Enter}");
+    expect(saves).toHaveLength(1);
+    expect(saves[0].columns[0].title).toBe("Ideas");
+    expect(column("col-backlog").getByLabelText("Column title")).toHaveValue("Ideas");
   });
 
-  it("adds and removes a card", async () => {
-    render(<KanbanBoard onLogout={() => {}} />);
-    const column = getFirstColumn();
-    const addButton = within(column).getByRole("button", {
-      name: /add a card/i,
-    });
-    await userEvent.click(addButton);
+  it("saves a rename on blur", async () => {
+    await renderLoadedBoard();
+    await userEvent.type(column("col-backlog").getByLabelText("Column title"), "!");
+    await userEvent.tab();
+    expect(saves.map((board) => board.columns[0].title)).toEqual(["Backlog!"]);
+  });
 
-    const titleInput = within(column).getByPlaceholderText(/card title/i);
-    await userEvent.type(titleInput, "New card");
-    const detailsInput = within(column).getByPlaceholderText(/details/i);
-    await userEvent.type(detailsInput, "Notes");
+  it("restores the old title when the new one is blank", async () => {
+    await renderLoadedBoard();
+    const input = column("col-backlog").getByLabelText("Column title");
+    await userEvent.clear(input);
+    await userEvent.tab();
+    expect(input).toHaveValue("Backlog");
+    expect(saves).toHaveLength(0);
+  });
 
-    await userEvent.click(within(column).getByRole("button", { name: /add card/i }));
+  it("adds a card", async () => {
+    await renderLoadedBoard();
+    const done = column("col-done");
+    await userEvent.click(done.getByRole("button", { name: /add a card/i }));
+    await userEvent.type(done.getByPlaceholderText("Card title"), "New card");
+    await userEvent.type(done.getByPlaceholderText("Details"), "Notes");
+    await userEvent.click(done.getByRole("button", { name: "Add card" }));
 
-    expect(within(column).getByText("New card")).toBeInTheDocument();
-
-    const deleteButton = within(column).getByRole("button", {
-      name: /delete new card/i,
-    });
-    await userEvent.click(deleteButton);
-
-    expect(within(column).queryByText("New card")).not.toBeInTheDocument();
+    expect(done.getByText("New card")).toBeInTheDocument();
+    const [id] = saves[0].columns[4].cardIds;
+    expect(saves[0].cards[id]).toEqual({ id, title: "New card", details: "Notes" });
   });
 
   it("removes only the chosen card", async () => {
-    render(<KanbanBoard onLogout={() => {}} />);
-    await userEvent.click(
-      screen.getByRole("button", { name: "Delete Align roadmap themes" })
-    );
+    await renderLoadedBoard();
+    await click("Delete First");
     expect(screen.queryByTestId("card-card-1")).not.toBeInTheDocument();
-    expect(screen.getAllByTestId(/^card-/)).toHaveLength(7);
+    expect(saves[0].columns[0].cardIds).toEqual(["card-2"]);
+    expect(Object.keys(saves[0].cards)).toEqual(["card-2", "card-3"]);
+  });
+
+  it("edits a card", async () => {
+    await renderLoadedBoard();
+    await click("Edit First");
+    const title = screen.getByLabelText("Title");
+    const details = screen.getByLabelText("Details");
+    expect(title).toHaveValue("First");
+    expect(details).toHaveValue("First details");
+    await userEvent.clear(title);
+    await userEvent.type(title, "Changed");
+    await userEvent.clear(details);
+    await userEvent.type(details, "New details");
+    await click("Save");
+
+    expect(screen.getByText("Changed")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Title")).not.toBeInTheDocument();
+    expect(saves).toEqual([
+      {
+        ...testBoard,
+        cards: {
+          ...testBoard.cards,
+          "card-1": { id: "card-1", title: "Changed", details: "New details" },
+        },
+      },
+    ]);
+  });
+
+  it("cancels an edit without saving", async () => {
+    await renderLoadedBoard();
+    await click("Edit First");
+    await userEvent.type(screen.getByLabelText("Title"), " changed");
+    await click("Cancel");
+    expect(screen.getByText("First")).toBeInTheDocument();
+    expect(saves).toHaveLength(0);
+  });
+
+  it("moves a card", async () => {
+    await renderLoadedBoard();
+    const drop = (active: string, over: string) =>
+      act(async () =>
+        dragEnd?.({ active: { id: active }, over: { id: over } } as DragEndEvent)
+      );
+    await drop("card-1", "col-done");
+    expect(column("col-done").getByText("First")).toBeInTheDocument();
+    expect(saves[0].columns[0].cardIds).toEqual(["card-2"]);
+    expect(saves[0].columns[4].cardIds).toEqual(["card-1"]);
+  });
+});
+
+describe("saving", () => {
+  it("sends one save at a time and finishes with the latest board", async () => {
+    await renderLoadedBoard();
+    const firstSave = Promise.withResolvers<Response>();
+    fetchMock.mockReturnValueOnce(firstSave.promise);
+    const puts = () =>
+      fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT").length;
+
+    await click("Delete First");
+    await click("Delete Second");
+    await click("Delete Third");
+    expect(puts()).toBe(1);
+
+    await act(async () => firstSave.resolve(new Response(null, { status: 204 })));
+    await waitFor(() => expect(stored.cards).toEqual({}));
+    expect(puts()).toBe(2);
+  });
+
+  it("shows an error and reloads the board when a save fails", async () => {
+    await renderLoadedBoard();
+    respondOnce(500);
+    await click("Delete First");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("could not be saved");
+    expect(screen.getByTestId("card-card-1")).toBeInTheDocument();
+
+    await click("Delete First");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(saves).toHaveLength(1);
+  });
+
+  it("reports a session that expires before a save", async () => {
+    await renderLoadedBoard();
+    respondOnce(401);
+    respondOnce(401);
+    await click("Delete First");
+    await waitFor(() => expect(onSessionExpired).toHaveBeenCalledOnce());
   });
 });

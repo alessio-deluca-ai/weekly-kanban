@@ -1,6 +1,6 @@
 # Frontend
 
-A one-page Kanban app behind a login. Board state is in memory, so a refresh resets it. There is no persistence or AI yet. It is exported as a static site and served by the backend from the container. See `docs/PLAN.md` for what comes next.
+A one-page Kanban app behind a login. The board is loaded from and saved to the backend. There is no AI yet. It is exported as a static site and served by the backend from the container. See `docs/PLAN.md` for what comes next.
 
 ## Stack
 
@@ -11,12 +11,17 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/app/page.tsx`: renders `App`
 - `src/app/layout.tsx`: page metadata and fonts (Space Grotesk for headings, Manrope for body), fetched from Google at build time
 - `src/app/globals.css`: the color scheme as CSS variables. Use these rather than hardcoded colors
-- `src/lib/kanban.ts`: data types, `initialData`, `moveCard` and `createId`
+- `src/lib/kanban.ts`: data types, `moveCard` and `createId`
+- `src/lib/api.ts`: board requests. Throws `UnauthorizedError` on a 401
+- `src/lib/useBoard.ts`: loads the board and saves changes, one save at a time. A failed save reloads the board
+- `src/test/board.ts`: sample board for unit tests
 - `src/components/App.tsx`: checks `/api/me`, then shows the login form or the board. Handles log out
 - `src/components/LoginForm.tsx`: sign in form, posts to `/api/login`
-- `src/components/KanbanBoard.tsx`: owns the board state, the change handlers and the drag context
-- `src/components/KanbanColumn.tsx`: drop target, editable title, card list, add form
-- `src/components/KanbanCard.tsx`: draggable card with a Remove button
+- `src/components/KanbanBoard.tsx`: the change handlers, the drag context, and the loading and error states
+- `src/components/KanbanColumn.tsx`: drop target, title, card list, add form
+- `src/components/ColumnTitle.tsx`: editable title, saved on blur or Enter
+- `src/components/KanbanCard.tsx`: draggable card with Edit and Remove buttons
+- `src/components/EditCardForm.tsx`: title and details fields shown on the card while editing
 - `src/components/KanbanCardPreview.tsx`: the card shown under the pointer while dragging
 - `src/components/NewCardForm.tsx`: expandable form for adding a card
 
@@ -26,8 +31,8 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 
 ## Behavior to know
 
-- Users can rename columns and add, delete and move cards. Cards cannot be edited yet (Part 7).
-- Column titles update state on every keystroke.
+- Every change saves the whole board.
+- A card cannot be dragged while it is being edited.
 - The whole card is the drag handle. A drag starts after 6px of movement, so buttons on the card still work.
 - Only pointer dragging is set up, not keyboard dragging.
 
@@ -38,6 +43,6 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `npm run build`: static export to `out/`
 - `npm run lint`: ESLint
 - `npm run test:unit`: Vitest, files in `src/**/*.test.ts(x)`
-- `npm run test:e2e`: Playwright, files in `tests/`. Runs against the container on port 8000, so run `scripts/start.sh` first, and again after any code change. A new Playwright version needs `npx playwright install chromium`
+- `npm run test:e2e`: Playwright, files in `tests/`. Builds the image and runs it as a throwaway container on port 8001 with an empty database, so the real board is never touched. A new Playwright version needs `npx playwright install chromium`
 
 Tests find elements through `data-testid="column-<id>"` and `data-testid="card-<id>"`.

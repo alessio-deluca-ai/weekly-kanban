@@ -69,7 +69,7 @@ At startup the backend:
 2. Adds the user `user` if missing
 3. Gives that user the demo board (five columns, eight cards) if they have no board
 
-Existing data is never changed. The demo board moves from the frontend to the backend, which becomes its only home once the frontend loads from the API (Part 7).
+Existing data is never changed. The demo board is in `backend/app/seed_board.json`.
 
 ## Location
 

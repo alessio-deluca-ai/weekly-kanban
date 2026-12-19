@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { KanbanBoard } from "@/components/KanbanBoard";
 import { LoginForm } from "@/components/LoginForm";
 
@@ -15,6 +15,8 @@ export const App = () => {
       .catch(() => setSession("signed-out"));
   }, []);
 
+  const handleSessionExpired = useCallback(() => setSession("signed-out"), []);
+
   const handleLogout = async () => {
     const response = await fetch("/api/logout", { method: "POST" });
     if (response.ok) {
@@ -28,5 +30,10 @@ export const App = () => {
   if (session === "signed-out") {
     return <LoginForm onLogin={() => setSession("signed-in")} />;
   }
-  return <KanbanBoard onLogout={handleLogout} />;
+  return (
+    <KanbanBoard
+      onLogout={handleLogout}
+      onSessionExpired={handleSessionExpired}
+    />
+  );
 };
