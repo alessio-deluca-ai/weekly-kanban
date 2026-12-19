@@ -1,37 +1,179 @@
-# High level steps for project
+# Project plan
 
-Part 1: Plan
+Work through the parts in order. Check items off as they are done. A part is complete only when its tests pass and its success criteria are met. Parts marked "User sign-off" stop until the user approves.
 
-Enrich this document to plan out each of these parts in detail, with substeps listed out as a checklist to be checked off by the agent, and with tests and success critieria for each. Also create an AGENTS.md file inside the frontend directory that describes the existing code there. Ensure the user checks and approves the plan.
+## Agreed decisions
 
-Part 2: Scaffolding
+- Board storage: one JSON document per user in SQLite. Each save replaces the whole board, so the last write wins.
+- Login: the backend checks the credentials and sets a signed session cookie. All board and AI routes require it.
+- Persistence: the SQLite file lives in a Docker volume and survives restarts.
+- First board: a new user starts with the demo's five columns and sample cards.
+- Columns are fixed: they can be renamed, but not added, removed or reordered, by the user or the AI.
+- Chat history: kept in the browser only and cleared on refresh. The frontend sends it with each question.
 
-Set up the Docker infrastructure, the backend in backend/ with FastAPI, and write the start and stop scripts in the scripts/ directory. This should serve example static HTML to confirm that a 'hello world' example works running locally and also make an API call.
+## Architecture
 
-Part 3: Add in Frontend
+One container, one port (8000). FastAPI serves the API under `/api` and the static NextJS export at `/`.
 
-Now update so that the frontend is statically built and served, so that the app has the demo Kanban board displayed at /. Comprehensive unit and integration tests.
+| Route | Purpose | Added in |
+| --- | --- | --- |
+| `GET /api/health` | Health check | Part 2 |
+| `POST /api/login`, `POST /api/logout`, `GET /api/me` | Session | Part 4 |
+| `GET /api/board`, `PUT /api/board` | Read and replace the board | Part 6 |
+| `POST /api/chat` | AI chat, with optional board update | Part 9 |
 
-Part 4: Add in a fake user sign in experience
+Tests: pytest (backend), Vitest (frontend units), Playwright (end to end, against the container).
 
-Now update so that on first hitting /, you need to log in with dummy credentials ("user", "password") in order to see the Kanban, and you can log out. Comprehensive tests.
+## Part 1: Plan
 
-Part 5: Database modeling
+- [x] Expand this document with substeps, tests and success criteria
+- [x] Create `frontend/AGENTS.md` describing the existing code
+- [x] User approves the plan
 
-Now propose a database schema for the Kanban, saving it as JSON. Document the database approach in docs/ and get user sign off.
+Success criteria: the user has approved this document. **User sign-off.**
 
-Part 6: Backend
+## Part 2: Scaffolding
 
-Now add API routes to allow the backend to read and change the Kanban for a given user; test this thoroughly with backend unit tests. The database should be created if it doesn't exist.
+- [ ] Create the FastAPI project in `backend/`, managed by uv, with a committed `uv.lock`
+- [ ] Add `GET /api/health`
+- [ ] Serve a placeholder static page at `/` that calls `/api/health` and shows the result
+- [ ] Write the `Dockerfile` and `.dockerignore` (excluding `.env`, `node_modules` and build output)
+- [ ] Write start and stop scripts in `scripts/`: one `.sh` pair for Mac and Linux, one `.ps1` pair for Windows
+- [ ] Update `backend/AGENTS.md` and `scripts/AGENTS.md`
 
-Part 7: Frontend + Backend
+Tests:
+- [ ] pytest: the health route returns 200, and `/` returns HTML
+- [ ] Manual: start, open the page, stop, start again
 
-Now have the frontend actually use the backend API, so that the app is a proper persistent Kanban board. Test very throughly.
+Success criteria: one command starts the app, `http://localhost:8000` shows the page with a live API result, and one command stops it. The Windows scripts cannot be run on this Mac, so they need a check on a PC.
 
-Part 8: AI connectivity
+## Part 3: Add in frontend
 
-Now allow the backend to make an AI call via OpenRouter. Test connectivity with a simple "2+2" test and ensure the AI call is working.
+- [ ] Upgrade NextJS and other dependencies to clear the known security warnings (`npm audit`), then rerun the existing tests
+- [ ] Set `output: "export"` in `next.config.ts`
+- [ ] Make the Docker build multi-stage: Node builds the site, and the Python image copies `out/`
+- [ ] Replace the placeholder page with the exported site
+- [ ] Point Playwright at the container on port 8000
 
-Part 9: Now extend the backend call so that it always calls the AI with the JSON of the Kanban board, plus the user's question (and conversation history). The AI should respond with Structured Outputs that includes the response to the user and optionaly an update to the Kanban. Test thoroughly.
+The fonts come from Google at build time, so the Docker build needs internet access.
 
-Part 10: Now add a beautiful sidebar widget to the UI supporting full AI chat, and allowing the LLM (as it determines) to update the Kanban based on its Structured Outputs. If the AI updates the Kanban, then the UI should refresh automatically.
+Tests:
+- [ ] Vitest: existing tests pass, plus tests for card removal and moves to an empty column
+- [ ] pytest: `/` and its static assets are served, and an unknown `/api` path returns 404
+- [ ] Playwright: the existing load, add and move tests pass against the container
+
+Success criteria: the demo board works at `/` from the container, with no Node process running.
+
+## Part 4: Fake user sign in
+
+- [ ] Add login, logout and "me" routes with the hardcoded credentials `user` / `password`
+- [ ] Use an HTTP-only, SameSite signed cookie. The signing key is generated at startup, so a restart signs the user out
+- [ ] Add a reusable backend dependency that returns 401 without a valid session
+- [ ] Add a login form using the project colors, with an error message for bad credentials
+- [ ] Show the login form or the board depending on `/api/me`, and add a log out button
+
+The static page itself is public. The API is what gets protected.
+
+Tests:
+- [ ] pytest: good login, bad login, logout, `/api/me` with and without a session, tampered cookie
+- [ ] Vitest: the form submits, shows errors, and switches to the board on success
+- [ ] Playwright: log in, refresh and stay logged in, log out, rejected login
+
+Success criteria: the board is visible only after login, and logout returns to the form.
+
+## Part 5: Database modeling
+
+- [ ] Write `docs/DATABASE.md` covering the schema, the board JSON format, creation and seeding
+
+Proposed starting point:
+
+- `users`: `id`, `username` (unique)
+- `boards`: `user_id` (primary key, references `users`), `data` (JSON text), `updated_at`
+
+Making `user_id` the primary key enforces one board per user. The JSON uses the frontend's existing `BoardData` shape. The password stays hardcoded in the backend for the MVP, so it is not stored.
+
+Success criteria: the user has approved `docs/DATABASE.md`. **User sign-off.**
+
+## Part 6: Backend board API
+
+- [ ] Create the database, tables, user and seed board at startup if they don't exist
+- [ ] Add Pydantic models matching `BoardData`
+- [ ] Add `GET /api/board` and `PUT /api/board` for the signed-in user
+- [ ] Reject a board with 422 if its column IDs or order differ from the stored ones, or if any card is missing, unlisted or listed twice
+- [ ] Mount a Docker volume for the database in the start scripts
+
+Tests (pytest, using a temporary database):
+- [ ] A missing database is created and seeded, and an existing one is left unchanged
+- [ ] A saved board is read back identically
+- [ ] Each invalid board case returns 422 and leaves the stored board unchanged
+- [ ] Both routes return 401 without a session
+- [ ] Two users' boards stay separate
+
+Success criteria: all tests pass, and a saved board survives a stop and start of the container.
+
+## Part 7: Frontend + backend
+
+- [ ] Add a small API client
+- [ ] Load the board from the API after login, with loading and error states
+- [ ] Save after each add, edit, delete, move and rename. Saves are sent one at a time, in order
+- [ ] Save a column rename on blur or Enter, not on every keystroke
+- [ ] Add card editing: an Edit button opens title and details fields on the card, with Save and Cancel
+- [ ] If a save fails, show an error and reload the board from the server
+- [ ] Return to the login form on a 401
+
+Tests:
+- [ ] Vitest with a mocked API: load, each change, edit and cancel, failed save, 401
+- [ ] Playwright: add, edit, move, rename and delete, each still correct after a refresh
+- [ ] Playwright: dragging still works, and the Edit fields don't start a drag
+- [ ] Playwright runs against a throwaway container with an empty database, never the user's volume
+
+Success criteria: every board change survives a refresh and a container restart.
+
+## Part 8: AI connectivity
+
+Requires `.env` with `OPENROUTER_API_KEY` in the project root (the user will add it).
+
+- [ ] Pass `.env` to the container at run time, never copying it into the image
+- [ ] Add an AI module that calls OpenRouter with `openai/gpt-oss-120b`
+- [ ] Return a clear error if the key is missing or the call fails
+
+Tests:
+- [ ] pytest with a mocked call: the request has the right model, and failures are handled
+- [ ] Live test, run separately from the normal suite: "What is 2+2?" returns an answer containing 4
+
+Success criteria: the live test passes from inside the container.
+
+## Part 9: AI chat with board updates
+
+- [ ] Add `POST /api/chat`, taking the question and conversation history
+- [ ] Send the AI the current board, the history and the question
+- [ ] Use Structured Outputs: `reply` (text) and `board` (a full updated board, or null)
+- [ ] Set OpenRouter's `require_parameters` so that only providers supporting Structured Outputs are used
+- [ ] Give new AI-created cards an ID on the backend
+- [ ] Validate the AI's board with the Part 6 rules and save it only if valid. Otherwise keep the stored board and return an error
+- [ ] Return the reply and the updated board, if any
+
+Strict output schemas need fixed field names, but `BoardData.cards` is keyed by card ID. The AI will therefore use columns containing a list of cards, and the backend will convert to and from `BoardData`.
+
+Tests:
+- [ ] pytest with mocked AI: reply only, create, edit, move, several changes at once, invalid board, malformed output, AI failure, 401
+- [ ] pytest: conversion to the AI format and back leaves the board unchanged
+- [ ] Live: a question leaves the board alone, and a request to create and move cards changes only those cards
+
+Success criteria: the AI can create, edit and move one or more cards, and bad AI output never changes the stored board.
+
+## Part 10: AI chat sidebar
+
+- [ ] Add a sidebar with message history, input, a "thinking" state and error messages, using the project colors
+- [ ] Keep the history in browser memory
+- [ ] Apply the returned board immediately when the AI changes it
+- [ ] Finish pending saves before sending a question, and make the board read-only until the reply arrives, so neither side overwrites the other
+- [ ] Make the sidebar collapsible, and usable on narrow screens
+- [ ] Write a minimal `README.md` with setup and run steps
+
+Tests:
+- [ ] Vitest with a mocked API: send, reply, board update, error, read-only while waiting
+- [ ] Playwright with a mocked chat response: the board updates without a refresh
+- [ ] Live: ask the AI to add a card, see it appear, refresh, and it is still there
+
+Success criteria: a user can log in, manage cards by hand or through chat, and see every change persist.
