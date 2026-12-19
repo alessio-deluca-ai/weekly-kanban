@@ -8,6 +8,7 @@ FastAPI app, managed by uv. Serves the API under `/api` and the static site at `
 - `app/auth.py`: login, logout and `/api/me`, with hardcoded credentials. Protect a route by adding a `CurrentUser` parameter, which returns 401 without a session
 - `app/board.py`: board models, validation and the `/api/board` routes
 - `app/db.py`: SQLite access. `DATABASE_PATH` sets the file, `pm.db` in the working directory by default. See `docs/DATABASE.md`
+- `app/ai.py`: calls the AI model through OpenRouter. Raises `AIError` with a message safe to show the user
 - `app/seed_board.json`: the demo board given to a new user
 - `tests/`: pytest
 
@@ -20,7 +21,8 @@ API routes take priority over static files.
 Run from `backend/`:
 
 - `uv sync`: install dependencies
-- `uv run pytest`: run the tests
+- `uv run pytest`: run the tests, without the live AI tests
+- `uv run --env-file ../.env pytest -m live`: run the live AI tests. These call OpenRouter and cost a little
 - `uv run uvicorn app.main:app --reload`: development server on port 8000
 
 The `Dockerfile` is in the project root. To run the container, see `scripts/`.

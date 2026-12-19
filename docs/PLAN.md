@@ -134,13 +134,13 @@ Success criteria: every board change survives a refresh and a container restart.
 
 Requires `.env` with `OPENROUTER_API_KEY` in the project root (the user will add it).
 
-- [ ] Pass `.env` to the container at run time, never copying it into the image
-- [ ] Add an AI module that calls OpenRouter with `openai/gpt-oss-120b`
-- [ ] Return a clear error if the key is missing or the call fails
+- [x] Pass `.env` to the container at run time, never copying it into the image
+- [x] Add an AI module that calls OpenRouter with `openai/gpt-oss-120b`
+- [x] Return a clear error if the key is missing or the call fails
 
 Tests:
-- [ ] pytest with a mocked call: the request has the right model, and failures are handled
-- [ ] Live test, run separately from the normal suite: "What is 2+2?" returns an answer containing 4
+- [x] pytest with a mocked call: the request has the right model, and failures are handled
+- [x] Live test, run separately from the normal suite: "What is 2+2?" returns an answer containing 4
 
 Success criteria: the live test passes from inside the container.
 
