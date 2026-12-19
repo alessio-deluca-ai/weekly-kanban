@@ -83,7 +83,8 @@ Success criteria: the board is visible only after login, and logout returns to t
 
 ## Part 5: Database modeling
 
-- [ ] Write `docs/DATABASE.md` covering the schema, the board JSON format, creation and seeding
+- [x] Write `docs/DATABASE.md` covering the schema, the board JSON format, creation and seeding
+- [x] User approves `docs/DATABASE.md`
 
 Proposed starting point:
 
