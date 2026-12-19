@@ -97,18 +97,18 @@ Success criteria: the user has approved `docs/DATABASE.md`. **User sign-off.**
 
 ## Part 6: Backend board API
 
-- [ ] Create the database, tables, user and seed board at startup if they don't exist
-- [ ] Add Pydantic models matching `BoardData`
-- [ ] Add `GET /api/board` and `PUT /api/board` for the signed-in user
-- [ ] Reject a board with 422 if its column IDs or order differ from the stored ones, or if any card is missing, unlisted or listed twice
-- [ ] Mount a Docker volume for the database in the start scripts
+- [x] Create the database, tables, user and seed board at startup if they don't exist
+- [x] Add Pydantic models matching `BoardData`
+- [x] Add `GET /api/board` and `PUT /api/board` for the signed-in user
+- [x] Reject a board with 422 if its column IDs or order differ from the stored ones, or if any card is missing, unlisted or listed twice
+- [x] Mount a Docker volume for the database in the start scripts
 
 Tests (pytest, using a temporary database):
-- [ ] A missing database is created and seeded, and an existing one is left unchanged
-- [ ] A saved board is read back identically
-- [ ] Each invalid board case returns 422 and leaves the stored board unchanged
-- [ ] Both routes return 401 without a session
-- [ ] Two users' boards stay separate
+- [x] A missing database is created and seeded, and an existing one is left unchanged
+- [x] A saved board is read back identically
+- [x] Each invalid board case returns 422 and leaves the stored board unchanged
+- [x] Both routes return 401 without a session
+- [x] Two users' boards stay separate
 
 Success criteria: all tests pass, and a saved board survives a stop and start of the container.
 
