@@ -5,8 +5,9 @@ FastAPI app, managed by uv. Serves the API under `/api` and the static site at `
 ## Layout
 
 - `app/main.py`: the app, its routes and the static site
-- `static/`: placeholder page, replaced by the NextJS export in Part 3
 - `tests/`: pytest
+
+The static site is the NextJS export in `frontend/out`. Run `npm run build` in `frontend/` first, or the app and its tests will not start.
 
 API routes take priority over static files.
 

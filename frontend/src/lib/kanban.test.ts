@@ -22,4 +22,11 @@ describe("moveCard", () => {
     expect(result[0].cardIds).toEqual(["card-2"]);
     expect(result[1].cardIds).toEqual(["card-3", "card-1"]);
   });
+
+  it("moves a card to an empty column", () => {
+    const columns = [...baseColumns, { id: "col-c", title: "C", cardIds: [] }];
+    const result = moveCard(columns, "card-3", "col-c");
+    expect(result[1].cardIds).toEqual([]);
+    expect(result[2].cardIds).toEqual(["card-3"]);
+  });
 });

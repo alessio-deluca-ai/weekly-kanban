@@ -43,4 +43,13 @@ describe("KanbanBoard", () => {
 
     expect(within(column).queryByText("New card")).not.toBeInTheDocument();
   });
+
+  it("removes only the chosen card", async () => {
+    render(<KanbanBoard />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Delete Align roadmap themes" })
+    );
+    expect(screen.queryByTestId("card-card-1")).not.toBeInTheDocument();
+    expect(screen.getAllByTestId(/^card-/)).toHaveLength(7);
+  });
 });

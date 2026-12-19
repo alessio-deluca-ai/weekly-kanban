@@ -1,6 +1,6 @@
 # Frontend
 
-A frontend-only Kanban demo: one page, with all state in memory, so a refresh resets the board. There is no login, API call, persistence or AI yet. See `docs/PLAN.md` for what comes next.
+A frontend-only Kanban demo: one page, with all state in memory, so a refresh resets the board. There is no login, API call, persistence or AI yet. It is exported as a static site and served by the backend from the container. See `docs/PLAN.md` for what comes next.
 
 ## Stack
 
@@ -33,9 +33,9 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 
 - `npm ci`: install dependencies
 - `npm run dev`: development server on port 3000
-- `npm run build`: production build
+- `npm run build`: static export to `out/`
 - `npm run lint`: ESLint
 - `npm run test:unit`: Vitest, files in `src/**/*.test.ts(x)`
-- `npm run test:e2e`: Playwright, files in `tests/`. Starts the development server itself
+- `npm run test:e2e`: Playwright, files in `tests/`. Runs against the container on port 8000, so run `scripts/start.sh` first, and again after any code change. A new Playwright version needs `npx playwright install chromium`
 
 Tests find elements through `data-testid="column-<id>"` and `data-testid="card-<id>"`.

@@ -49,18 +49,18 @@ Success criteria: one command starts the app, `http://localhost:8000` shows the 
 
 ## Part 3: Add in frontend
 
-- [ ] Upgrade NextJS and other dependencies to clear the known security warnings (`npm audit`), then rerun the existing tests
-- [ ] Set `output: "export"` in `next.config.ts`
-- [ ] Make the Docker build multi-stage: Node builds the site, and the Python image copies `out/`
-- [ ] Replace the placeholder page with the exported site
-- [ ] Point Playwright at the container on port 8000
+- [x] Upgrade NextJS and other dependencies to clear the known security warnings (`npm audit`), then rerun the existing tests
+- [x] Set `output: "export"` in `next.config.ts`
+- [x] Make the Docker build multi-stage: Node builds the site, and the Python image copies `out/`
+- [x] Replace the placeholder page with the exported site
+- [x] Point Playwright at the container on port 8000
 
 The fonts come from Google at build time, so the Docker build needs internet access.
 
 Tests:
-- [ ] Vitest: existing tests pass, plus tests for card removal and moves to an empty column
-- [ ] pytest: `/` and its static assets are served, and an unknown `/api` path returns 404
-- [ ] Playwright: the existing load, add and move tests pass against the container
+- [x] Vitest: existing tests pass, plus tests for card removal and moves to an empty column
+- [x] pytest: `/` and its static assets are served, and an unknown `/api` path returns 404
+- [x] Playwright: the existing load, add and move tests pass against the container
 
 Success criteria: the demo board works at `/` from the container, with no Node process running.
 

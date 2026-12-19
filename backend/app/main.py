@@ -2,7 +2,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-STATIC_DIR = Path(__file__).parent.parent / "static"
+STATIC_DIR = Path(__file__).parents[2] / "frontend" / "out"
 
 app = FastAPI(title="Project Management MVP")
 
