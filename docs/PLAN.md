@@ -66,18 +66,18 @@ Success criteria: the demo board works at `/` from the container, with no Node p
 
 ## Part 4: Fake user sign in
 
-- [ ] Add login, logout and "me" routes with the hardcoded credentials `user` / `password`
-- [ ] Use an HTTP-only, SameSite signed cookie. The signing key is generated at startup, so a restart signs the user out
-- [ ] Add a reusable backend dependency that returns 401 without a valid session
-- [ ] Add a login form using the project colors, with an error message for bad credentials
-- [ ] Show the login form or the board depending on `/api/me`, and add a log out button
+- [x] Add login, logout and "me" routes with the hardcoded credentials `user` / `password`
+- [x] Use an HTTP-only, SameSite signed cookie. The signing key is generated at startup, so a restart signs the user out
+- [x] Add a reusable backend dependency that returns 401 without a valid session
+- [x] Add a login form using the project colors, with an error message for bad credentials
+- [x] Show the login form or the board depending on `/api/me`, and add a log out button
 
 The static page itself is public. The API is what gets protected.
 
 Tests:
-- [ ] pytest: good login, bad login, logout, `/api/me` with and without a session, tampered cookie
-- [ ] Vitest: the form submits, shows errors, and switches to the board on success
-- [ ] Playwright: log in, refresh and stay logged in, log out, rejected login
+- [x] pytest: good login, bad login, logout, `/api/me` with and without a session, tampered cookie
+- [x] Vitest: the form submits, shows errors, and switches to the board on success
+- [x] Playwright: log in, refresh and stay logged in, log out, rejected login
 
 Success criteria: the board is visible only after login, and logout returns to the form.
 
