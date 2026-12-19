@@ -7,26 +7,9 @@ from fastapi.testclient import TestClient
 from app import db
 from app.auth import User, current_user
 from app.main import app
+from conftest import sign_in
 
 SEED = json.loads(db.SEED_BOARD.read_text())
-
-
-@pytest.fixture(autouse=True)
-def database(tmp_path, monkeypatch):
-    path = tmp_path / "test.db"
-    monkeypatch.setattr(db, "DATABASE_PATH", path)
-    return path
-
-
-def sign_in(client):
-    client.post("/api/login", json={"username": "user", "password": "password"})
-
-
-@pytest.fixture
-def client():
-    with TestClient(app) as client:
-        sign_in(client)
-        yield client
 
 
 def test_missing_database_is_created_and_seeded(database):

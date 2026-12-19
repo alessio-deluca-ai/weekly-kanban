@@ -1,39 +1,19 @@
 import json
-from functools import partial
 
 import httpx2
 import pytest
-from openai import OpenAI
+from pydantic import BaseModel, ConfigDict
 
 from app import ai
+from conftest import completion
 
 QUESTION = [{"role": "user", "content": "What is 2+2?"}]
 
 
-@pytest.fixture
-def openrouter(monkeypatch):
-    """Answer AI requests with a handler instead of the network."""
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+class Answer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
-    def use(handler):
-        http_client = httpx2.Client(transport=httpx2.MockTransport(handler))
-        monkeypatch.setattr(
-            ai, "OpenAI", partial(OpenAI, http_client=http_client, max_retries=0)
-        )
-
-    return use
-
-
-def completion(content):
-    message = {"role": "assistant", "content": content}
-    choice = {"index": 0, "finish_reason": "stop", "message": message}
-    return {
-        "id": "gen-1",
-        "object": "chat.completion",
-        "created": 0,
-        "model": ai.MODEL,
-        "choices": [choice],
-    }
+    answer: str
 
 
 def test_request_and_reply(openrouter):
@@ -41,10 +21,10 @@ def test_request_and_reply(openrouter):
 
     def handler(request):
         requests.append(request)
-        return httpx2.Response(200, json=completion("4"))
+        return httpx2.Response(200, json=completion('{"answer": "4"}'))
 
     openrouter(handler)
-    assert ai.ask(QUESTION) == "4"
+    assert ai.ask(QUESTION, Answer) == Answer(answer="4")
 
     [request] = requests
     assert str(request.url) == "https://openrouter.ai/api/v1/chat/completions"
@@ -52,6 +32,21 @@ def test_request_and_reply(openrouter):
     assert json.loads(request.content) == {
         "model": "openai/gpt-oss-120b",
         "messages": QUESTION,
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "Answer",
+                "strict": True,
+                "schema": {
+                    "title": "Answer",
+                    "type": "object",
+                    "properties": {"answer": {"title": "Answer", "type": "string"}},
+                    "required": ["answer"],
+                    "additionalProperties": False,
+                },
+            },
+        },
+        "provider": {"require_parameters": True},
     }
 
 
@@ -62,14 +57,14 @@ def test_missing_key(monkeypatch, key):
     else:
         monkeypatch.setenv("OPENROUTER_API_KEY", key)
     with pytest.raises(ai.AIError, match="OPENROUTER_API_KEY is not set"):
-        ai.ask(QUESTION)
+        ai.ask(QUESTION, Answer)
 
 
 @pytest.mark.parametrize("status", [401, 402, 429, 500])
 def test_error_status(openrouter, status):
     openrouter(lambda request: httpx2.Response(status, json={"error": "upstream"}))
     with pytest.raises(ai.AIError, match=f"failed with status {status}"):
-        ai.ask(QUESTION)
+        ai.ask(QUESTION, Answer)
 
 
 @pytest.mark.parametrize("failure", [httpx2.ConnectError, httpx2.ReadTimeout])
@@ -79,7 +74,7 @@ def test_connection_failure(openrouter, failure):
 
     openrouter(handler)
     with pytest.raises(ai.AIError, match="could not be reached"):
-        ai.ask(QUESTION)
+        ai.ask(QUESTION, Answer)
 
 
 @pytest.mark.parametrize(
@@ -88,9 +83,16 @@ def test_connection_failure(openrouter, failure):
 def test_empty_response(openrouter, body):
     openrouter(lambda request: httpx2.Response(200, json=body))
     with pytest.raises(ai.AIError, match="empty response"):
-        ai.ask(QUESTION)
+        ai.ask(QUESTION, Answer)
+
+
+@pytest.mark.parametrize("content", ["4", '{"answer": ', '{"other": "4"}'])
+def test_malformed_output(openrouter, content):
+    openrouter(lambda request: httpx2.Response(200, json=completion(content)))
+    with pytest.raises(ai.AIError, match="wrong format"):
+        ai.ask(QUESTION, Answer)
 
 
 @pytest.mark.live
 def test_live_two_plus_two():
-    assert "4" in ai.ask(QUESTION)
+    assert "4" in ai.ask(QUESTION, Answer).answer

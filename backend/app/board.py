@@ -38,15 +38,25 @@ class Board(BaseModel):
         return [column.id for column in self.columns]
 
 
+def load_board(username: str) -> Board:
+    return Board.model_validate_json(db.load_board(username))
+
+
+def replace_board(username: str, board: Board) -> None:
+    """Save the board, raising ValueError if its columns differ from the stored ones."""
+    if board.column_ids() != load_board(username).column_ids():
+        raise ValueError("Columns cannot be added, removed or reordered")
+    db.save_board(username, board.model_dump_json())
+
+
 @router.get("/board")
 def get_board(user: CurrentUser) -> Board:
-    return Board.model_validate_json(db.load_board(user.username))
+    return load_board(user.username)
 
 
 @router.put("/board", status_code=204)
 def put_board(board: Board, user: CurrentUser) -> None:
-    if board.column_ids() != get_board(user).column_ids():
-        raise HTTPException(
-            status_code=422, detail="Columns cannot be added, removed or reordered"
-        )
-    db.save_board(user.username, board.model_dump_json())
+    try:
+        replace_board(user.username, board)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error

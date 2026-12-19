@@ -146,20 +146,21 @@ Success criteria: the live test passes from inside the container.
 
 ## Part 9: AI chat with board updates
 
-- [ ] Add `POST /api/chat`, taking the question and conversation history
-- [ ] Send the AI the current board, the history and the question
-- [ ] Use Structured Outputs: `reply` (text) and `board` (a full updated board, or null)
-- [ ] Set OpenRouter's `require_parameters` so that only providers supporting Structured Outputs are used
-- [ ] Give new AI-created cards an ID on the backend
-- [ ] Validate the AI's board with the Part 6 rules and save it only if valid. Otherwise keep the stored board and return an error
-- [ ] Return the reply and the updated board, if any
+- [x] Add `POST /api/chat`, taking the question and conversation history
+- [x] Send the AI the current board, the history and the question
+- [x] Use Structured Outputs: `reply` (text) and `board` (a full updated board, or null)
+- [x] Set OpenRouter's `require_parameters` so that only providers supporting Structured Outputs are used
+- [x] Give new AI-created cards an ID on the backend
+- [x] Validate the AI's board with the Part 6 rules and save it only if valid. Otherwise keep the stored board and return an error
+- [x] Treat an AI board that leaves out an existing card as invalid, so the AI cannot delete cards
+- [x] Return the reply and the updated board, if any
 
 Strict output schemas need fixed field names, but `BoardData.cards` is keyed by card ID. The AI will therefore use columns containing a list of cards, and the backend will convert to and from `BoardData`.
 
 Tests:
-- [ ] pytest with mocked AI: reply only, create, edit, move, several changes at once, invalid board, malformed output, AI failure, 401
-- [ ] pytest: conversion to the AI format and back leaves the board unchanged
-- [ ] Live: a question leaves the board alone, and a request to create and move cards changes only those cards
+- [x] pytest with mocked AI: reply only, create, edit, move, several changes at once, invalid board, malformed output, AI failure, 401
+- [x] pytest: conversion to the AI format and back leaves the board unchanged
+- [x] Live: a question leaves the board alone, and a request to create and move cards changes only those cards
 
 Success criteria: the AI can create, edit and move one or more cards, and bad AI output never changes the stored board.
 
