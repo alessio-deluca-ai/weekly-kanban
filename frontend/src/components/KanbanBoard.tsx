@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import clsx from "clsx";
 import {
   DndContext,
   DragOverlay,
@@ -11,8 +12,15 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import { ChatSidebar } from "@/components/ChatSidebar";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
+import {
+  ApiError,
+  sendChat,
+  UnauthorizedError,
+  type ChatMessage,
+} from "@/lib/api";
 import { createId, moveCard } from "@/lib/kanban";
 import { useBoard } from "@/lib/useBoard";
 
@@ -25,7 +33,11 @@ export const KanbanBoard = ({
   onLogout,
   onSessionExpired,
 }: KanbanBoardProps) => {
-  const { board, error, changeBoard, retryLoad } = useBoard(onSessionExpired);
+  const { board, error, changeBoard, finishSaving, showBoard, retryLoad } =
+    useBoard(onSessionExpired);
+  const [isChatOpen, setIsChatOpen] = useState(() => window.innerWidth >= 1280);
+  // The board is read-only while the AI works, so neither overwrites the other.
+  const [isAsking, setIsAsking] = useState(false);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
 
   const sensors = useSensors(
@@ -124,10 +136,35 @@ export const KanbanBoard = ({
     });
   };
 
+  const handleAsk = async (question: string, history: ChatMessage[]) => {
+    setIsAsking(true);
+    try {
+      if (!(await finishSaving())) {
+        throw new ApiError(
+          "Your last change could not be saved, so the question was not sent."
+        );
+      }
+      const answer = await sendChat(question, history);
+      if (answer.board) {
+        showBoard(answer.board);
+      }
+      return answer.reply;
+    } catch (cause) {
+      if (cause instanceof UnauthorizedError) {
+        onSessionExpired();
+      }
+      throw cause;
+    } finally {
+      setIsAsking(false);
+    }
+  };
+
   const activeCard = activeCardId ? board.cards[activeCardId] : null;
 
   return (
-    <div className="relative overflow-hidden">
+    <div
+      className={clsx("relative overflow-hidden", isChatOpen && "xl:pr-[340px]")}
+    >
       <div className="pointer-events-none absolute left-0 top-0 h-[420px] w-[420px] -translate-x-1/3 -translate-y-1/3 rounded-full bg-[radial-gradient(circle,_rgba(32,157,215,0.25)_0%,_rgba(32,157,215,0.05)_55%,_transparent_70%)]" />
       <div className="pointer-events-none absolute bottom-0 right-0 h-[520px] w-[520px] translate-x-1/4 translate-y-1/4 rounded-full bg-[radial-gradient(circle,_rgba(117,57,145,0.18)_0%,_rgba(117,57,145,0.05)_55%,_transparent_75%)]" />
 
@@ -181,7 +218,17 @@ export const KanbanBoard = ({
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >
-          <section className="grid gap-6 lg:grid-cols-5">
+          <section
+            aria-label="Board"
+            inert={isAsking}
+            className={clsx(
+              "grid transition-opacity",
+              isChatOpen
+                ? "gap-4 pb-10 lg:grid-cols-[repeat(5,minmax(190px,1fr))] lg:overflow-x-auto"
+                : "gap-6 lg:grid-cols-5",
+              isAsking && "opacity-60"
+            )}
+          >
             {board.columns.map((column) => (
               <KanbanColumn
                 key={column.id}
@@ -203,6 +250,12 @@ export const KanbanBoard = ({
           </DragOverlay>
         </DndContext>
       </main>
+
+      <ChatSidebar
+        isOpen={isChatOpen}
+        onToggle={() => setIsChatOpen((prev) => !prev)}
+        onAsk={handleAsk}
+      />
 
       {error === "save" ? (
         <p

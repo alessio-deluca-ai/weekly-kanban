@@ -1,6 +1,6 @@
 # Frontend
 
-A one-page Kanban app behind a login. The board is loaded from and saved to the backend. There is no AI yet. It is exported as a static site and served by the backend from the container. See `docs/PLAN.md` for what comes next.
+A one-page Kanban app behind a login. The board is loaded from and saved to the backend. An AI chat sidebar can answer questions and change the board. It is exported as a static site and served by the backend from the container. See `docs/PLAN.md` for what comes next.
 
 ## Stack
 
@@ -12,12 +12,13 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/app/layout.tsx`: page metadata and fonts (Space Grotesk for headings, Manrope for body), fetched from Google at build time
 - `src/app/globals.css`: the color scheme as CSS variables. Use these rather than hardcoded colors
 - `src/lib/kanban.ts`: data types, `moveCard` and `createId`
-- `src/lib/api.ts`: board requests. Throws `UnauthorizedError` on a 401
+- `src/lib/api.ts`: board and chat requests. Throws `UnauthorizedError` on a 401, and `ApiError` with a message for the user on other errors
 - `src/lib/useBoard.ts`: loads the board and saves changes, one save at a time. A failed save reloads the board
 - `src/test/board.ts`: sample board for unit tests
 - `src/components/App.tsx`: checks `/api/me`, then shows the login form or the board. Handles log out
 - `src/components/LoginForm.tsx`: sign in form, posts to `/api/login`
 - `src/components/KanbanBoard.tsx`: the change handlers, the drag context, and the loading and error states
+- `src/components/ChatSidebar.tsx`: AI chat. Keeps the messages, which are lost on refresh
 - `src/components/KanbanColumn.tsx`: drop target, title, card list, add form
 - `src/components/ColumnTitle.tsx`: editable title, saved on blur or Enter
 - `src/components/KanbanCard.tsx`: draggable card with Edit and Remove buttons
@@ -32,6 +33,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 ## Behavior to know
 
 - Every change saves the whole board.
+- While the AI is answering, the board is read-only (`inert`). Pending saves finish before the question is sent.
 - A card cannot be dragged while it is being edited.
 - The whole card is the drag handle. A drag starts after 6px of movement, so buttons on the card still work.
 - Only pointer dragging is set up, not keyboard dragging.
@@ -43,6 +45,25 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `npm run build`: static export to `out/`
 - `npm run lint`: ESLint
 - `npm run test:unit`: Vitest, files in `src/**/*.test.ts(x)`
+- `LIVE=1 npm run test:e2e`: only the tests tagged `@live`, which call the real AI and cost a little
 - `npm run test:e2e`: Playwright, files in `tests/`. Builds the image and runs it as a throwaway container on port 8001 with an empty database, so the real board is never touched. A new Playwright version needs `npx playwright install chromium`
 
 Tests find elements through `data-testid="column-<id>"` and `data-testid="card-<id>"`.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

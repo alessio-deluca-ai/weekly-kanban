@@ -6,7 +6,7 @@ export const useBoard = (onSessionExpired: () => void) => {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [error, setError] = useState<"load" | "save" | null>(null);
   const unsaved = useRef<BoardData | null>(null);
-  const isSaving = useRef(false);
+  const saving = useRef<Promise<boolean> | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -32,23 +32,22 @@ export const useBoard = (onSessionExpired: () => void) => {
   }, [load]);
 
   // One save runs at a time. Changes made meanwhile go out together in the next one.
+  // Resolves to whether everything was saved.
   const save = async () => {
-    if (isSaving.current) {
-      return;
-    }
-    isSaving.current = true;
     try {
       while (unsaved.current) {
         const next = unsaved.current;
         unsaved.current = null;
         await saveBoard(next);
       }
+      return true;
     } catch {
       if (await load()) {
         setError("save");
       }
+      return false;
     } finally {
-      isSaving.current = false;
+      saving.current = null;
     }
   };
 
@@ -56,13 +55,23 @@ export const useBoard = (onSessionExpired: () => void) => {
     setError(null);
     setBoard(next);
     unsaved.current = next;
-    void save();
+    saving.current ??= save();
   };
+
+  const finishSaving = async () => (await saving.current) ?? true;
 
   const retryLoad = () => {
     setError(null);
     void load();
   };
 
-  return { board, error, changeBoard, retryLoad };
+  return {
+    board,
+    error,
+    changeBoard,
+    finishSaving,
+    /** Show a board that the server has already saved. */
+    showBoard: setBoard,
+    retryLoad,
+  };
 };

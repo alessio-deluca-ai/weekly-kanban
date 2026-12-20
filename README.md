@@ -1,0 +1,27 @@
+# Project Management MVP
+
+A Kanban board with an AI assistant that can create, edit and move cards. It runs locally in one Docker container.
+
+## Setup
+
+1. Install Docker and start it.
+2. Create `.env` in this folder with your [OpenRouter](https://openrouter.ai) key:
+
+   ```
+   OPENROUTER_API_KEY=your-key-here
+   ```
+
+## Run
+
+| | Mac and Linux | Windows PowerShell |
+| --- | --- | --- |
+| Start | `scripts/start.sh` | `scripts/start.ps1` |
+| Stop | `scripts/stop.sh` | `scripts/stop.ps1` |
+
+Open http://localhost:8000 and sign in with `user` and `password`.
+
+The board is kept on the `pm-data` Docker volume, so it survives restarts.
+
+## Develop
+
+See `backend/AGENTS.md` and `frontend/AGENTS.md` for the code and tests, and `docs/` for the plan and database design.

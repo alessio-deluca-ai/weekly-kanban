@@ -166,16 +166,16 @@ Success criteria: the AI can create, edit and move one or more cards, and bad AI
 
 ## Part 10: AI chat sidebar
 
-- [ ] Add a sidebar with message history, input, a "thinking" state and error messages, using the project colors
-- [ ] Keep the history in browser memory
-- [ ] Apply the returned board immediately when the AI changes it
-- [ ] Finish pending saves before sending a question, and make the board read-only until the reply arrives, so neither side overwrites the other
-- [ ] Make the sidebar collapsible, and usable on narrow screens
-- [ ] Write a minimal `README.md` with setup and run steps
+- [x] Add a sidebar with message history, input, a "thinking" state and error messages, using the project colors
+- [x] Keep the history in browser memory
+- [x] Apply the returned board immediately when the AI changes it
+- [x] Finish pending saves before sending a question, and make the board read-only until the reply arrives, so neither side overwrites the other
+- [x] Make the sidebar collapsible, and usable on narrow screens
+- [x] Write a minimal `README.md` with setup and run steps
 
 Tests:
-- [ ] Vitest with a mocked API: send, reply, board update, error, read-only while waiting
-- [ ] Playwright with a mocked chat response: the board updates without a refresh
-- [ ] Live: ask the AI to add a card, see it appear, refresh, and it is still there
+- [x] Vitest with a mocked API: send, reply, board update, error, read-only while waiting
+- [x] Playwright with a mocked chat response: the board updates without a refresh
+- [x] Live: ask the AI to add a card, see it appear, refresh, and it is still there
 
 Success criteria: a user can log in, manage cards by hand or through chat, and see every change persist.
