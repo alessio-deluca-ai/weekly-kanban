@@ -91,6 +91,26 @@ it("shows the board the AI returned without saving it again", async () => {
   expect(requestsTo("/api/board", "PUT")).toHaveLength(0);
 });
 
+it("closes an open edit form only if the AI changed that card", async () => {
+  await userEvent.click(screen.getByRole("button", { name: "Edit First" }));
+  await userEvent.click(screen.getByRole("button", { name: "Edit Second" }));
+  await userEvent.type(screen.getByDisplayValue("Second"), " draft");
+  chatResponses = [
+    replyWith("Done.", {
+      ...testBoard,
+      cards: {
+        ...testBoard.cards,
+        "card-1": { id: "card-1", title: "First", details: "From the AI" },
+      },
+    }),
+  ];
+  await send("Change the first card");
+
+  expect(await screen.findByText("From the AI")).toBeInTheDocument();
+  expect(screen.queryByDisplayValue("First")).not.toBeInTheDocument();
+  expect(screen.getByDisplayValue("Second draft")).toBeInTheDocument();
+});
+
 it("makes the board read-only while waiting", async () => {
   const pending = Promise.withResolvers<Response>();
   chatResponses = [pending.promise];

@@ -52,8 +52,9 @@ export const KanbanColumn = ({
       <div className="mt-4 flex flex-1 flex-col gap-3">
         <SortableContext items={column.cardIds} strategy={verticalListSortingStrategy}>
           {cards.map((card) => (
+            // Keyed by its text too, so an edit form closes if the AI changes the card.
             <KanbanCard
-              key={card.id}
+              key={`${card.id}:${card.title}:${card.details}`}
               card={card}
               onEdit={onEditCard}
               onDelete={(cardId) => onDeleteCard(column.id, cardId)}

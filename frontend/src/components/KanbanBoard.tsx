@@ -108,7 +108,7 @@ export const KanbanBoard = ({
     changeBoard({
       cards: {
         ...board.cards,
-        [id]: { id, title, details: details || "No details yet." },
+        [id]: { id, title, details },
       },
       columns: board.columns.map((column) =>
         column.id === columnId

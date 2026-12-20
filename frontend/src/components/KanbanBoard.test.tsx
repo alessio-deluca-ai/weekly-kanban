@@ -125,6 +125,20 @@ describe("changes", () => {
     expect(saves[0].cards[id]).toEqual({ id, title: "New card", details: "Notes" });
   });
 
+  it("shows a placeholder for empty details without saving it", async () => {
+    await renderLoadedBoard();
+    const done = column("col-done");
+    await userEvent.click(done.getByRole("button", { name: /add a card/i }));
+    await userEvent.type(done.getByPlaceholderText("Card title"), "New card");
+    await userEvent.click(done.getByRole("button", { name: "Add card" }));
+
+    expect(done.getByText("No details yet.")).toBeInTheDocument();
+    const [id] = saves[0].columns[4].cardIds;
+    expect(saves[0].cards[id].details).toBe("");
+    await click("Edit New card");
+    expect(screen.getByLabelText("Details")).toHaveValue("");
+  });
+
   it("removes only the chosen card", async () => {
     await renderLoadedBoard();
     await click("Delete First");

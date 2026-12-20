@@ -13,7 +13,7 @@ Date: 2026-12-20. Scope: the whole codebase, including the uncommitted Part 10 w
 
 Not checked: the live AI tests, which cost money, and the Windows scripts.
 
-After fixing findings 1 to 6: pytest 69 passed, Vitest 32 passed, Playwright 14 passed. Each fix has an automated test except 4, which was checked by signing in through the development server.
+After fixing all findings: pytest 69 passed, Vitest 34 passed, Playwright 14 passed. Each fix has an automated test except 4, which was checked by signing in through the development server.
 
 ## Findings
 
@@ -25,8 +25,8 @@ After fixing findings 1 to 6: pytest 69 passed, Vitest 32 passed, Playwright 14 
 | 4 | Medium | `npm run dev` cannot sign in | Fixed |
 | 5 | Low | Blank titles are accepted by the server | Fixed |
 | 6 | Low | A garbled AI response gives a 500 error | Fixed |
-| 7 | Low | An open edit form can undo the AI's edit | Open |
-| 8 | Low | "No details yet." is saved as real text | Open |
+| 7 | Low | An open edit form can undo the AI's edit | Fixed |
+| 8 | Low | "No details yet." is saved as real text | Fixed |
 
 ### 1. The AI can erase changes made while it is thinking
 
@@ -80,9 +80,9 @@ Fix: treat it as an AI error.
 
 Where: `frontend/src/components/EditCardForm.tsx`.
 
-If the AI changes a card while its edit form is open, the form keeps the old text, and Save puts it back. Found by reading the code, not reproduced.
+If the AI changes a card while its edit form is open, the form keeps the old text, and Save puts it back. Found by reading the code, then reproduced with a test.
 
-Fix: close or refresh the form when the card changes.
+Fix: close the form when the card's text changes.
 
 ### 8. "No details yet." is saved as real text
 
