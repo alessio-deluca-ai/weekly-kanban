@@ -4,7 +4,7 @@
 
 ```bash
 npm install
-npm run dev
+npm run dev # needs the backend running on port 8000
 ```
 
 ## Tests

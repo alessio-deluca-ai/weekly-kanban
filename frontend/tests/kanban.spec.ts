@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { card, column, drag, openSeedBoard, saveThenReload } from "./helpers";
 
 test.beforeEach(({ page }) => openSeedBoard(page));
@@ -38,6 +38,52 @@ test("moves a card between columns", async ({ page }) => {
   await saveThenReload(page, () => drag(page, card(page, "card-1"), review));
   await expect(review.getByTestId("card-card-1")).toBeVisible();
   await expect(page.locator('[data-testid^="card-"]')).toHaveCount(8);
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  const touchDrag = async (page: Page, pressMs: number) => {
+    await card(page, "card-1").scrollIntoViewIfNeeded();
+    const start = await card(page, "card-1").boundingBox();
+    const end = await card(page, "card-2").boundingBox();
+    if (!start || !end) {
+      throw new Error("Unable to resolve drag coordinates.");
+    }
+    const x = start.x + start.width / 2;
+    const from = start.y + 20;
+    const to = end.y + 20;
+    const session = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove", y: number) =>
+      session.send("Input.dispatchTouchEvent", { type, touchPoints: [{ x, y }] });
+
+    await touch("touchStart", from);
+    await page.waitForTimeout(pressMs);
+    for (let step = 1; step <= 12; step++) {
+      await touch("touchMove", from + ((to - from) * step) / 12);
+    }
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  };
+  const backlogCards = (page: Page) =>
+    column(page, "col-backlog").locator('[data-testid^="card-"]');
+
+  test("press and drag moves a card", async ({ page }) => {
+    await expect(backlogCards(page).first()).toContainText("Align roadmap themes");
+    await saveThenReload(page, () => touchDrag(page, 400));
+    await expect(backlogCards(page).first()).not.toContainText(
+      "Align roadmap themes"
+    );
+  });
+
+  test("a swipe does not move a card", async ({ page }) => {
+    await expect(card(page, "card-1")).toBeVisible();
+    await touchDrag(page, 0);
+    await page.waitForTimeout(500);
+    await expect(backlogCards(page).first()).toContainText("Align roadmap themes");
+  });
 });
 
 test("renames a column", async ({ page }) => {

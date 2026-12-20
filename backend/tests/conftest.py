@@ -34,9 +34,7 @@ def openrouter(monkeypatch):
 
     def use(handler):
         http_client = httpx2.Client(transport=httpx2.MockTransport(handler))
-        monkeypatch.setattr(
-            ai, "OpenAI", partial(OpenAI, http_client=http_client, max_retries=0)
-        )
+        monkeypatch.setattr(ai, "OpenAI", partial(OpenAI, http_client=http_client))
 
     return use
 

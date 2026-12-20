@@ -35,13 +35,13 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - Every change saves the whole board.
 - While the AI is answering, the board is read-only (`inert`). Pending saves finish before the question is sent.
 - A card cannot be dragged while it is being edited.
-- The whole card is the drag handle. A drag starts after 6px of movement, so buttons on the card still work.
-- Only pointer dragging is set up, not keyboard dragging.
+- The whole card is the drag handle. A mouse drag starts after 6px of movement, so buttons on the card still work. A touch drag starts after a short press, so a swipe still scrolls.
+- Keyboard dragging is not set up.
 
 ## Commands
 
 - `npm ci`: install dependencies
-- `npm run dev`: development server on port 3000
+- `npm run dev`: development server on port 3000. Forwards `/api` to a backend on port 8000, so start the app or the backend first
 - `npm run build`: static export to `out/`
 - `npm run lint`: ESLint
 - `npm run test:unit`: Vitest, files in `src/**/*.test.ts(x)`

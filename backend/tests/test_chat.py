@@ -161,9 +161,20 @@ def reorder_columns(board):
     board["columns"].reverse()
 
 
+def blank_title(board):
+    board["columns"][0]["cards"][0]["title"] = ""
+
+
 @pytest.mark.parametrize(
     "break_board",
-    [leave_out_card, repeat_card, remove_column, add_column, reorder_columns],
+    [
+        leave_out_card,
+        repeat_card,
+        remove_column,
+        add_column,
+        reorder_columns,
+        blank_title,
+    ],
 )
 def test_invalid_board_changes_nothing(client, ai_says, break_board):
     board = copy.deepcopy(AI_SEED)
@@ -184,6 +195,23 @@ def test_malformed_output_changes_nothing(client, ai_says, content):
     assert response.status_code == 502
     assert "wrong format" in response.json()["detail"]
     assert client.get("/api/board").json() == SEED
+
+
+def test_change_made_while_the_ai_works_is_kept(client, openrouter):
+    changed = copy.deepcopy(SEED)
+    changed["cards"]["card-1"]["title"] = "Changed by the user"
+    ai_board = copy.deepcopy(AI_SEED)
+    ai_board["columns"][0]["title"] = "Changed by the AI"
+
+    def handler(request):
+        assert client.put("/api/board", json=changed).status_code == 204
+        return httpx2.Response(200, json=completion(answer(ai_board)))
+
+    openrouter(handler)
+    response = ask(client)
+    assert response.status_code == 409
+    assert "board changed" in response.json()["detail"]
+    assert client.get("/api/board").json() == changed
 
 
 def test_ai_failure_changes_nothing(client, openrouter):

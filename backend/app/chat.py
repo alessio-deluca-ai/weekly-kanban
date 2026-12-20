@@ -4,9 +4,9 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from app import ai
+from app import ai, db
 from app.auth import CurrentUser
-from app.board import Board, Card, Column, load_board, replace_board
+from app.board import Board, Card, Column, check_change
 
 router = APIRouter(prefix="/api")
 
@@ -109,7 +109,8 @@ def from_ai_board(ai_board: AIBoard, current: Board) -> Board:
 
 @router.post("/chat")
 def chat(request: ChatRequest, user: CurrentUser) -> ChatResponse:
-    current = load_board(user.username)
+    stored = db.load_board(user.username)
+    current = Board.model_validate_json(stored)
     messages = [
         {
             "role": "system",
@@ -127,10 +128,16 @@ def chat(request: ChatRequest, user: CurrentUser) -> ChatResponse:
         return ChatResponse(reply=answer.reply, board=None)
     try:
         board = from_ai_board(answer.board, current)
-        replace_board(user.username, board)
+        check_change(board, current)
     except ValueError as error:
         raise HTTPException(
             status_code=502,
             detail="The AI suggested an invalid change, so the board was not changed",
         ) from error
+    if not db.save_board(user.username, board.model_dump_json(), expected=stored):
+        raise HTTPException(
+            status_code=409,
+            detail="The board changed while the AI was working, so the AI's change was "
+            "not made. Please try again.",
+        )
     return ChatResponse(reply=answer.reply, board=board)

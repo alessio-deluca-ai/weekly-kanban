@@ -55,11 +55,13 @@ SQLite does not check the JSON. The backend checks these rules before each save:
 - Every card in `cards` appears in exactly one column, exactly once.
 - Every ID in `cardIds` exists in `cards`.
 - Each key in `cards` matches that card's `id`.
+- Card and column titles are not blank.
 
 ## Reading and saving
 
 - Read: find the board by the signed-in username.
 - Save: replace the whole `data` value and set `updated_at`. The last write wins, so with two tabs open, the later save overwrites the earlier one.
+- AI changes: saved only if the board is unchanged since the AI was asked. Otherwise the stored board is kept and the user sees an error.
 
 ## Creation and seeding
 

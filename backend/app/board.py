@@ -42,11 +42,12 @@ def load_board(username: str) -> Board:
     return Board.model_validate_json(db.load_board(username))
 
 
-def replace_board(username: str, board: Board) -> None:
-    """Save the board, raising ValueError if its columns differ from the stored ones."""
-    if board.column_ids() != load_board(username).column_ids():
+def check_change(board: Board, current: Board) -> None:
+    """Raise ValueError if the current board cannot be replaced by this one."""
+    if board.column_ids() != current.column_ids():
         raise ValueError("Columns cannot be added, removed or reordered")
-    db.save_board(username, board.model_dump_json())
+    if not all(item.title.strip() for item in [*board.columns, *board.cards.values()]):
+        raise ValueError("Titles cannot be blank")
 
 
 @router.get("/board")
@@ -57,6 +58,7 @@ def get_board(user: CurrentUser) -> Board:
 @router.put("/board", status_code=204)
 def put_board(board: Board, user: CurrentUser) -> None:
     try:
-        replace_board(user.username, board)
+        check_change(board, load_board(user.username))
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+    db.save_board(user.username, board.model_dump_json())

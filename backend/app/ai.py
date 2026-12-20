@@ -1,4 +1,5 @@
 import os
+from json import JSONDecodeError
 
 from openai import APIStatusError, OpenAI, OpenAIError
 from openai.types.chat import ChatCompletionMessageParam
@@ -24,7 +25,10 @@ def ask[T: BaseModel](
     if not api_key:
         raise AIError("OPENROUTER_API_KEY is not set")
 
-    client = OpenAI(base_url=BASE_URL, api_key=api_key, timeout=TIMEOUT_SECONDS)
+    # The board is locked while the user waits, so fail after one attempt.
+    client = OpenAI(
+        base_url=BASE_URL, api_key=api_key, timeout=TIMEOUT_SECONDS, max_retries=0
+    )
     try:
         completion = client.chat.completions.create(
             model=MODEL,
@@ -44,7 +48,12 @@ def ask[T: BaseModel](
         raise AIError(f"The AI request failed with status {error.status_code}") from error
     except OpenAIError as error:
         raise AIError("The AI service could not be reached") from error
+    except JSONDecodeError as error:
+        raise AIError("The AI service returned an unreadable response") from error
 
+    # The library returns the raw text when the response is not labelled as JSON.
+    if isinstance(completion, str):
+        raise AIError("The AI service returned an unreadable response")
     # OpenRouter can report a provider failure as a 200 response without choices.
     if not completion.choices or not completion.choices[0].message.content:
         raise AIError("The AI returned an empty response")

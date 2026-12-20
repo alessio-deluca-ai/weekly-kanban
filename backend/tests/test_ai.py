@@ -96,3 +96,27 @@ def test_malformed_output(openrouter, content):
 @pytest.mark.live
 def test_live_two_plus_two():
     assert "4" in ai.ask(QUESTION, Answer).answer
+
+
+def test_timeout_is_not_retried(openrouter):
+    requests = []
+
+    def handler(request):
+        requests.append(request)
+        raise httpx2.ReadTimeout("Too slow", request=request)
+
+    openrouter(handler)
+    with pytest.raises(ai.AIError, match="could not be reached"):
+        ai.ask(QUESTION, Answer)
+    assert len(requests) == 1
+
+
+@pytest.mark.parametrize("content_type", ["application/json", "text/html"])
+def test_unreadable_response(openrouter, content_type):
+    openrouter(
+        lambda request: httpx2.Response(
+            200, text="<html>", headers={"content-type": content_type}
+        )
+    )
+    with pytest.raises(ai.AIError, match="unreadable"):
+        ai.ask(QUESTION, Answer)

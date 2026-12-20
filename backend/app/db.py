@@ -60,10 +60,16 @@ def load_board(username: str) -> str:
     return row[0]
 
 
-def save_board(username: str, data: str) -> None:
+def save_board(username: str, data: str, expected: str | None = None) -> bool:
+    """Save the board. If expected is given, save only if the stored board still equals it.
+
+    Returns whether the board was saved.
+    """
     with connect() as connection:
-        connection.execute(
+        cursor = connection.execute(
             "UPDATE boards SET data = ?, updated_at = CURRENT_TIMESTAMP "
-            "WHERE user_id = (SELECT id FROM users WHERE username = ?)",
-            (data, username),
+            "WHERE user_id = (SELECT id FROM users WHERE username = ?) "
+            "AND data = coalesce(?, data)",
+            (data, username, expected),
         )
+    return cursor.rowcount == 1

@@ -92,6 +92,14 @@ def drop_card_title(board):
     del board["cards"]["card-1"]["title"]
 
 
+def blank_card_title(board):
+    board["cards"]["card-1"]["title"] = " "
+
+
+def blank_column_title(board):
+    board["columns"][0]["title"] = ""
+
+
 @pytest.mark.parametrize(
     "break_board",
     [
@@ -105,6 +113,8 @@ def drop_card_title(board):
         list_card_in_two_columns,
         mismatch_card_key,
         drop_card_title,
+        blank_card_title,
+        blank_column_title,
     ],
 )
 def test_invalid_board_is_rejected(client, break_board):
