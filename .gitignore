@@ -175,3 +175,14 @@ cython_debug/
 
 .DS_Store
 
+# Test output, databases and local settings
+playwright-report/
+test-results/
+blob-report/
+coverage/
+*.webm
+*.db
+*.db-wal
+*.db-shm
+.env.*
+.claude/settings.local.json
