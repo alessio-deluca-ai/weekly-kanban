@@ -1,7 +1,8 @@
 from collections import Counter
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, StringConstraints, model_validator
 
 from app import db
 from app.auth import CurrentUser
@@ -38,8 +39,37 @@ class Board(BaseModel):
         return [column.id for column in self.columns]
 
 
-def load_board(username: str) -> Board:
-    return Board.model_validate_json(db.load_board(username))
+class BoardName(BaseModel):
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    ]
+
+
+class BoardSummary(BaseModel):
+    id: int
+    name: str
+
+
+class NamedBoard(BoardSummary):
+    board: Board
+
+
+NOT_FOUND = HTTPException(status_code=404, detail="Board not found")
+
+
+def load_board(username: str, board_id: int) -> tuple[str, str]:
+    """The board's name and stored JSON, or a 404 if the user has no such board."""
+    row = db.load_board(username, board_id)
+    if row is None:
+        raise NOT_FOUND
+    return row
+
+
+def empty_board() -> Board:
+    """The demo board's columns, without its cards."""
+    demo = Board.model_validate_json(db.SEED_BOARD.read_text())
+    columns = [column.model_copy(update={"cardIds": []}) for column in demo.columns]
+    return Board(columns=columns, cards={})
 
 
 def check_change(board: Board, current: Board) -> None:
@@ -50,15 +80,46 @@ def check_change(board: Board, current: Board) -> None:
         raise ValueError("Titles cannot be blank")
 
 
-@router.get("/board")
-def get_board(user: CurrentUser) -> Board:
-    return load_board(user.username)
+@router.get("/boards")
+def list_boards(user: CurrentUser) -> list[BoardSummary]:
+    return [
+        BoardSummary(id=board_id, name=name)
+        for board_id, name in db.list_boards(user.username)
+    ]
 
 
-@router.put("/board", status_code=204)
-def put_board(board: Board, user: CurrentUser) -> None:
+@router.post("/boards", status_code=201)
+def create_board(new: BoardName, user: CurrentUser) -> BoardSummary:
+    board_id = db.create_board(
+        user.username, new.name, empty_board().model_dump_json()
+    )
+    return BoardSummary(id=board_id, name=new.name)
+
+
+@router.get("/boards/{board_id}")
+def get_board(board_id: int, user: CurrentUser) -> NamedBoard:
+    name, stored = load_board(user.username, board_id)
+    return NamedBoard(id=board_id, name=name, board=Board.model_validate_json(stored))
+
+
+@router.put("/boards/{board_id}", status_code=204)
+def put_board(board_id: int, board: Board, user: CurrentUser) -> None:
+    _, stored = load_board(user.username, board_id)
     try:
-        check_change(board, load_board(user.username))
+        check_change(board, Board.model_validate_json(stored))
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
-    db.save_board(user.username, board.model_dump_json())
+    if not db.save_board(user.username, board_id, board.model_dump_json()):
+        raise NOT_FOUND
+
+
+@router.patch("/boards/{board_id}", status_code=204)
+def rename_board(board_id: int, new: BoardName, user: CurrentUser) -> None:
+    if not db.rename_board(user.username, board_id, new.name):
+        raise NOT_FOUND
+
+
+@router.delete("/boards/{board_id}", status_code=204)
+def delete_board(board_id: int, user: CurrentUser) -> None:
+    if not db.delete_board(user.username, board_id):
+        raise NOT_FOUND

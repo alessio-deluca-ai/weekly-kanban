@@ -11,7 +11,7 @@ test("shows the AI's change without a refresh, read-only until then", async ({
   board.cards["card-ai"] = { id: "card-ai", title: "From the AI", details: "Hi" };
 
   const { promise: released, resolve: release } = Promise.withResolvers<void>();
-  await page.route("**/api/chat", async (route) => {
+  await page.route("**/api/boards/1/chat", async (route) => {
     await released;
     await route.fulfill({ json: { reply: "I added a card.", board } });
   });
@@ -38,7 +38,7 @@ test("shows the AI's change without a refresh, read-only until then", async ({
 });
 
 test("can be hidden and shown, keeping the messages", async ({ page }) => {
-  await page.route("**/api/chat", (route) =>
+  await page.route("**/api/boards/1/chat", (route) =>
     route.fulfill({ json: { reply: "Hello there.", board: null } })
   );
   await page.getByLabel("Message", { exact: true }).fill("Hello");

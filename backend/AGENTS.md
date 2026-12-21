@@ -6,9 +6,9 @@ FastAPI app, managed by uv. Serves the API under `/api` and the static site at `
 
 - `app/main.py`: the app, session middleware, health route and static site
 - `app/auth.py`: login, logout and `/api/me`, with hardcoded credentials. Protect a route by adding a `CurrentUser` parameter, which returns 401 without a session
-- `app/board.py`: board models, validation and the `/api/board` routes
+- `app/board.py`: board models, validation and the `/api/boards` routes: list, create, read, save, rename and delete. A board the user does not own gives a 404
 - `app/db.py`: SQLite access. `DATABASE_PATH` sets the file, `pm.db` in the working directory by default. See `docs/DATABASE.md`
-- `app/chat.py`: `/api/chat`. Sends the AI the board, history and question, then checks and saves any updated board. The AI cannot delete cards
+- `app/chat.py`: `/api/boards/{id}/chat`. Sends the AI that board, history and question, then checks and saves any updated board. The AI cannot delete cards
 - `app/ai.py`: calls the AI model through OpenRouter, using Structured Outputs. Raises `AIError` with a message safe to show the user
 - `app/seed_board.json`: the demo board given to a new user
 - `tests/`: pytest

@@ -4,7 +4,7 @@ Work through the parts in order. Check items off as they are done. A part is com
 
 ## Agreed decisions
 
-- Board storage: one JSON document per user in SQLite. Each save replaces the whole board, so the last write wins.
+- Board storage: one JSON document per board in SQLite (one per user until Part 11). Each save replaces the whole board, so the last write wins.
 - Login: the backend checks the credentials and sets a signed session cookie. All board and AI routes require it.
 - Persistence: the SQLite file lives in a Docker volume and survives restarts.
 - First board: a new user starts with the demo's five columns and sample cards.
@@ -19,8 +19,9 @@ One container, one port (8000). FastAPI serves the API under `/api` and the stat
 | --- | --- | --- |
 | `GET /api/health` | Health check | Part 2 |
 | `POST /api/login`, `POST /api/logout`, `GET /api/me` | Session | Part 4 |
-| `GET /api/board`, `PUT /api/board` | Read and replace the board | Part 6 |
-| `POST /api/chat` | AI chat, with optional board update | Part 9 |
+| `GET /api/boards`, `POST /api/boards` | List and create boards | Part 11 |
+| `GET`, `PUT`, `PATCH`, `DELETE /api/boards/{id}` | Read, replace, rename and delete a board | Part 11, replacing `/api/board` from Part 6 |
+| `POST /api/boards/{id}/chat` | AI chat, with optional board update | Part 11, replacing `/api/chat` from Part 9 |
 
 Tests: pytest (backend), Vitest (frontend units), Playwright (end to end, against the container).
 
@@ -179,3 +180,17 @@ Tests:
 - [x] Live: ask the AI to add a card, see it appear, refresh, and it is still there
 
 Success criteria: a user can log in, manage cards by hand or through chat, and see every change persist.
+
+## Part 11: Multiple boards
+
+- [x] Allow several named boards per user, moving existing boards to the new schema at startup
+- [x] Add routes to list, create, read, save, rename and delete boards, and give each board its own chat route
+- [x] Add a board list page with create, rename and delete. Deleting asks first
+- [x] Keep the open board in the page address, so refresh and the back button work
+
+Tests:
+- [x] pytest: list, create, rename, delete, cards stay on their own board, other users' boards give 404, and a database from the first schema keeps its board
+- [x] Vitest: the list, create, rename, confirm and cancel a delete, errors, and moving between the list and a board
+- [x] Playwright: create a board, add a card, refresh, check the other board, rename and delete
+
+Success criteria: a user can keep separate boards, and existing boards survive the upgrade.

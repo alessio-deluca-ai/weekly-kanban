@@ -1,3 +1,4 @@
+import type { NamedBoard } from "@/lib/api";
 import type { BoardData } from "@/lib/kanban";
 
 export const testBoard: BoardData = {
@@ -14,3 +15,9 @@ export const testBoard: BoardData = {
     "card-3": { id: "card-3", title: "Third", details: "Third details" },
   },
 };
+
+export const named = (board: BoardData): NamedBoard => ({
+  id: 1,
+  name: "My board",
+  board,
+});

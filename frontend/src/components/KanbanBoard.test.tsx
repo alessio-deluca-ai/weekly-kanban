@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { DndContext, DragEndEvent } from "@dnd-kit/core";
 import { KanbanBoard } from "@/components/KanbanBoard";
 import type { BoardData } from "@/lib/kanban";
-import { testBoard } from "@/test/board";
+import { named, testBoard } from "@/test/board";
 
 // jsdom has no layout to drag across, so tests call the drag handler directly.
 let dragEnd: ComponentProps<typeof DndContext>["onDragEnd"];
@@ -38,7 +38,7 @@ beforeEach(() => {
       saves.push(stored);
       return new Response(null, { status: 204 });
     }
-    return Response.json(stored);
+    return Response.json(named(stored));
   });
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -48,7 +48,13 @@ afterEach(() => {
 });
 
 const renderBoard = () =>
-  render(<KanbanBoard onLogout={() => {}} onSessionExpired={onSessionExpired} />);
+  render(
+    <KanbanBoard
+      boardId={1}
+      onLogout={() => {}}
+      onSessionExpired={onSessionExpired}
+    />
+  );
 
 const renderLoadedBoard = async () => {
   renderBoard();
@@ -65,6 +71,8 @@ describe("loading", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Loading");
     expect(await screen.findAllByTestId(/^column-/)).toHaveLength(5);
     expect(column("col-backlog").getByText("First")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "My board" })).toBeInTheDocument();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/boards/1");
     expect(saves).toHaveLength(0);
   });
 
@@ -72,6 +80,7 @@ describe("loading", () => {
     respondOnce(500);
     renderBoard();
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load");
+    expect(screen.getByRole("link", { name: "All boards" })).toBeInTheDocument();
     await click("Try again");
     expect(await screen.findAllByTestId(/^column-/)).toHaveLength(5);
   });

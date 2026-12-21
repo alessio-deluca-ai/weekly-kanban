@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app import ai, db
 from app.auth import CurrentUser
-from app.board import Board, Card, Column, check_change
+from app.board import Board, Card, Column, check_change, load_board
 
 router = APIRouter(prefix="/api")
 
@@ -107,9 +107,9 @@ def from_ai_board(ai_board: AIBoard, current: Board) -> Board:
     return Board(columns=columns, cards=cards)
 
 
-@router.post("/chat")
-def chat(request: ChatRequest, user: CurrentUser) -> ChatResponse:
-    stored = db.load_board(user.username)
+@router.post("/boards/{board_id}/chat")
+def chat(board_id: int, request: ChatRequest, user: CurrentUser) -> ChatResponse:
+    _, stored = load_board(user.username, board_id)
     current = Board.model_validate_json(stored)
     messages = [
         {
@@ -134,7 +134,9 @@ def chat(request: ChatRequest, user: CurrentUser) -> ChatResponse:
             status_code=502,
             detail="The AI suggested an invalid change, so the board was not changed",
         ) from error
-    if not db.save_board(user.username, board.model_dump_json(), expected=stored):
+    if not db.save_board(
+        user.username, board_id, board.model_dump_json(), expected=stored
+    ):
         raise HTTPException(
             status_code=409,
             detail="The board changed while the AI was working, so the AI's change was "

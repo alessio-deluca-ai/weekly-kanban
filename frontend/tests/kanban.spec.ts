@@ -4,7 +4,7 @@ import { card, column, drag, openSeedBoard, saveThenReload, seedBoard } from "./
 test.beforeEach(({ page }) => openSeedBoard(page));
 
 test("loads the kanban board", async ({ page }) => {
-  await expect(page.getByRole("heading", { name: "Kanban Studio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My board" })).toBeVisible();
   await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
   await expect(page.locator('[data-testid^="card-"]')).toHaveCount(8);
 });
@@ -95,7 +95,7 @@ test("columns fill a wide screen, and a long one scrolls by itself", async ({
     board.cards[id] = { id, title: `Extra ${n}`, details: "" };
     board.columns[0].cardIds.push(id);
   }
-  expect((await page.request.put("/api/board", { data: board })).ok()).toBeTruthy();
+  expect((await page.request.put("/api/boards/1", { data: board })).ok()).toBeTruthy();
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.reload();
   await page.getByRole("button", { name: "Hide AI assistant" }).click();

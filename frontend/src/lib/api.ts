@@ -1,5 +1,12 @@
 import type { BoardData } from "@/lib/kanban";
 
+export type BoardSummary = {
+  id: number;
+  name: string;
+};
+
+export type NamedBoard = BoardSummary & { board: BoardData };
+
 export type ChatMessage = {
   role: "user" | "assistant";
   content: string;
@@ -38,15 +45,32 @@ const sendJson = (path: string, method: string, body: unknown) =>
     body: JSON.stringify(body),
   });
 
-export const getBoard = async (): Promise<BoardData> =>
-  (await request("/api/board")).json();
+const boardPath = (id: number) => `/api/boards/${id}`;
 
-export const saveBoard = async (board: BoardData): Promise<void> => {
-  await sendJson("/api/board", "PUT", board);
+export const getBoards = async (): Promise<BoardSummary[]> =>
+  (await request("/api/boards")).json();
+
+export const createBoard = async (name: string): Promise<BoardSummary> =>
+  (await sendJson("/api/boards", "POST", { name })).json();
+
+export const renameBoard = async (id: number, name: string): Promise<void> => {
+  await sendJson(boardPath(id), "PATCH", { name });
+};
+
+export const deleteBoard = async (id: number): Promise<void> => {
+  await request(boardPath(id), { method: "DELETE" });
+};
+
+export const getBoard = async (id: number): Promise<NamedBoard> =>
+  (await request(boardPath(id))).json();
+
+export const saveBoard = async (id: number, board: BoardData): Promise<void> => {
+  await sendJson(boardPath(id), "PUT", board);
 };
 
 export const sendChat = async (
+  id: number,
   question: string,
   history: ChatMessage[]
 ): Promise<ChatReply> =>
-  (await sendJson("/api/chat", "POST", { question, history })).json();
+  (await sendJson(`${boardPath(id)}/chat`, "POST", { question, history })).json();

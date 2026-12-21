@@ -16,6 +16,14 @@ def database(tmp_path, monkeypatch):
     return path
 
 
+# The demo board, which is the first one in a new database.
+BOARD = "/api/boards/1"
+
+
+def get_board(client, url=BOARD):
+    return client.get(url).json()["board"]
+
+
 def sign_in(client):
     client.post("/api/login", json={"username": "user", "password": "password"})
 

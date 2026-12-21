@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from app import db
 from app.auth import User, current_user
 from app.main import app
-from conftest import sign_in
+from conftest import BOARD, get_board, sign_in
 
 SEED = json.loads(db.SEED_BOARD.read_text())
 
@@ -17,7 +17,7 @@ def test_missing_database_is_created_and_seeded(database):
     with TestClient(app) as client:
         assert database.exists()
         sign_in(client)
-        assert client.get("/api/board").json() == SEED
+        assert get_board(client) == SEED
     assert len(SEED["columns"]) == 5
     assert len(SEED["cards"]) == 8
 
@@ -38,16 +38,16 @@ def changed_board():
 
 def test_saved_board_is_read_back(client):
     board = changed_board()
-    assert client.put("/api/board", json=board).status_code == 204
-    assert client.get("/api/board").json() == board
+    assert client.put(BOARD, json=board).status_code == 204
+    assert get_board(client) == board
 
 
 def test_existing_database_is_left_unchanged_on_startup(client):
     board = changed_board()
-    client.put("/api/board", json=board)
+    client.put(BOARD, json=board)
     with TestClient(app) as restarted:
         sign_in(restarted)
-        assert restarted.get("/api/board").json() == board
+        assert get_board(restarted) == board
 
 
 def remove_column(board):
@@ -120,26 +120,36 @@ def blank_column_title(board):
 def test_invalid_board_is_rejected(client, break_board):
     board = copy.deepcopy(SEED)
     break_board(board)
-    assert client.put("/api/board", json=board).status_code == 422
-    assert client.get("/api/board").json() == SEED
+    assert client.put(BOARD, json=board).status_code == 422
+    assert get_board(client) == SEED
 
 
 def test_board_requires_a_session():
     with TestClient(app) as client:
-        assert client.get("/api/board").status_code == 401
-        assert client.put("/api/board", json=changed_board()).status_code == 401
+        assert client.get(BOARD).status_code == 401
+        assert client.put(BOARD, json=changed_board()).status_code == 401
         sign_in(client)
-        assert client.get("/api/board").json() == SEED
+        assert get_board(client) == SEED
 
 
 def test_boards_are_separate_per_user(client):
     db.ensure_user("other")
+    [(other_id, _)] = db.list_boards("other")
+    other = f"/api/boards/{other_id}"
     board = changed_board()
-    client.put("/api/board", json=board)
+    client.put(BOARD, json=board)
+
+    assert client.get("/api/boards").json() == [{"id": 1, "name": "My board"}]
+    assert client.get(other).status_code == 404
+    assert client.put(other, json=board).status_code == 404
+    assert client.patch(other, json={"name": "A"}).status_code == 404
+    assert client.delete(other).status_code == 404
 
     app.dependency_overrides[current_user] = lambda: User(username="other")
     try:
-        assert client.get("/api/board").json() == SEED
+        assert client.get("/api/boards").json() == [{"id": other_id, "name": "My board"}]
+        assert get_board(client, other) == SEED
+        assert client.get(BOARD).status_code == 404
     finally:
         app.dependency_overrides.clear()
-    assert client.get("/api/board").json() == board
+    assert get_board(client) == board

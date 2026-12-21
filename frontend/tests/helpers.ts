@@ -15,7 +15,7 @@ export const card = (page: Page, id: string) => page.getByTestId(`card-${id}`);
 export const waitForSave = (page: Page) =>
   page.waitForResponse(
     (response) =>
-      response.url().endsWith("/api/board") &&
+      response.url().endsWith("/api/boards/1") &&
       response.request().method() === "PUT" &&
       response.status() === 204
   );
@@ -46,7 +46,7 @@ export const openSeedBoard = async (page: Page) => {
     data: { username: "user", password: "password" },
   });
   expect(login.ok()).toBeTruthy();
-  const reset = await page.request.put("/api/board", { data: seedBoard });
+  const reset = await page.request.put("/api/boards/1", { data: seedBoard });
   expect(reset.ok()).toBeTruthy();
-  await page.goto("/");
+  await page.goto("/#/boards/1");
 };

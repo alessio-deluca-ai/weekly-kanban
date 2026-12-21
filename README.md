@@ -1,6 +1,6 @@
 # Project Management MVP
 
-A Kanban board with an AI assistant that can create, edit and move cards. It runs locally in one Docker container.
+Kanban boards with an AI assistant that can create, edit and move cards. It runs locally in one Docker container.
 
 ## Setup
 
@@ -20,7 +20,7 @@ A Kanban board with an AI assistant that can create, edit and move cards. It run
 
 Open http://localhost:8000 and sign in with `user` and `password`.
 
-The board is kept on the `pm-data` Docker volume, so it survives restarts.
+The boards are kept on the `pm-data` Docker volume, so they survive restarts.
 
 ## Develop
 

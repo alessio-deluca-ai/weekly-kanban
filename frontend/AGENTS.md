@@ -1,6 +1,6 @@
 # Frontend
 
-A one-page Kanban app behind a login. The board is loaded from and saved to the backend. An AI chat sidebar can answer questions and change the board. It is exported as a static site and served by the backend from the container. See `docs/PLAN.md` for what comes next.
+A Kanban app behind a login, with a list of boards and a page for each. Boards are loaded from and saved to the backend. An AI chat sidebar can answer questions and change the board. It is exported as a static site and served by the backend from the container. See `docs/PLAN.md` for what comes next.
 
 ## Stack
 
@@ -12,11 +12,14 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/app/layout.tsx`: page metadata and fonts (Space Grotesk for headings, Manrope for body), fetched from Google at build time
 - `src/app/globals.css`: the color scheme as CSS variables. Use these rather than hardcoded colors
 - `src/lib/kanban.ts`: data types, `moveCard` and `createId`
+- `src/lib/useBoardId.ts`: the open board, read from the page address (`#/boards/<id>`). No ID means the board list
 - `src/lib/api.ts`: board and chat requests. Throws `UnauthorizedError` on a 401, and `ApiError` with a message for the user on other errors
-- `src/lib/useBoard.ts`: loads the board and saves changes, one save at a time. A failed save reloads the board
+- `src/lib/useBoard.ts`: loads one board and saves its changes, one save at a time. A failed save reloads the board
 - `src/test/board.ts`: sample board for unit tests
-- `src/components/App.tsx`: checks `/api/me`, then shows the login form or the board. Handles log out
+- `src/components/App.tsx`: checks `/api/me`, then shows the login form, the board list or a board. Handles log out
 - `src/components/LoginForm.tsx`: sign in form, posts to `/api/login`
+- `src/components/BoardList.tsx`: lists, creates, renames and deletes boards. Deleting asks first
+- `src/components/Header.tsx`: the top bar of both pages
 - `src/components/KanbanBoard.tsx`: the change handlers, the drag context, and the loading and error states
 - `src/components/ChatSidebar.tsx`: AI chat. Keeps the messages, which are lost on refresh
 - `src/components/KanbanColumn.tsx`: drop target, title, card list, add form

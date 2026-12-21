@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getBoard, saveBoard, UnauthorizedError } from "@/lib/api";
 import type { BoardData } from "@/lib/kanban";
 
-export const useBoard = (onSessionExpired: () => void) => {
+export const useBoard = (boardId: number, onSessionExpired: () => void) => {
+  const [name, setName] = useState("");
   const [board, setBoard] = useState<BoardData | null>(null);
   const [error, setError] = useState<"load" | "save" | null>(null);
   const unsaved = useRef<BoardData | null>(null);
@@ -10,9 +11,10 @@ export const useBoard = (onSessionExpired: () => void) => {
 
   const load = useCallback(async () => {
     try {
-      const loaded = await getBoard();
+      const loaded = await getBoard(boardId);
       unsaved.current = null;
-      setBoard(loaded);
+      setName(loaded.name);
+      setBoard(loaded.board);
       return true;
     } catch (cause) {
       setBoard(null);
@@ -23,7 +25,7 @@ export const useBoard = (onSessionExpired: () => void) => {
       }
       return false;
     }
-  }, [onSessionExpired]);
+  }, [boardId, onSessionExpired]);
 
   useEffect(() => {
     // State is only set once the request finishes.
@@ -38,7 +40,7 @@ export const useBoard = (onSessionExpired: () => void) => {
       while (unsaved.current) {
         const next = unsaved.current;
         unsaved.current = null;
-        await saveBoard(next);
+        await saveBoard(boardId, next);
       }
       return true;
     } catch {
@@ -66,6 +68,7 @@ export const useBoard = (onSessionExpired: () => void) => {
   };
 
   return {
+    name,
     board,
     error,
     changeBoard,

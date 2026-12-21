@@ -9,7 +9,9 @@ from app import db
 from app.board import Board
 from app.chat import INSTRUCTIONS, AIAnswer, from_ai_board, to_ai_board
 from app.main import app
-from conftest import completion
+from conftest import BOARD, completion, get_board
+
+CHAT = f"{BOARD}/chat"
 
 SEED = json.loads(db.SEED_BOARD.read_text())
 AI_SEED = to_ai_board(Board(**SEED)).model_dump()
@@ -37,7 +39,7 @@ def answer(board):
 
 
 def ask(client, question="Please help"):
-    return client.post("/api/chat", json={"question": question})
+    return client.post(CHAT, json={"question": question})
 
 
 def test_conversion_there_and_back_leaves_the_board_unchanged():
@@ -57,7 +59,7 @@ def test_reply_only(client, ai_says):
     response = ask(client)
     assert response.status_code == 200
     assert response.json() == {"reply": "Done.", "board": None}
-    assert client.get("/api/board").json() == SEED
+    assert get_board(client) == SEED
 
 
 def test_ai_receives_board_history_and_question(client, ai_says):
@@ -66,7 +68,7 @@ def test_ai_receives_board_history_and_question(client, ai_says):
         {"role": "user", "content": "Hello"},
         {"role": "assistant", "content": "Hi"},
     ]
-    client.post("/api/chat", json={"question": "What next?", "history": history})
+    client.post(CHAT, json={"question": "What next?", "history": history})
 
     system, *rest = requests[0]["messages"]
     assert system["role"] == "system"
@@ -91,7 +93,7 @@ def test_create(client, ai_says, new_id):
         one: {"id": one, "title": "One", "details": "A"},
         two: {"id": two, "title": "Two", "details": "B"},
     }
-    assert client.get("/api/board").json() == result
+    assert get_board(client) == result
 
 
 def test_edit(client, ai_says):
@@ -103,7 +105,7 @@ def test_edit(client, ai_says):
     expected = copy.deepcopy(SEED)
     expected["cards"]["card-1"]["title"] = "Edited"
     assert result == expected
-    assert client.get("/api/board").json() == expected
+    assert get_board(client) == expected
 
 
 def test_move(client, ai_says):
@@ -116,7 +118,7 @@ def test_move(client, ai_says):
     expected["columns"][0]["cardIds"] = ["card-2"]
     expected["columns"][4]["cardIds"] = ["card-1", "card-7", "card-8"]
     assert result == expected
-    assert client.get("/api/board").json() == expected
+    assert get_board(client) == expected
 
 
 def test_several_changes_at_once(client, ai_says):
@@ -138,7 +140,7 @@ def test_several_changes_at_once(client, ai_says):
     expected["cards"]["card-2"]["details"] = "Edited"
     expected["cards"][new_id] = {"id": new_id, "title": "New", "details": ""}
     assert result == expected
-    assert client.get("/api/board").json() == expected
+    assert get_board(client) == expected
 
 
 def leave_out_card(board):
@@ -183,7 +185,7 @@ def test_invalid_board_changes_nothing(client, ai_says, break_board):
     response = ask(client)
     assert response.status_code == 502
     assert "board was not changed" in response.json()["detail"]
-    assert client.get("/api/board").json() == SEED
+    assert get_board(client) == SEED
 
 
 @pytest.mark.parametrize(
@@ -194,7 +196,7 @@ def test_malformed_output_changes_nothing(client, ai_says, content):
     response = ask(client)
     assert response.status_code == 502
     assert "wrong format" in response.json()["detail"]
-    assert client.get("/api/board").json() == SEED
+    assert get_board(client) == SEED
 
 
 def test_change_made_while_the_ai_works_is_kept(client, openrouter):
@@ -204,14 +206,35 @@ def test_change_made_while_the_ai_works_is_kept(client, openrouter):
     ai_board["columns"][0]["title"] = "Changed by the AI"
 
     def handler(request):
-        assert client.put("/api/board", json=changed).status_code == 204
+        assert client.put(BOARD, json=changed).status_code == 204
         return httpx2.Response(200, json=completion(answer(ai_board)))
 
     openrouter(handler)
     response = ask(client)
     assert response.status_code == 409
     assert "board changed" in response.json()["detail"]
-    assert client.get("/api/board").json() == changed
+    assert get_board(client) == changed
+
+
+def test_chat_changes_only_its_own_board(client, ai_says):
+    second = f"/api/boards/{client.post('/api/boards', json={'name': 'B'}).json()['id']}"
+    board = to_ai_board(Board(**get_board(client, second))).model_dump()
+    board["columns"][0]["cards"].append({"id": None, "title": "New", "details": ""})
+    requests = ai_says(answer(board))
+    response = client.post(f"{second}/chat", json={"question": "Add a card"})
+
+    assert response.status_code == 200
+    assert get_board(client, second) == response.json()["board"]
+    assert len(response.json()["board"]["cards"]) == 1
+    assert get_board(client) == SEED
+    assert "Align roadmap themes" not in requests[0]["messages"][0]["content"]
+
+
+def test_chat_on_an_unknown_board(client, ai_says):
+    requests = ai_says(answer(None))
+    response = client.post("/api/boards/99/chat", json={"question": "Hi"})
+    assert response.status_code == 404
+    assert requests == []
 
 
 def test_ai_failure_changes_nothing(client, openrouter):
@@ -219,7 +242,7 @@ def test_ai_failure_changes_nothing(client, openrouter):
     response = ask(client)
     assert response.status_code == 502
     assert response.json() == {"detail": "The AI request failed with status 500"}
-    assert client.get("/api/board").json() == SEED
+    assert get_board(client) == SEED
 
 
 @pytest.mark.parametrize(
@@ -231,7 +254,7 @@ def test_ai_failure_changes_nothing(client, openrouter):
 )
 def test_bad_request_is_rejected(client, ai_says, body):
     requests = ai_says(answer(None))
-    assert client.post("/api/chat", json=body).status_code == 422
+    assert client.post(CHAT, json=body).status_code == 422
     assert requests == []
 
 
@@ -248,7 +271,7 @@ def test_live_question_leaves_the_board_alone(client):
     assert response.status_code == 200, response.text
     assert "QA micro-interactions" in response.json()["reply"]
     assert response.json()["board"] is None
-    assert client.get("/api/board").json() == SEED
+    assert get_board(client) == SEED
 
 
 @pytest.mark.live
@@ -260,7 +283,7 @@ def test_live_create_edit_and_move(client):
         'card "Design card layout" to "Design cards".',
     )
     assert response.status_code == 200, response.text
-    board = client.get("/api/board").json()
+    board = get_board(client)
     assert response.json()["board"] == board
 
     new_id = board["columns"][0]["cardIds"][-1]

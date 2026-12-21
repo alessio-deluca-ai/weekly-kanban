@@ -50,6 +50,12 @@ export const ChatIcon = () => (
   </Icon>
 );
 
+export const BackIcon = () => (
+  <Icon>
+    <path d="m12 19-7-7 7-7M19 12H5" />
+  </Icon>
+);
+
 export const LogOutIcon = () => (
   <Icon>
     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />

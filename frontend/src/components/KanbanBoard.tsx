@@ -14,7 +14,8 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { ChatSidebar } from "@/components/ChatSidebar";
-import { ChatIcon, LogOutIcon } from "@/components/icons";
+import { Header } from "@/components/Header";
+import { BackIcon, ChatIcon } from "@/components/icons";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import {
@@ -27,16 +28,25 @@ import { createId, moveCard } from "@/lib/kanban";
 import { useBoard } from "@/lib/useBoard";
 
 type KanbanBoardProps = {
+  boardId: number;
   onLogout: () => void;
   onSessionExpired: () => void;
 };
 
 export const KanbanBoard = ({
+  boardId,
   onLogout,
   onSessionExpired,
 }: KanbanBoardProps) => {
-  const { board, error, changeBoard, finishSaving, showBoard, retryLoad } =
-    useBoard(onSessionExpired);
+  const {
+    name,
+    board,
+    error,
+    changeBoard,
+    finishSaving,
+    showBoard,
+    retryLoad,
+  } = useBoard(boardId, onSessionExpired);
   const [isChatOpen, setIsChatOpen] = useState(() => window.innerWidth >= 1280);
   // The board is read-only while the AI works, so neither overwrites the other.
   const [isAsking, setIsAsking] = useState(false);
@@ -69,6 +79,9 @@ export const KanbanBoard = ({
             >
               Try again
             </button>
+            <a href="#" className="text-[var(--primary-blue)] hover:underline">
+              All boards
+            </a>
           </>
         ) : (
           <p role="status">Loading your board...</p>
@@ -150,7 +163,7 @@ export const KanbanBoard = ({
           "Your last change could not be saved, so the question was not sent."
         );
       }
-      const answer = await sendChat(question, history);
+      const answer = await sendChat(boardId, question, history);
       if (answer.board) {
         showBoard(answer.board);
       }
@@ -174,15 +187,21 @@ export const KanbanBoard = ({
         isChatOpen && "lg:pr-[320px]"
       )}
     >
-      <header className="flex items-center justify-between gap-4 border-b border-[var(--stroke)] bg-white px-4 py-3">
-        <div className="flex items-center gap-3">
-          <span className="h-6 w-1.5 rounded-full bg-[var(--accent-yellow)]" />
-          <h1 className="font-display text-xl font-semibold text-[var(--navy-dark)]">
-            Kanban Studio
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
-          {isChatOpen ? null : (
+      <Header
+        title={name}
+        onLogout={onLogout}
+        back={
+          <a
+            href="#"
+            aria-label="All boards"
+            title="All boards"
+            className="-ml-1.5 rounded-lg p-2.5 text-[var(--gray-text)] transition hover:bg-[var(--surface)] hover:text-[var(--navy-dark)]"
+          >
+            <BackIcon />
+          </a>
+        }
+        actions={
+          isChatOpen ? null : (
             <button
               type="button"
               onClick={() => setIsChatOpen(true)}
@@ -191,18 +210,9 @@ export const KanbanBoard = ({
               <ChatIcon />
               Ask AI
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onLogout}
-            aria-label="Log out"
-            title="Log out"
-            className="rounded-lg p-2.5 text-[var(--gray-text)] transition hover:bg-[var(--surface)] hover:text-[var(--navy-dark)]"
-          >
-            <LogOutIcon />
-          </button>
-        </div>
-      </header>
+          )
+        }
+      />
 
       <main className="flex min-h-0 flex-1 flex-col">
         <DndContext

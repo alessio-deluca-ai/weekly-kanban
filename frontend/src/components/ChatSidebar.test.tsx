@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { KanbanBoard } from "@/components/KanbanBoard";
 import type { BoardData } from "@/lib/kanban";
-import { testBoard } from "@/test/board";
+import { named, testBoard } from "@/test/board";
 
 const fetchMock = vi.fn<typeof fetch>();
 const onSessionExpired = vi.fn();
@@ -16,7 +16,7 @@ const requestsTo = (path: string, method: string) =>
   fetchMock.mock.calls
     .filter(([url, init]) => url === path && init?.method === method)
     .map(([, init]) => JSON.parse(init?.body as string));
-const questions = () => requestsTo("/api/chat", "POST");
+const questions = () => requestsTo("/api/boards/1/chat", "POST");
 
 beforeEach(async () => {
   chatResponses = [];
@@ -24,7 +24,7 @@ beforeEach(async () => {
   onSessionExpired.mockReset();
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (url, init) => {
-    if (url === "/api/chat") {
+    if (url === "/api/boards/1/chat") {
       const response = chatResponses.shift();
       if (!response) {
         throw new TypeError("Failed to fetch");
@@ -34,11 +34,17 @@ beforeEach(async () => {
     if (init?.method === "PUT") {
       return saveResponses.shift() ?? new Response(null, { status: 204 });
     }
-    return Response.json(testBoard);
+    return Response.json(named(testBoard));
   });
   vi.stubGlobal("fetch", fetchMock);
 
-  render(<KanbanBoard onLogout={() => {}} onSessionExpired={onSessionExpired} />);
+  render(
+    <KanbanBoard
+      boardId={1}
+      onLogout={() => {}}
+      onSessionExpired={onSessionExpired}
+    />
+  );
   await userEvent.click(await screen.findByRole("button", { name: "Ask AI" }));
 });
 
@@ -88,7 +94,7 @@ it("shows the board the AI returned without saving it again", async () => {
   const done = within(screen.getByTestId("column-col-done"));
   expect(await done.findByText("First")).toBeInTheDocument();
   expect(screen.getByDisplayValue("Ideas")).toBeInTheDocument();
-  expect(requestsTo("/api/board", "PUT")).toHaveLength(0);
+  expect(requestsTo("/api/boards/1", "PUT")).toHaveLength(0);
 });
 
 it("closes an open edit form only if the AI changed that card", async () => {

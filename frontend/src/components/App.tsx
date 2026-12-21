@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { BoardList } from "@/components/BoardList";
 import { KanbanBoard } from "@/components/KanbanBoard";
 import { LoginForm } from "@/components/LoginForm";
+import { useBoardId } from "@/lib/useBoardId";
 
 type Session = "loading" | "signed-in" | "signed-out";
 
 export const App = () => {
   const [session, setSession] = useState<Session>("loading");
+  const boardId = useBoardId();
 
   useEffect(() => {
     fetch("/api/me")
@@ -30,8 +33,18 @@ export const App = () => {
   if (session === "signed-out") {
     return <LoginForm onLogin={() => setSession("signed-in")} />;
   }
+  if (boardId === null) {
+    return (
+      <BoardList
+        onLogout={handleLogout}
+        onSessionExpired={handleSessionExpired}
+      />
+    );
+  }
   return (
     <KanbanBoard
+      key={boardId}
+      boardId={boardId}
       onLogout={handleLogout}
       onSessionExpired={handleSessionExpired}
     />
