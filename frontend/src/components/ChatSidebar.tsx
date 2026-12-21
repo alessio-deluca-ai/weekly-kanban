@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import clsx from "clsx";
+import { ChatIcon, CloseIcon } from "@/components/icons";
 import { ApiError, type ChatMessage } from "@/lib/api";
 
 type ChatSidebarProps = {
   isOpen: boolean;
-  onToggle: () => void;
+  onClose: () => void;
   onAsk: (question: string, history: ChatMessage[]) => Promise<string>;
 };
 
@@ -21,7 +22,7 @@ const Message = ({ role, content }: ChatMessage) => (
   </p>
 );
 
-export const ChatSidebar = ({ isOpen, onToggle, onAsk }: ChatSidebarProps) => {
+export const ChatSidebar = ({ isOpen, onClose, onAsk }: ChatSidebarProps) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
@@ -64,36 +65,29 @@ export const ChatSidebar = ({ isOpen, onToggle, onAsk }: ChatSidebarProps) => {
   };
 
   if (!isOpen) {
-    return (
-      <button
-        type="button"
-        onClick={onToggle}
-        className="fixed bottom-6 right-6 z-20 rounded-full bg-[var(--secondary-purple)] px-6 py-3 text-sm font-semibold text-white shadow-[var(--shadow)] transition hover:brightness-110"
-      >
-        Ask AI
-      </button>
-    );
+    return null;
   }
 
   return (
     <aside
       aria-label="AI assistant"
-      className="fixed inset-y-0 right-0 z-20 flex w-full flex-col border-l border-[var(--stroke)] bg-white shadow-[var(--shadow)] sm:w-[340px]"
+      className="fixed inset-y-0 right-0 z-20 flex w-full flex-col border-l border-[var(--stroke)] bg-white shadow-[var(--shadow)] sm:w-[320px]"
     >
-      <div className="flex items-center justify-between border-b border-[var(--stroke)] px-5 py-5">
-        <div>
-          <div className="h-2 w-10 rounded-full bg-[var(--accent-yellow)]" />
-          <h2 className="mt-3 font-display text-lg font-semibold text-[var(--navy-dark)]">
-            AI assistant
-          </h2>
-        </div>
+      <div className="flex items-center justify-between border-b border-[var(--stroke)] px-4 py-3">
+        <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--navy-dark)]">
+          <span className="text-[var(--secondary-purple)]">
+            <ChatIcon />
+          </span>
+          AI assistant
+        </h2>
         <button
           type="button"
-          onClick={onToggle}
+          onClick={onClose}
           aria-label="Hide AI assistant"
-          className="rounded-full border border-[var(--stroke)] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--gray-text)] transition hover:text-[var(--navy-dark)]"
+          title="Hide"
+          className="rounded-lg p-2.5 text-[var(--gray-text)] transition hover:bg-[var(--surface)] hover:text-[var(--navy-dark)]"
         >
-          Hide
+          <CloseIcon />
         </button>
       </div>
 
@@ -101,7 +95,7 @@ export const ChatSidebar = ({ isOpen, onToggle, onAsk }: ChatSidebarProps) => {
         ref={logRef}
         role="log"
         aria-label="Messages"
-        className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-5"
+        className="flex flex-1 flex-col gap-3 overflow-y-auto p-4"
       >
         {messages.length === 0 && pendingQuestion === null ? (
           <p className="text-sm leading-6 text-[var(--gray-text)]">
@@ -132,7 +126,7 @@ export const ChatSidebar = ({ isOpen, onToggle, onAsk }: ChatSidebarProps) => {
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-3 border-t border-[var(--stroke)] px-5 py-5"
+        className="space-y-3 border-t border-[var(--stroke)] p-4"
       >
         <textarea
           value={draft}

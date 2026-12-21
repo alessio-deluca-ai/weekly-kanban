@@ -21,8 +21,9 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/components/ChatSidebar.tsx`: AI chat. Keeps the messages, which are lost on refresh
 - `src/components/KanbanColumn.tsx`: drop target, title, card list, add form
 - `src/components/ColumnTitle.tsx`: editable title, saved on blur or Enter
-- `src/components/KanbanCard.tsx`: draggable card with Edit and Remove buttons
+- `src/components/KanbanCard.tsx`: draggable card with edit and delete icon buttons
 - `src/components/EditCardForm.tsx`: title and details fields shown on the card while editing
+- `src/components/icons.tsx`: inline SVG icons. An icon-only button needs an `aria-label` and a `title`
 - `src/components/KanbanCardPreview.tsx`: the card shown under the pointer while dragging
 - `src/components/NewCardForm.tsx`: expandable form for adding a card
 
@@ -33,6 +34,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 ## Behavior to know
 
 - Every change saves the whole board.
+- Columns share the full width and the page does not scroll: a long column scrolls by itself, and the board scrolls sideways when columns reach their minimum width. On a phone the columns stack and the page scrolls.
 - While the AI is answering, the board is read-only (`inert`). Pending saves finish before the question is sent.
 - A card cannot be dragged while it is being edited.
 - An open edit form closes if the AI changes that card's text, so old text is never saved over it.

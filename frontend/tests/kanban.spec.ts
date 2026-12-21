@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { card, column, drag, openSeedBoard, saveThenReload } from "./helpers";
+import { card, column, drag, openSeedBoard, saveThenReload, seedBoard } from "./helpers";
 
 test.beforeEach(({ page }) => openSeedBoard(page));
 
@@ -84,6 +84,65 @@ test.describe("on a touch screen", () => {
     await page.waitForTimeout(500);
     await expect(backlogCards(page).first()).toContainText("Align roadmap themes");
   });
+});
+
+test("columns fill a wide screen, and a long one scrolls by itself", async ({
+  page,
+}) => {
+  const board = structuredClone(seedBoard);
+  for (let n = 1; n <= 30; n++) {
+    const id = `card-extra-${n}`;
+    board.cards[id] = { id, title: `Extra ${n}`, details: "" };
+    board.columns[0].cardIds.push(id);
+  }
+  expect((await page.request.put("/api/board", { data: board })).ok()).toBeTruthy();
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.reload();
+  await page.getByRole("button", { name: "Hide AI assistant" }).click();
+
+  const first = await column(page, "col-backlog").boundingBox();
+  const last = await column(page, "col-done").boundingBox();
+  expect(first?.x).toBe(16);
+  expect(last && last.x + last.width).toBe(1920 - 16);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollHeight)
+  ).toBe(1080);
+
+  await expect(
+    column(page, "col-backlog").getByRole("button", { name: "Add a card" })
+  ).toBeInViewport();
+  const bottom = card(page, "card-extra-30");
+  await expect(bottom).not.toBeInViewport();
+  await bottom.scrollIntoViewIfNeeded();
+  await drag(page, bottom, column(page, "col-review"));
+  await expect(
+    column(page, "col-review").getByTestId("card-card-extra-30")
+  ).toBeVisible();
+});
+
+test("a card can be dragged to a column that is off screen", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 700 });
+  await page.reload();
+  const done = column(page, "col-done");
+  await expect(card(page, "card-1")).toBeVisible();
+  await expect(done).not.toBeInViewport();
+
+  const start = await card(page, "card-1").boundingBox();
+  if (!start) {
+    throw new Error("Unable to resolve drag coordinates.");
+  }
+  await page.mouse.move(start.x + 20, start.y + 20);
+  await page.mouse.down();
+  // Holding a card at the edge scrolls the board sideways.
+  await page.mouse.move(790, 300, { steps: 12 });
+  await expect(done).toBeInViewport({ ratio: 0.9 });
+  const end = await done.boundingBox();
+  if (!end) {
+    throw new Error("Unable to resolve drag coordinates.");
+  }
+  await page.mouse.move(end.x + end.width / 2, 300, { steps: 5 });
+  await page.mouse.up();
+  await expect(done.getByTestId("card-card-1")).toBeVisible();
 });
 
 test("renames a column", async ({ page }) => {

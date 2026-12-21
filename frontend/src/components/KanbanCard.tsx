@@ -3,6 +3,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
 import { EditCardForm } from "@/components/EditCardForm";
+import { PencilIcon, TrashIcon } from "@/components/icons";
 import type { Card } from "@/lib/kanban";
 
 type KanbanCardProps = {
@@ -12,7 +13,7 @@ type KanbanCardProps = {
 };
 
 const buttonClass =
-  "rounded-full border border-transparent px-2 py-1 text-xs font-semibold text-[var(--gray-text)] transition hover:border-[var(--stroke)] hover:text-[var(--navy-dark)]";
+  "rounded-md p-1.5 text-[var(--gray-text)] transition hover:bg-[var(--surface)]";
 
 export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
   const [isEditing, setIsEditing] = useState(false);
@@ -32,7 +33,7 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
       ref={setNodeRef}
       style={style}
       className={clsx(
-        "rounded-2xl border border-transparent bg-white px-4 py-4 shadow-[0_12px_24px_rgba(3,33,71,0.08)]",
+        "rounded-xl border border-[var(--stroke)] bg-white p-3 shadow-[0_1px_3px_rgba(3,33,71,0.1)] hover:shadow-[0_4px_12px_rgba(3,33,71,0.14)]",
         "transition-all duration-150",
         isDragging && "opacity-60 shadow-[0_18px_32px_rgba(3,33,71,0.16)]"
       )}
@@ -50,30 +51,34 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
         />
       ) : (
         <>
-          <h4 className="font-display text-base font-semibold text-[var(--navy-dark)]">
-            {card.title}
-          </h4>
-          <p className="mt-2 text-sm leading-6 text-[var(--gray-text)]">
+          <div className="flex items-start gap-1">
+            <h4 className="min-w-0 flex-1 break-words font-display text-[15px] font-semibold leading-snug text-[var(--navy-dark)]">
+              {card.title}
+            </h4>
+            <div className="-mr-1.5 -mt-1 flex shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className={clsx(buttonClass, "hover:text-[var(--primary-blue)]")}
+                aria-label={`Edit ${card.title}`}
+                title="Edit"
+              >
+                <PencilIcon />
+              </button>
+              <button
+                type="button"
+                onClick={() => onDelete(card.id)}
+                className={clsx(buttonClass, "hover:text-red-700")}
+                aria-label={`Delete ${card.title}`}
+                title="Delete"
+              >
+                <TrashIcon />
+              </button>
+            </div>
+          </div>
+          <p className="mt-1 break-words text-sm leading-5 text-[var(--gray-text)]">
             {card.details || "No details yet."}
           </p>
-          <div className="-mx-2 mt-2 flex justify-between">
-            <button
-              type="button"
-              onClick={() => setIsEditing(true)}
-              className={buttonClass}
-              aria-label={`Edit ${card.title}`}
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete(card.id)}
-              className={buttonClass}
-              aria-label={`Delete ${card.title}`}
-            >
-              Remove
-            </button>
-          </div>
         </>
       )}
     </article>
