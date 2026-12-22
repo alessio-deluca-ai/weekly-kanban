@@ -62,6 +62,12 @@ export const useBoard = (boardId: number, onSessionExpired: () => void) => {
 
   const finishSaving = async () => (await saving.current) ?? true;
 
+  /** Show a board that the server has already saved. */
+  const showBoard = (next: BoardData) => {
+    setError(null);
+    setBoard(next);
+  };
+
   const retryLoad = () => {
     setError(null);
     void load();
@@ -73,8 +79,7 @@ export const useBoard = (boardId: number, onSessionExpired: () => void) => {
     error,
     changeBoard,
     finishSaving,
-    /** Show a board that the server has already saved. */
-    showBoard: setBoard,
+    showBoard,
     retryLoad,
   };
 };

@@ -3,7 +3,8 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import auth, board, chat, db
@@ -26,6 +27,12 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(board.router)
 app.include_router(chat.router)
+
+
+@app.exception_handler(OverflowError)
+def id_too_big(request: Request, error: OverflowError) -> JSONResponse:
+    """SQLite cannot hold an id this big, so no such board exists."""
+    return JSONResponse({"detail": board.NOT_FOUND.detail}, status_code=404)
 
 
 @app.get("/api/health")

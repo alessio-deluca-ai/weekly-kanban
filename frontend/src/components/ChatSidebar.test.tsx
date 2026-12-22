@@ -158,6 +158,17 @@ it("does not send the question when a pending save fails", async () => {
   expect(questions()).toHaveLength(0);
 });
 
+it("clears an old save error when the AI changes the board", async () => {
+  saveResponses = [Promise.resolve(new Response(null, { status: 500 }))];
+  await userEvent.click(screen.getByRole("button", { name: "Delete First" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("could not be saved");
+
+  chatResponses = [replyWith("Done.", testBoard)];
+  await send("Change the board");
+  expect(await screen.findByText("Done.")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
 it("shows the server's error and keeps the question for another try", async () => {
   chatResponses = [
     Response.json({ detail: "The AI returned an empty response" }, { status: 502 }),
