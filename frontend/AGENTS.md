@@ -20,6 +20,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/components/LoginForm.tsx`: sign in form, posts to `/api/login`
 - `src/components/BoardList.tsx`: lists, creates, renames and deletes boards. Deleting asks first
 - `src/components/Header.tsx`: the top bar of both pages
+- `src/components/Logo.tsx`: `public/logo.png`, cropped to its circle. The same file is the browser tab icon
 - `src/components/KanbanBoard.tsx`: the change handlers, the drag context, and the loading and error states
 - `src/components/ChatSidebar.tsx`: AI chat. Keeps the messages, which are lost on refresh
 - `src/components/KanbanColumn.tsx`: drop target, title, card list, add form

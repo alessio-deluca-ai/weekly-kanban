@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
+import { Logo } from "@/components/Logo";
 
 type LoginFormProps = {
   onLogin: () => void;
 };
 
 const inputClass =
-  "mt-2 w-full rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm font-medium text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]";
+  "mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-3 py-2 text-sm font-medium text-[var(--text)] transition";
 
 export const LoginForm = ({ onLogin }: LoginFormProps) => {
   const [username, setUsername] = useState("");
@@ -37,18 +38,18 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
     <main className="flex min-h-screen items-center justify-center px-6">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-5 rounded-[32px] border border-[var(--stroke)] bg-white p-8 shadow-[var(--shadow)]"
+        className="w-full max-w-sm space-y-5 rounded-[32px] border border-[var(--line)] bg-[var(--panel)] p-8 shadow-[var(--shadow)]"
       >
         <div>
-          <div className="h-2 w-10 rounded-full bg-[var(--accent-yellow)]" />
-          <h1 className="mt-4 font-display text-3xl font-semibold text-[var(--navy-dark)]">
+          <Logo className="h-14 w-14" />
+          <h1 className="mt-4 font-display text-3xl font-semibold text-[var(--text)]">
             Kanban Studio
           </h1>
-          <p className="mt-2 text-sm text-[var(--gray-text)]">
+          <p className="mt-2 text-sm text-[var(--text-muted)]">
             Sign in to see your board.
           </p>
         </div>
-        <label className="block text-sm font-semibold text-[var(--navy-dark)]">
+        <label className="block text-sm font-semibold text-[var(--text)]">
           Username
           <input
             value={username}
@@ -58,7 +59,7 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
             required
           />
         </label>
-        <label className="block text-sm font-semibold text-[var(--navy-dark)]">
+        <label className="block text-sm font-semibold text-[var(--text)]">
           Password
           <input
             type="password"
@@ -70,13 +71,13 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
           />
         </label>
         {error ? (
-          <p role="alert" className="text-sm font-medium text-red-700">
+          <p role="alert" className="text-sm font-medium text-[var(--error)]">
             {error}
           </p>
         ) : null}
         <button
           type="submit"
-          className="w-full rounded-full bg-[var(--secondary-purple)] px-4 py-3 text-xs font-semibold uppercase tracking-wide text-white transition hover:brightness-110"
+          className="w-full rounded-full bg-[var(--accent)] px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[var(--on-accent)] transition hover:brightness-110"
         >
           Sign in
         </button>

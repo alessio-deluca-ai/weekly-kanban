@@ -15,6 +15,7 @@ const bodyFont = Manrope({
 export const metadata: Metadata = {
   title: "Kanban Studio",
   description: "A focused, single-board kanban workspace.",
+  icons: "/logo.png",
 };
 
 export default function RootLayout({

@@ -29,12 +29,12 @@ export const KanbanColumn = ({
     <section
       ref={setNodeRef}
       className={clsx(
-        "flex min-w-0 flex-col rounded-2xl bg-[var(--surface-column)] p-3 transition",
-        isOver && "ring-2 ring-[var(--accent-yellow)]"
+        "flex min-w-0 flex-col rounded-2xl bg-[var(--panel)] p-3 transition",
+        isOver && "ring-2 ring-[var(--accent)]"
       )}
       data-testid={`column-${column.id}`}
     >
-      <div className="flex items-center gap-2 border-b-2 border-[var(--accent-yellow)] pb-2">
+      <div className="flex items-center gap-2 border-b-2 border-[var(--line)] pb-2">
         <ColumnTitle
           key={column.title}
           title={column.title}
@@ -42,7 +42,7 @@ export const KanbanColumn = ({
         />
         <span
           title="Cards in this column"
-          className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-[var(--navy-dark)]"
+          className="rounded-full bg-[var(--card)] px-2 py-0.5 text-xs font-semibold text-[var(--text)]"
         >
           {cards.length}
         </span>
@@ -60,7 +60,7 @@ export const KanbanColumn = ({
           ))}
         </SortableContext>
         {cards.length === 0 && (
-          <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-[var(--gray-text)]/40 px-3 py-6 text-center text-sm text-[var(--gray-text)]">
+          <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-[var(--line)] bg-[var(--background)] px-3 py-6 text-center text-sm text-[var(--text-muted)]">
             Drop a card here
           </div>
         )}

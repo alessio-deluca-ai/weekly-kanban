@@ -32,11 +32,13 @@ A working MVP of the frontend has been built and is already in frontend. This is
 
 ## Color Scheme
 
-- Accent Yellow: `#ecad0a` - accent lines, highlights
-- Blue Primary: `#209dd7` - links, key sections
-- Purple Secondary: `#753991` - submit buttons, important actions
-- Dark Navy: `#032147` - main headings
-- Gray Text: `#888888` - supporting text, labels
+The colors are defined once, as CSS variables in `frontend/src/app/globals.css`. Use only those names in components.
+
+- Background `#121212`, lines and borders `#212121`, text `#f2f2f2`
+- Panels, cards and secondary text: greys that stand out from the background
+- Lime `#c6f432`: only for the main button, the selected item and the keyboard focus ring, with `#121212` text. Never for long text
+- Errors: a red that is readable on dark
+- All text needs a contrast of at least 4.5 to 1
 
 ## Coding standards
 

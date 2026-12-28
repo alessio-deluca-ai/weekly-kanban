@@ -14,8 +14,8 @@ const Message = ({ role, content }: ChatMessage) => (
     className={clsx(
       "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-6",
       role === "user"
-        ? "self-end bg-[var(--primary-blue)] text-white"
-        : "self-start border border-[var(--stroke)] bg-[var(--surface)] text-[var(--navy-dark)]"
+        ? "self-end bg-[var(--hover)] text-[var(--text)]"
+        : "self-start border border-[var(--line)] bg-[var(--background)] text-[var(--text)]"
     )}
   >
     {content}
@@ -67,11 +67,11 @@ export const ChatSidebar = ({ isOpen, onClose, onAsk }: ChatSidebarProps) => {
   return (
     <aside
       aria-label="AI assistant"
-      className="fixed inset-y-0 right-0 z-20 flex w-full flex-col border-l border-[var(--stroke)] bg-white shadow-[var(--shadow)] sm:w-[320px]"
+      className="fixed inset-y-0 right-0 z-20 flex w-full flex-col border-l border-[var(--line)] bg-[var(--panel)] shadow-[var(--shadow)] sm:w-[320px]"
     >
-      <div className="flex items-center justify-between border-b border-[var(--stroke)] px-4 py-3">
-        <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--navy-dark)]">
-          <span className="text-[var(--secondary-purple)]">
+      <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
+        <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--text)]">
+          <span className="text-[var(--text)]">
             <ChatIcon />
           </span>
           AI assistant
@@ -81,7 +81,7 @@ export const ChatSidebar = ({ isOpen, onClose, onAsk }: ChatSidebarProps) => {
           onClick={onClose}
           aria-label="Hide AI assistant"
           title="Hide"
-          className="rounded-lg p-2.5 text-[var(--gray-text)] transition hover:bg-[var(--surface)] hover:text-[var(--navy-dark)]"
+          className="rounded-lg p-2.5 text-[var(--text-muted)] transition hover:bg-[var(--hover)] hover:text-[var(--text)]"
         >
           <CloseIcon />
         </button>
@@ -94,7 +94,7 @@ export const ChatSidebar = ({ isOpen, onClose, onAsk }: ChatSidebarProps) => {
         className="flex flex-1 flex-col gap-3 overflow-y-auto p-4"
       >
         {messages.length === 0 && pendingQuestion === null ? (
-          <p className="text-sm leading-6 text-[var(--gray-text)]">
+          <p className="text-sm leading-6 text-[var(--text-muted)]">
             Ask about your board, or ask for a change, such as &quot;Add a card to
             Backlog for booking the venue&quot;.
           </p>
@@ -107,14 +107,14 @@ export const ChatSidebar = ({ isOpen, onClose, onAsk }: ChatSidebarProps) => {
             <Message role="user" content={pendingQuestion} />
             <p
               role="status"
-              className="animate-pulse self-start text-sm font-medium text-[var(--gray-text)]"
+              className="animate-pulse self-start text-sm font-medium text-[var(--text)]"
             >
               Thinking...
             </p>
           </>
         ) : null}
         {error ? (
-          <p role="alert" className="text-sm font-medium leading-6 text-red-700">
+          <p role="alert" className="text-sm font-medium leading-6 text-[var(--error)]">
             {error}
           </p>
         ) : null}
@@ -122,7 +122,7 @@ export const ChatSidebar = ({ isOpen, onClose, onAsk }: ChatSidebarProps) => {
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-3 border-t border-[var(--stroke)] p-4"
+        className="space-y-3 border-t border-[var(--line)] p-4"
       >
         <textarea
           value={draft}
@@ -140,12 +140,12 @@ export const ChatSidebar = ({ isOpen, onClose, onAsk }: ChatSidebarProps) => {
           aria-label="Message"
           placeholder="Ask about your board"
           rows={3}
-          className="w-full resize-none rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]"
+          className="w-full resize-none rounded-xl border border-[var(--line)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text)] transition"
         />
         <button
           type="submit"
           disabled={pendingQuestion !== null || !draft.trim()}
-          className="w-full rounded-full bg-[var(--secondary-purple)] px-4 py-3 text-xs font-semibold uppercase tracking-wide text-white transition hover:brightness-110 disabled:opacity-50"
+          className="w-full rounded-full bg-[var(--accent)] px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[var(--on-accent)] transition hover:brightness-110 disabled:bg-[var(--hover)] disabled:text-[var(--text-muted)]"
         >
           Send
         </button>

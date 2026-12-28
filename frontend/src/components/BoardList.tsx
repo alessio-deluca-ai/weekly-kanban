@@ -18,13 +18,13 @@ type BoardListProps = {
 };
 
 const inputClass =
-  "min-w-0 flex-1 rounded-lg border border-[var(--stroke)] bg-white px-3 py-2 text-sm text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]";
+  "min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text)] transition";
 const cancelClass =
-  "rounded-lg px-3 py-1.5 text-sm font-semibold text-[var(--navy-dark)] transition hover:bg-[var(--surface)]";
+  "rounded-lg px-3 py-1.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--hover)]";
 const iconClass =
-  "rounded-md p-1.5 text-[var(--gray-text)] transition hover:bg-[var(--surface)]";
+  "rounded-md p-1.5 text-[var(--text-muted)] transition hover:bg-[var(--hover)]";
 const submitClass =
-  "rounded-lg bg-[var(--secondary-purple)] px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50";
+  "rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)] transition hover:brightness-110 disabled:bg-[var(--hover)] disabled:text-[var(--text-muted)]";
 
 type RenameFormProps = {
   name: string;
@@ -145,7 +145,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
       <Header title="Kanban Studio" onLogout={onLogout} />
       <main className="flex flex-col gap-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-semibold text-[var(--navy-dark)]">
+          <h2 className="font-display text-lg font-semibold text-[var(--text)]">
             Your boards
           </h2>
           <form onSubmit={handleCreate} className="flex w-full gap-2 sm:w-auto">
@@ -168,7 +168,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
         </div>
 
         {error ? (
-          <p role="alert" className="text-sm font-medium text-red-700">
+          <p role="alert" className="text-sm font-medium text-[var(--error)]">
             {error}
           </p>
         ) : null}
@@ -183,12 +183,12 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
               Try again
             </button>
           ) : (
-            <p role="status" className="text-sm text-[var(--gray-text)]">
+            <p role="status" className="text-sm text-[var(--text-muted)]">
               Loading your boards...
             </p>
           )
         ) : boards.length === 0 ? (
-          <p className="text-sm text-[var(--gray-text)]">
+          <p className="text-sm text-[var(--text-muted)]">
             You have no boards. Create one to get started.
           </p>
         ) : (
@@ -196,7 +196,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
             {boards.map((board) => (
               <li
                 key={board.id}
-                className="flex min-h-24 items-start gap-1 rounded-xl border border-[var(--stroke)] border-t-2 border-t-[var(--accent-yellow)] bg-white p-3 shadow-[0_1px_3px_rgba(3,33,71,0.1)] transition hover:shadow-[0_4px_12px_rgba(3,33,71,0.14)]"
+                className="flex min-h-24 items-start gap-1 rounded-xl border border-[var(--line)] border-t-2 border-t-[var(--line)] bg-[var(--card)] p-3 shadow-[var(--shadow-card)] transition hover:shadow-[var(--shadow-card-hover)]"
               >
                 {open?.id === board.id && open.action === "rename" ? (
                   <RenameForm
@@ -208,7 +208,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                   />
                 ) : open?.id === board.id ? (
                   <div className="flex min-w-0 flex-1 flex-col gap-3">
-                    <p className="break-words text-sm text-[var(--navy-dark)]">
+                    <p className="break-words text-sm text-[var(--text)]">
                       Delete <strong>{board.name}</strong> and all its cards? This
                       cannot be undone.
                     </p>
@@ -216,7 +216,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                       <button
                         type="button"
                         onClick={() => change(() => deleteBoard(board.id))}
-                        className="rounded-lg bg-red-700 px-3 py-1.5 text-sm font-semibold text-white transition hover:brightness-110"
+                        className="rounded-lg bg-[var(--error)] px-3 py-1.5 text-sm font-semibold text-[var(--on-accent)] transition hover:brightness-110"
                       >
                         Delete board
                       </button>
@@ -234,7 +234,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                   <>
                     <a
                       href={boardUrl(board.id)}
-                      className="min-w-0 flex-1 self-stretch break-words font-display text-base font-semibold text-[var(--navy-dark)] transition hover:text-[var(--primary-blue)]"
+                      className="min-w-0 flex-1 self-stretch break-words font-display text-base font-semibold text-[var(--text)] transition hover:underline"
                     >
                       {board.name}
                     </a>
@@ -245,7 +245,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                         disabled={isBusy}
                         aria-label={`Rename ${board.name}`}
                         title="Rename"
-                        className={`${iconClass} hover:text-[var(--primary-blue)]`}
+                        className={`${iconClass} hover:text-[var(--text)]`}
                       >
                         <PencilIcon />
                       </button>
@@ -255,7 +255,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                         disabled={isBusy}
                         aria-label={`Delete ${board.name}`}
                         title="Delete"
-                        className={`${iconClass} hover:text-red-700`}
+                        className={`${iconClass} hover:text-[var(--error)]`}
                       >
                         <TrashIcon />
                       </button>

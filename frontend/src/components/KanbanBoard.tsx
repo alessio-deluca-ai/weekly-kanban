@@ -68,18 +68,18 @@ export const KanbanBoard = ({
 
   if (!board) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-sm font-medium text-[var(--gray-text)]">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-sm font-medium text-[var(--text-muted)]">
         {error === "load" ? (
           <>
             <p role="alert">Could not load your board.</p>
             <button
               type="button"
               onClick={retryLoad}
-              className="rounded-full bg-[var(--secondary-purple)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:brightness-110"
+              className="rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--on-accent)] transition hover:brightness-110"
             >
               Try again
             </button>
-            <a href="#" className="text-[var(--primary-blue)] hover:underline">
+            <a href="#" className="text-[var(--text)] underline">
               All boards
             </a>
           </>
@@ -195,7 +195,7 @@ export const KanbanBoard = ({
             href="#"
             aria-label="All boards"
             title="All boards"
-            className="-ml-1.5 rounded-lg p-2.5 text-[var(--gray-text)] transition hover:bg-[var(--surface)] hover:text-[var(--navy-dark)]"
+            className="-ml-1.5 rounded-lg p-2.5 text-[var(--text-muted)] transition hover:bg-[var(--hover)] hover:text-[var(--text)]"
           >
             <BackIcon />
           </a>
@@ -205,7 +205,7 @@ export const KanbanBoard = ({
             <button
               type="button"
               onClick={() => setIsChatOpen(true)}
-              className="flex items-center gap-2 rounded-lg bg-[var(--secondary-purple)] px-3 py-2 text-sm font-semibold text-white transition hover:brightness-110"
+              className="flex items-center gap-2 rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-[var(--on-accent)] transition hover:brightness-110"
             >
               <ChatIcon />
               Ask AI
@@ -229,7 +229,7 @@ export const KanbanBoard = ({
               // scroll sideways once they reach their minimum width.
               "grid flex-1 gap-3 p-4 transition-opacity",
               "sm:min-h-0 sm:auto-cols-[minmax(208px,1fr)] sm:grid-flow-col sm:grid-rows-[minmax(0,1fr)] sm:overflow-x-auto",
-              isAsking && "opacity-60"
+              isAsking && "opacity-75"
             )}
           >
             {board.columns.map((column) => (
@@ -259,7 +259,7 @@ export const KanbanBoard = ({
       {error === "save" ? (
         <p
           role="alert"
-          className="fixed bottom-6 left-1/2 z-30 -translate-x-1/2 rounded-xl border border-red-200 bg-white px-5 py-3 text-sm font-medium text-red-700 shadow-[var(--shadow)]"
+          className="fixed bottom-6 left-1/2 z-30 -translate-x-1/2 rounded-xl border border-[var(--error)] bg-[var(--card)] px-5 py-3 text-sm font-medium text-[var(--error)] shadow-[var(--shadow)]"
         >
           Your change could not be saved. The board has been reloaded.
         </p>
