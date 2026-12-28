@@ -185,4 +185,5 @@ coverage/
 *.db-wal
 *.db-shm
 .env.*
+!.env.example
 .claude/settings.local.json

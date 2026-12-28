@@ -3,9 +3,9 @@ name = "pm-backend"
 version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
+    "anthropic>=2.25.0",
     "fastapi>=0.168.3",
     "itsdangerous>=2.2.0",
-    "openai>=3.74.1",
     "uvicorn>=0.58.0",
 ]
 
@@ -13,7 +13,7 @@ dependencies = [
 pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-m 'not live'"
-markers = ["live: calls the real AI service, needs OPENROUTER_API_KEY"]
+markers = ["live: calls the real AI service, needs ANTHROPIC_API_KEY"]
 
 [dependency-groups]
 dev = [

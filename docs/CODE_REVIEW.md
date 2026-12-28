@@ -1,3 +1,5 @@
+Note: the AI chat moved to the Claude API on 28 December 2026. This review describes the app as it was before.
+
 # Code review
 
 Date: 2026-12-20. Scope: the whole codebase, including the uncommitted Part 10 work.

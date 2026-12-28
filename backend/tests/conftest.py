@@ -2,8 +2,8 @@ from functools import partial
 
 import httpx2
 import pytest
+from anthropic import Anthropic
 from fastapi.testclient import TestClient
-from openai import OpenAI
 
 from app import ai, db
 from app.main import app
@@ -36,24 +36,33 @@ def client():
 
 
 @pytest.fixture
-def openrouter(monkeypatch):
+def claude(monkeypatch):
     """Answer AI requests with a handler instead of the network."""
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
 
     def use(handler):
         http_client = httpx2.Client(transport=httpx2.MockTransport(handler))
-        monkeypatch.setattr(ai, "OpenAI", partial(OpenAI, http_client=http_client))
+        fake = partial(Anthropic, http_client=http_client)
+        monkeypatch.setattr(ai, "Anthropic", fake)
 
     return use
 
 
-def completion(content):
-    message = {"role": "assistant", "content": content}
-    choice = {"index": 0, "finish_reason": "stop", "message": message}
+def completion(text, stop_reason="end_turn"):
+    """A response from the Messages API. No text gives a response without content."""
     return {
-        "id": "gen-1",
-        "object": "chat.completion",
-        "created": 0,
+        "id": "msg_1",
+        "type": "message",
+        "role": "assistant",
         "model": ai.MODEL,
-        "choices": [choice],
+        "content": [] if text is None else [{"type": "text", "text": text}],
+        "stop_reason": stop_reason,
+        "stop_sequence": None,
+        "usage": {"input_tokens": 1, "output_tokens": 1},
     }
+
+
+def api_error(status, type="api_error", message="Failed", **error):
+    """An error response from the Messages API."""
+    error = {"type": type, "message": message, **error}
+    return httpx2.Response(status, json={"type": "error", "error": error})

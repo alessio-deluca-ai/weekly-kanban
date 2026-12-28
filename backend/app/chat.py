@@ -111,16 +111,13 @@ def from_ai_board(ai_board: AIBoard, current: Board) -> Board:
 def chat(board_id: int, request: ChatRequest, user: CurrentUser) -> ChatResponse:
     _, stored = load_board(user.username, board_id)
     current = Board.model_validate_json(stored)
+    system = INSTRUCTIONS + to_ai_board(current).model_dump_json()
     messages = [
-        {
-            "role": "system",
-            "content": INSTRUCTIONS + to_ai_board(current).model_dump_json(),
-        },
         *(message.model_dump() for message in request.history),
         {"role": "user", "content": request.question},
     ]
     try:
-        answer = ai.ask(messages, AIAnswer)
+        answer = ai.ask(system, messages, AIAnswer)
     except ai.AIError as error:
         raise HTTPException(status_code=502, detail=str(error)) from error
 
