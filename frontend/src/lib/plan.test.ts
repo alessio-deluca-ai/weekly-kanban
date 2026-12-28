@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Planned, Size } from "@/lib/api";
-import { formatMinutes, planWeek, type Choice } from "@/lib/plan";
+import { findRoom, formatMinutes, planWeek, type Choice } from "@/lib/plan";
 
 const MON = "2026-12-28";
 const TUE = "2026-12-29";
@@ -60,6 +60,45 @@ describe("planWeek", () => {
   it("fits nothing on a day without free time", () => {
     const { tooFull } = planWeek(days, [], [choice("a", "small", { day: TUE })]);
     expect([...tooFull]).toEqual(["a"]);
+  });
+});
+
+it("says what was already counted on the day of a proposal", () => {
+  const rows = [
+    choice("a", "small"),
+    choice("b", "small"),
+    choice("c", "small", { state: "accepted" }),
+    choice("d", "small", { day: null }),
+  ];
+  const { before } = planWeek(days, [planned("medium")], rows);
+  expect(before).toEqual({ c: 60, a: 90, b: 120 });
+});
+
+describe("findRoom", () => {
+  const WED = "2026-12-30";
+  const THU = "2026-12-31";
+  const week = [...days, { day: WED, minutes: 60 }, { day: THU, minutes: 120 }];
+  const names = week.map(({ day }) => day);
+  const find = (size: Size, others: Choice[] = []) => {
+    const own = choice("own", size);
+    const rows = [choice("first", "large"), own, ...others];
+    return findRoom(names, planWeek(week, [], rows).loads, own);
+  };
+
+  it("takes the first day with enough room, also if it is just enough", () => {
+    expect(find("small")).toBe(WED);
+    expect(find("medium")).toBe(WED);
+    expect(find("large")).toBe(THU);
+  });
+
+  it("counts the other proposals on that day, but not refused ones", () => {
+    const other = choice("other", "small", { day: WED });
+    expect(find("medium", [other])).toBe(THU);
+    expect(find("medium", [{ ...other, state: "refused" }])).toBe(WED);
+  });
+
+  it("finds nothing if no day has room", () => {
+    expect(find("large", [choice("other", "small", { day: THU })])).toBeNull();
   });
 });
 

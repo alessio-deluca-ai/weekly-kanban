@@ -11,7 +11,7 @@ import {
   type WeekPlan,
 } from "@/lib/api";
 import type { BoardData } from "@/lib/kanban";
-import { planWeek, type Choice } from "@/lib/plan";
+import { findRoom, planWeek, type Choice } from "@/lib/plan";
 
 type Without = "off" | "unreadable" | null;
 
@@ -143,10 +143,12 @@ export const usePlan = (
           });
           const { days, proposals } = step.plan;
           const { without } = step;
-          return {
-            days, proposals, planned, choices, without,
-            ...planWeek(days, planned, choices),
-          };
+          const sums = planWeek(days, planned, choices);
+          // Midnight can pass while the list is open.
+          const left = days.map(({ day }) => day).filter((day) => day >= today);
+          /** The first day with room for a proposal, or null if there is none. */
+          const roomFor = (choice: Choice) => findRoom(left, sums.loads, choice);
+          return { days, proposals, planned, choices, without, roomFor, ...sums };
         })()
       : null;
 

@@ -19,6 +19,9 @@ export const shortDay = (day: string) => {
   return `${part({ weekday: "short" })} ${part({ day: "numeric", month: "short" })}`;
 };
 
+/** The weekday of a YYYY-MM-DD day, such as Mon. */
+export const weekday = (day: string) => shortDay(day).split(" ")[0];
+
 /** A YYYY-MM-DD day as text, such as 28 Dec 2026. */
 export const formatDay = (day: string) => {
   const [year, month, date] = day.split("-").map(Number);

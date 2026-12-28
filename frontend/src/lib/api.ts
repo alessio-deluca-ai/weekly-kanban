@@ -30,6 +30,7 @@ export type Proposal = {
   cardId: string;
   /** Null means "not this week". */
   day: string | null;
+  /** Empty if the server removed it, as it was about free time. */
   reason: string;
   size: Size;
 };

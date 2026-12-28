@@ -33,11 +33,11 @@ Choose "Week" at the top of a board to see its cards by due date: Late, Monday t
 ![The proposals for a week, with invented data](docs/plan.png)
 
 - **You decide.** Nothing changes until you press Accept, which sets the date of that one card. You can also refuse, or choose another day. "Undo plan" brings back all dates from before you opened the list, until you change something else or leave the page.
-- **The app does the sums.** A small card counts as 30 minutes, a medium one as 1 hour and a large one as 2 hours. Next to each day you see its free and planned hours. A proposal that goes over the free time is marked "Doesn't fit". If you change a size, the sums are done again. Sizes are not saved.
+- **The app does the sums.** A small card counts as 30 minutes, a medium one as 1 hour and a large one as 2 hours. Next to each day you see its free and planned hours. Each proposal says the same for its card, such as "Thu: 4 h free, this takes 1 h". One that goes over the free time is marked "Doesn't fit", with a button for the first day in that week that has room, or "No room left this week". If you change a size, the sums are done again. Sizes are not saved.
 - **What is sent to the Claude API** when you press the button: the titles and details of the cards to plan, the titles and days of the cards and Linear tasks that already have a day in that week, and the free time of each day. Never your calendar events.
 - **Switched off or not readable.** With "Linear tasks" or "Calendar" switched off, the plan is made without them and says so. If one is on but cannot be read, you choose to go on without it or to stop.
 
-The reasons are the AI's own words and can be wrong. The hours next to each day come from the app.
+The reasons are the AI's own words and can be wrong. They are only about the card: the app removes a reason that talks about free time or hours, so some proposals have none.
 
 ## Linear tasks
 

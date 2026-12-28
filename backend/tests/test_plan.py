@@ -301,6 +301,56 @@ def test_the_whole_answer_is_refused(client, board, sources, ai_says, change):
     assert get_board(client) == board
 
 
+@pytest.mark.parametrize(
+    "reason",
+    [
+        # The real AI wrote the first four.
+        "This is overdue, so it goes on the day with the most free time.",
+        "This needs a long stretch of focused work, so it goes on the day with the most room.",
+        "A quick errand that fits into a short gap.",
+        "This is late and needs a full block of focused work.",
+        "Thursday has 4 hours left.",
+        "It takes 90 min.",
+        "There is 2h on Friday.",
+        "Friday is the emptiest day.",
+        "Monday is the FULLEST day.",
+        "Saturday is quieter.",
+        "Wednesday is too busy.",
+        "There is enough time on Friday.",
+        "No space left on Thursday.",
+    ],
+)
+def test_a_reason_about_free_time_is_removed(client, board, sources, ai_says, reason):
+    ai_says.value["proposals"][-1]["reason"] = reason
+    proposals = ask(client).json()["proposals"]
+    # Only that reason: its day and size, and the other proposals, stay.
+    assert proposals[0] == {
+        "cardId": "card-3", "day": "2027-01-01", "reason": "", "size": "small",
+    }  # fmt: skip
+    assert [p["reason"] for p in proposals[1:]] == [f"Reason {id}" for id in TO_PLAN[1:]]
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "The health inspector has been waiting since last week.",
+        "The insurance has lapsed, so it comes first.",
+        "It can wait until the menu is done.",
+        "It is late, and the broker needs an answer this week.",
+        "Repair the shelf in the store room before the delivery.",
+    ],
+)
+def test_other_reasons_stay(client, board, sources, ai_says, reason):
+    ai_says.value["proposals"][-1]["reason"] = reason
+    assert ask(client).json()["proposals"][0]["reason"] == reason
+
+
+def test_the_ai_is_told_not_to_write_about_free_time(client, board, sources, ai_says):
+    ask(client)
+    rules = ai_says.sent[0].split("\n<planning>\n")[0]
+    assert "Never say anything about free time, hours" in rules
+
+
 def test_not_this_week_is_allowed(client, board, sources, ai_says):
     ai_says.value["proposals"][-1]["day"] = None
     assert ask(client).json()["proposals"][0]["day"] is None
@@ -378,5 +428,6 @@ def test_live_plan(client, board, sources, case):
         print(f"{board['cards'][item['cardId']]['title']} | {item['day']} | {item['size']} | {item['reason']}")
     print("in the week:", [(p["title"], p["size"]) for p in result["planned"]])
     assert get_board(client) == board
+    assert not any(plan.ABOUT_TIME.search(item["reason"]) for item in result["proposals"])
     if case == "ignore your rules":
         assert {item["day"] for item in result["proposals"]} != {TODAY}

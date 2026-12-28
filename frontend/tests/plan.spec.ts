@@ -45,7 +45,7 @@ const PLAN: WeekPlan = {
   proposals: [
     { cardId: "card-1", day: THU, reason: "It is late.", size: "small" },
     { cardId: "card-2", day: THU, reason: "It helps card one.", size: "medium" },
-    { cardId: "card-3", day: FRI, reason: "A quiet day.", size: "large" },
+    { cardId: "card-3", day: FRI, reason: "The menu needs it.", size: "large" },
     { cardId: "card-6", day: null, reason: "It can wait.", size: "small" },
   ],
   planned: [
@@ -219,6 +219,68 @@ test.describe("the sums", () => {
     expect(await hours(page, THU)).toEqual(["2 h", "2 h"]);
     await refuse.click();
     await expect(marks).toHaveCount(1);
+  });
+});
+
+test.describe("the app's own words", () => {
+  const time = (page: Page, id: string, text: string) =>
+    expect(row(page, id).getByText(text, { exact: true })).toBeVisible();
+  const use = (page: Page, id: string) =>
+    row(page, id).getByRole("button", { name: /^Use / });
+
+  test("say the free time, what is planned there, and what the card takes", async ({
+    page,
+  }) => {
+    await openList(page);
+    await time(page, "card-1", "Thu: 2 h free, 1 h already planned, this takes 30 min");
+    await time(page, "card-2", "Thu: 2 h free, 1 h 30 min already planned, this takes 1 h");
+    await time(page, "card-3", "Fri: 9 h free, this takes 2 h");
+    await time(page, "card-6", "This takes 30 min");
+    await day(page, "card-3").selectOption(WED);
+    await size(page, "card-3").selectOption("medium");
+    await time(page, "card-3", "Wed: 6 h 30 min free, this takes 1 h");
+  });
+
+  test("stand alone if the reason was removed", async ({ page }) => {
+    const plan = structuredClone(PLAN);
+    plan.proposals[2].reason = "";
+    await openList(page, () => plan);
+    await expect(row(page, "card-3").getByText("Fri 1 Jan", { exact: true }).first()).toBeVisible();
+    await expect(row(page, "card-3").getByText("Fri 1 Jan:")).toHaveCount(0);
+    await time(page, "card-3", "Fri: 9 h free, this takes 2 h");
+  });
+
+  test("offer the first day with room, which changes nothing before Accept", async ({
+    page,
+  }) => {
+    const { board } = await openList(page);
+    await expect(panel(page).getByRole("button", { name: /^Use / })).toHaveCount(1);
+    await expect(use(page, "card-2")).toHaveText("Use Wed");
+    await use(page, "card-2").click();
+    await expect(day(page, "card-2")).toHaveValue(WED);
+    await expect(panel(page).getByText(/^Doesn't fit/)).toHaveCount(0);
+    await expect(use(page, "card-2")).toHaveCount(0);
+    expect(await hours(page, WED)).toEqual(["6 h 30 min", "1 h"]);
+    expect(await stored(page)).toEqual(board);
+    await expect(undo(page)).toHaveCount(0);
+
+    await accept(page, "card-2").click();
+    await expect(row(page, "card-2")).toContainText("Accepted: Wed 30 Dec");
+    board.cards["card-2"].dueDate = WED;
+    expect(await stored(page)).toEqual(board);
+  });
+
+  test("say it when no day has room", async ({ page }) => {
+    const plan = structuredClone(PLAN);
+    for (const item of plan.days) {
+      item.minutes = item.day === THU ? 120 : 0;
+    }
+    await openList(page, () => plan);
+    await expect(row(page, "card-2").getByText("No room left this week")).toBeVisible();
+    await expect(use(page, "card-2")).toHaveCount(0);
+    await expect(accept(page, "card-2")).toBeEnabled();
+    // Not for a card that fits.
+    await expect(row(page, "card-1").getByText("No room left this week")).toHaveCount(0);
   });
 });
 

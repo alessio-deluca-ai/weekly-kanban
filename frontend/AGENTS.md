@@ -23,7 +23,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/lib/useLinearTasks.ts`: loads the Linear tasks on opening, on switching them on and on Refresh, never by itself. Remembers the switch for each board in `localStorage`
 - `src/lib/useCalendar.ts`: the same for the calendar, for the week on the screen
 - `src/lib/usePlan.ts`: the steps of "Plan my week" and what the user chose in the list. Only `accept` changes the board, and the board is locked while the list is open
-- `src/lib/plan.ts`: the sums for each day, and which proposals do not fit
+- `src/lib/plan.ts`: the sums for each day, which proposals do not fit, and the first day with room for them
 - `src/lib/linearMatch.ts`: picks the column for a Linear status, by name, then by type, then the first column
 - `src/test/board.ts`: sample board for unit tests
 - `src/components/App.tsx`: checks `/api/me`, then shows the login form, the board list or a board. Handles log out

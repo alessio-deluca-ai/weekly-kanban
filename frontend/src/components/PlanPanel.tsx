@@ -1,9 +1,9 @@
 import clsx from "clsx";
 import { CloseIcon } from "@/components/icons";
 import type { Planned, Proposal, Size } from "@/lib/api";
-import { formatDay, shortDay } from "@/lib/dates";
+import { formatDay, shortDay, weekday } from "@/lib/dates";
 import type { BoardData } from "@/lib/kanban";
-import { formatMinutes, type Choice } from "@/lib/plan";
+import { formatMinutes, MINUTES, type Choice, type Load } from "@/lib/plan";
 import type { usePlan } from "@/lib/usePlan";
 
 type PlanPanelProps = {
@@ -43,6 +43,16 @@ const SizeSelect = ({ title, size, onSize }: SizeSelectProps) => (
   </select>
 );
 
+/** The app's own numbers, such as "Thu: 4 h free, this takes 1 h". */
+const describeTime = ({ day, size }: Choice, load: Load | null, before: number) => {
+  const takes = `takes ${formatMinutes(MINUTES[size])}`;
+  if (!day || !load) {
+    return `This ${takes}`;
+  }
+  const others = before > 0 ? `${formatMinutes(before)} already planned, ` : "";
+  return `${weekday(day)}: ${formatMinutes(load.free)} free, ${others}this ${takes}`;
+};
+
 type ProposalRowProps = {
   proposal: Proposal;
   choice: Choice;
@@ -50,7 +60,12 @@ type ProposalRowProps = {
   /** The date the card had, if it is late. */
   lateSince: string | undefined;
   days: string[];
+  /** The sums of the chosen day, and what was counted on it before this card. */
+  load: Load | null;
+  before: number;
   isTooFull: boolean;
+  /** The first day with room, or null if there is none. */
+  dayWithRoom: string | null;
   isAccepting: boolean;
   onChange: (fields: { day?: string | null; size?: Size; isRefused?: boolean }) => void;
   onAccept: (day: string) => void;
@@ -62,7 +77,10 @@ const ProposalRow = ({
   title,
   lateSince,
   days,
+  load,
+  before,
   isTooFull,
+  dayWithRoom,
   isAccepting,
   onChange,
   onAccept,
@@ -86,7 +104,8 @@ const ProposalRow = ({
       </div>
       <p className="break-words text-sm text-[var(--text-muted)]">
         <span className="font-semibold text-[var(--text)]">
-          {proposal.day ? shortDay(proposal.day) : NOT_THIS_WEEK}:
+          {proposal.day ? shortDay(proposal.day) : NOT_THIS_WEEK}
+          {proposal.reason ? ":" : ""}
         </span>{" "}
         {proposal.reason}
       </p>
@@ -107,10 +126,27 @@ const ProposalRow = ({
         </select>
         <SizeSelect title={title} size={size} onSize={(next) => onChange({ size: next })} />
       </div>
+      {isRefused ? null : (
+        <p className="text-sm text-[var(--text)]">{describeTime(choice, load, before)}</p>
+      )}
       {isTooFull && day ? (
         <p className="text-sm font-semibold text-[var(--error)]">
           Doesn&apos;t fit: {shortDay(day)} is too full
         </p>
+      ) : null}
+      {isTooFull && state === "open" ? (
+        dayWithRoom ? (
+          <button
+            type="button"
+            disabled={isAccepting}
+            onClick={() => onChange({ day: dayWithRoom })}
+            className={clsx(buttonClass, "self-start")}
+          >
+            Use {weekday(dayWithRoom)}
+          </button>
+        ) : (
+          <p className="text-sm font-semibold text-[var(--error)]">No room left this week</p>
+        )
       ) : null}
       {state === "accepted" && day ? (
         <p className="text-sm font-semibold text-[var(--text)]">Accepted: {shortDay(day)}</p>
@@ -242,17 +278,21 @@ export const PlanPanel = ({ plan, board, today }: PlanPanelProps) => {
             <ul aria-label="Proposals" className="flex flex-col gap-3">
               {list.proposals.map((proposal, index) => {
                 const { cardId } = proposal;
+                const choice = list.choices[index];
                 const card = board.cards[cardId];
                 const isLate = card?.dueDate !== undefined && card.dueDate < today;
                 return card ? (
                   <ProposalRow
                     key={cardId}
                     proposal={proposal}
-                    choice={list.choices[index]}
+                    choice={choice}
                     title={card.title}
                     lateSince={isLate ? card.dueDate : undefined}
                     days={list.days.map(({ day }) => day)}
+                    load={choice.day ? list.loads[choice.day] : null}
+                    before={list.before[cardId] ?? 0}
                     isTooFull={list.tooFull.has(cardId)}
+                    dayWithRoom={list.roomFor(choice)}
                     isAccepting={plan.isAccepting}
                     onChange={(fields) => plan.change(cardId, fields)}
                     onAccept={(day) => plan.accept(cardId, day)}

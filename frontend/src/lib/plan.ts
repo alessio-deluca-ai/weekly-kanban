@@ -14,7 +14,8 @@ export type Choice = {
 /** The free and planned minutes of a day. */
 export type Load = { free: number; planned: number };
 
-/** The sums for each day, and the proposals that go over the free time of their day.
+/** The sums for each day, the proposals that go over the free time of their day, and
+ * for each proposal what was already counted on its day.
  *
  * What already has a day counts first, then what was accepted, then the other proposals
  * in the order of the list. Refused ones do not count. */
@@ -26,20 +27,34 @@ export const planWeek = (days: FreeDay[], planned: Planned[], choices: Choice[])
     loads[day].planned += MINUTES[size];
   }
   const tooFull = new Set<string>();
+  const before: Record<string, number> = {};
   for (const state of ["accepted", "open"]) {
     for (const choice of choices) {
       if (choice.state !== state || choice.day === null) {
         continue;
       }
       const load = loads[choice.day];
+      before[choice.id] = load.planned;
       load.planned += MINUTES[choice.size];
       if (load.planned > load.free) {
         tooFull.add(choice.id);
       }
     }
   }
-  return { loads, tooFull };
+  return { loads, tooFull, before };
 };
+
+/** The first of the days with room for a proposal that does not fit on its own day.
+ *
+ * All other proposals count, so moving it there makes no other one too big. */
+export const findRoom = (
+  days: string[],
+  loads: Record<string, Load>,
+  { day: ownDay, size }: Choice
+) =>
+  days.find(
+    (day) => day !== ownDay && loads[day].planned + MINUTES[size] <= loads[day].free
+  ) ?? null;
 
 /** Such as 6 h 30 min, 45 min or 0 h. */
 export const formatMinutes = (minutes: number) => {
