@@ -145,6 +145,56 @@ test("a card can be dragged to a column that is off screen", async ({ page }) =>
   await expect(done.getByTestId("card-card-1")).toBeVisible();
 });
 
+test.describe("in a tall window", () => {
+  test.use({ viewport: { width: 1440, height: 1200 } });
+
+  const dropInDiscovery = async (page: Page, height: number) => {
+    const discovery = column(page, "col-discovery");
+    const start = await card(page, "card-1").boundingBox();
+    const end = await discovery.boundingBox();
+    if (!start || !end) {
+      throw new Error("Unable to resolve drag coordinates.");
+    }
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(end.x + end.width / 2, end.y + end.height * height, {
+      steps: 12,
+    });
+    await page.mouse.up();
+    await expect(discovery.getByTestId("card-card-1")).toBeVisible();
+  };
+
+  for (const [part, height] of [
+    ["upper", 0.2],
+    ["middle", 0.5],
+    ["lower", 0.8],
+  ] as const) {
+    test(`a card lands in the ${part} part of an empty column`, async ({ page }) => {
+      await card(page, "card-3").getByRole("button", { name: /^delete/i }).click();
+      await expect(
+        column(page, "col-discovery").getByText("Drop a card here")
+      ).toBeVisible();
+      await dropInDiscovery(page, height);
+    });
+  }
+
+  test("a card lands below the cards of a short column next to a long one", async ({
+    page,
+  }) => {
+    const board = structuredClone(seedBoard);
+    for (let n = 1; n <= 12; n++) {
+      const id = `card-extra-${n}`;
+      board.cards[id] = { id, title: `Extra ${n}`, details: "" };
+      board.columns[2].cardIds.push(id);
+    }
+    const saved = await page.request.put("/api/boards/1", { data: board });
+    expect(saved.ok()).toBeTruthy();
+    await page.reload();
+    await expect(card(page, "card-extra-12")).toBeVisible();
+    await dropInDiscovery(page, 0.7);
+  });
+});
+
 test("renames a column", async ({ page }) => {
   const title = column(page, "col-backlog").getByLabel("Column title");
   await saveThenReload(page, async () => {

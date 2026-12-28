@@ -43,6 +43,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - A card cannot be dragged while it is being edited.
 - An open edit form closes if the AI changes that card's text, so old text is never saved over it.
 - The whole card is the drag handle. A mouse drag starts after 6px of movement, so buttons on the card still work. A touch drag starts after a short press, so a swipe still scrolls.
+- A card is dropped in the column under the pointer.
 - Keyboard dragging is not set up.
 
 ## Commands
