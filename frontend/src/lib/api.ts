@@ -14,8 +14,13 @@ export type ChatMessage = {
 
 export type ChatReply = {
   reply: string;
+  /** The board after and before the AI's change, or null if it changed nothing. */
   board: BoardData | null;
+  previous: BoardData | null;
 };
+
+/** The board after a change by the AI, and before it. */
+export type AIChange = { board: BoardData; previous: BoardData };
 
 export type LinearTask = {
   identifier: string;
@@ -100,6 +105,20 @@ export const sendChat = async (
   id: number,
   question: string,
   history: ChatMessage[],
-  today: string
+  today: string,
+  /** Whether the AI may see the Linear tasks. The server reads them itself. */
+  linear: boolean
 ): Promise<ChatReply> =>
-  (await sendJson(`${boardPath(id)}/chat`, "POST", { question, history, today })).json();
+  (
+    await sendJson(`${boardPath(id)}/chat`, "POST", {
+      question,
+      history,
+      today,
+      linear,
+    })
+  ).json();
+
+/** Go back to the previous board. Fails if the board is not the given one any more. */
+export const undoChange = async (id: number, change: AIChange): Promise<void> => {
+  await sendJson(`${boardPath(id)}/undo`, "POST", change);
+};

@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getBoard, saveBoard, UnauthorizedError } from "@/lib/api";
+import {
+  getBoard,
+  saveBoard,
+  UnauthorizedError,
+  undoChange,
+  type AIChange,
+} from "@/lib/api";
 import type { BoardData } from "@/lib/kanban";
 
 export const useBoard = (boardId: number, onSessionExpired: () => void) => {
   const [name, setName] = useState("");
   const [board, setBoard] = useState<BoardData | null>(null);
-  const [error, setError] = useState<"load" | "save" | null>(null);
+  const [error, setError] = useState<"load" | "save" | "undo" | null>(null);
+  // The last change by the AI, until anything else changes the board.
+  const [aiChange, setAiChange] = useState<AIChange | null>(null);
   const unsaved = useRef<BoardData | null>(null);
   const saving = useRef<Promise<boolean> | null>(null);
 
@@ -15,6 +23,7 @@ export const useBoard = (boardId: number, onSessionExpired: () => void) => {
       unsaved.current = null;
       setName(loaded.name);
       setBoard(loaded.board);
+      setAiChange(null);
       return true;
     } catch (cause) {
       setBoard(null);
@@ -56,16 +65,32 @@ export const useBoard = (boardId: number, onSessionExpired: () => void) => {
   const changeBoard = (next: BoardData) => {
     setError(null);
     setBoard(next);
+    setAiChange(null);
     unsaved.current = next;
     saving.current ??= save();
   };
 
   const finishSaving = async () => (await saving.current) ?? true;
 
-  /** Show a board that the server has already saved. */
-  const showBoard = (next: BoardData) => {
+  /** Show a change by the AI, which the server has already saved. */
+  const showAiChange = (change: AIChange) => {
     setError(null);
-    setBoard(next);
+    setBoard(change.board);
+    setAiChange(change);
+  };
+
+  /** The server refuses if the board changed somewhere else, so nothing is lost. */
+  const undoAiChange = async (change: AIChange) => {
+    setAiChange(null);
+    try {
+      await undoChange(boardId, change);
+      setError(null);
+      setBoard(change.previous);
+    } catch {
+      if (await load()) {
+        setError("undo");
+      }
+    }
   };
 
   const retryLoad = () => {
@@ -79,7 +104,9 @@ export const useBoard = (boardId: number, onSessionExpired: () => void) => {
     error,
     changeBoard,
     finishSaving,
-    showBoard,
+    aiChange,
+    showAiChange,
+    undoAiChange,
     retryLoad,
   };
 };

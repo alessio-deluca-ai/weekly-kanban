@@ -13,7 +13,7 @@ test("shows the AI's change without a refresh, read-only until then", async ({
   const { promise: released, resolve: release } = Promise.withResolvers<void>();
   await page.route("**/api/boards/1/chat", async (route) => {
     await released;
-    await route.fulfill({ json: { reply: "I added a card.", board } });
+    await route.fulfill({ json: { reply: "I added a card.", board, previous: seedBoard } });
   });
 
   await page.getByLabel("Message", { exact: true }).fill("Add a card");

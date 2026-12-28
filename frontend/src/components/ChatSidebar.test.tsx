@@ -11,7 +11,7 @@ let chatResponses: (Response | Promise<Response>)[];
 let saveResponses: Promise<Response>[];
 
 const replyWith = (reply: string, board: BoardData | null = null) =>
-  Response.json({ reply, board });
+  Response.json({ reply, board, previous: board && testBoard });
 
 const requestsTo = (path: string, method: string) =>
   fetchMock.mock.calls
@@ -68,10 +68,11 @@ it("shows the question and reply, and sends earlier messages as history", async 
   await send("Thanks");
   expect(await screen.findByText("You're welcome.")).toBeInTheDocument();
   expect(questions()).toEqual([
-    { question: "How many cards?", history: [], today },
+    { question: "How many cards?", history: [], today, linear: false },
     {
       question: "Thanks",
       today,
+      linear: false,
       history: [
         { role: "user", content: "How many cards?" },
         { role: "assistant", content: "Three cards." },
@@ -187,7 +188,7 @@ it("shows the server's error and keeps the question for another try", async () =
   await userEvent.click(screen.getByRole("button", { name: "Send" }));
   expect(await screen.findByText("Hi.")).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  expect(questions()[1]).toEqual({ question: "Hello", history: [], today });
+  expect(questions()[1]).toEqual({ question: "Hello", history: [], today, linear: false });
 });
 
 it("shows an error when the server cannot be reached", async () => {

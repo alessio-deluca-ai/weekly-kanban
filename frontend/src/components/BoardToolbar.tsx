@@ -1,15 +1,61 @@
 import { RefreshIcon } from "@/components/icons";
 import type { useLinearTasks } from "@/lib/useLinearTasks";
+import type { View } from "@/lib/useView";
+import clsx from "clsx";
 
 type BoardToolbarProps = {
+  view: View;
+  onView: (view: View) => void;
   search: string;
   onSearch: (search: string) => void;
   linear: ReturnType<typeof useLinearTasks>;
+  /** Undoes the last change by the AI, or null if there is nothing to undo. */
+  onUndo: (() => void) | null;
 };
 
-/** The search box, and the switch, refresh button and messages for the Linear tasks. */
-export const BoardToolbar = ({ search, onSearch, linear }: BoardToolbarProps) => (
+const VIEWS = [
+  ["board", "Board"],
+  ["week", "Week"],
+] as const;
+
+/** Board or week, Undo, the search box, and the switch, refresh button and messages for the Linear tasks. */
+export const BoardToolbar = ({
+  view,
+  onView,
+  search,
+  onSearch,
+  linear,
+  onUndo,
+}: BoardToolbarProps) => (
   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-4 text-sm text-[var(--text-muted)]">
+    <div role="group" aria-label="View" className="flex rounded-lg bg-[var(--card)]">
+      {VIEWS.map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={view === value}
+          onClick={() => onView(value)}
+          className={clsx(
+            "rounded-lg px-3 py-2 font-semibold transition",
+            view === value
+              ? "bg-[var(--accent)] text-[var(--on-accent)]"
+              : "text-[var(--text)] hover:bg-[var(--hover)]"
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+    {onUndo ? (
+      <button
+        type="button"
+        onClick={onUndo}
+        title="Bring the board back to how it was before the AI's last change"
+        className="rounded-lg border border-[var(--text-muted)] px-3 py-2 font-semibold text-[var(--text)] transition hover:bg-[var(--hover)]"
+      >
+        Undo AI change
+      </button>
+    ) : null}
     <input
       type="search"
       value={search}

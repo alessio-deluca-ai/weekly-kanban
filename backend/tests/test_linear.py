@@ -272,7 +272,7 @@ def test_a_board_with_a_linear_task_is_refused(client):
     assert get_board(client) == before
 
 
-def test_the_ai_never_sees_linear_tasks(client, fake_linear, monkeypatch):
+def test_the_ai_sees_no_linear_tasks_unless_asked_for(client, fake_linear, monkeypatch):
     seen = []
 
     def ask(system, messages, answer_type):

@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
+import type { LinearTask } from "../src/lib/api";
+import type { BoardData } from "../src/lib/kanban";
 
 export const seedBoard = JSON.parse(
   readFileSync(
@@ -49,4 +51,65 @@ export const openSeedBoard = async (page: Page) => {
   const reset = await page.request.put("/api/boards/1", { data: seedBoard });
   expect(reset.ok()).toBeTruthy();
   await page.goto("/#/boards/1");
+};
+
+export const RED = "rgb(255, 107, 107)";
+
+export const task = (page: Page, id: string) => page.getByTestId(`task-${id}`);
+export const tasks = (scope: Page | Locator) => scope.locator('[data-testid^="task-"]');
+export const toggle = (page: Page) => page.getByRole("switch", { name: "Linear tasks" });
+export const search = (page: Page) => page.getByLabel("Search cards");
+
+export const stored = async (page: Page): Promise<BoardData> =>
+  (await (await page.request.get("/api/boards/1")).json()).board;
+
+/** Where two items are, once both are in view. */
+export const boxes = async (from: Locator, to: Locator) => {
+  await to.scrollIntoViewIfNeeded();
+  await from.scrollIntoViewIfNeeded();
+  const [start, end] = [await from.boundingBox(), await to.boundingBox()];
+  if (!start || !end) {
+    throw new Error("Unable to resolve drag coordinates.");
+  }
+  return { start, end };
+};
+
+export const dragOnto = async (page: Page, from: Locator, to: Locator) => {
+  const { start, end } = await boxes(from, to);
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 12 });
+  await page.mouse.up();
+  // dnd-kit ignores clicks for 50 ms after a drop.
+  await page.waitForTimeout(100);
+};
+
+/** An invented task, instead of the ones of the demo mode. */
+export const invented = (fields: Partial<LinearTask>): LinearTask => ({
+  identifier: "TST-1",
+  title: "Invented",
+  url: "https://linear.app/test/issue/TST-1",
+  priorityLabel: "High",
+  dueDate: null,
+  state: { name: "Backlog", type: "backlog" },
+  ...fields,
+});
+export const showTasks = (page: Page, list: () => LinearTask[]) =>
+  page.route("**/api/linear", (route) =>
+    route.fulfill({ json: { demo: false, tasks: list() } })
+  );
+
+/** Answer the next question like the AI, with the change saved on the server. */
+export const aiChanges = (page: Page, change: (board: BoardData) => void) =>
+  page.route("**/api/boards/1/chat", async (route) => {
+    const previous = await stored(page);
+    const board = structuredClone(previous);
+    change(board);
+    await page.request.put("/api/boards/1", { data: board });
+    await route.fulfill({ json: { reply: "Changed.", board, previous } });
+  });
+
+export const ask = async (page: Page, question: string) => {
+  await page.getByLabel("Message", { exact: true }).fill(question);
+  await page.getByRole("button", { name: "Send" }).click();
 };

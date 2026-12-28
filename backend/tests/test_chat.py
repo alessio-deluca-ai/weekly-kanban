@@ -60,7 +60,7 @@ def test_reply_only(client, ai_says):
     ai_says(answer(None))
     response = ask(client)
     assert response.status_code == 200
-    assert response.json() == {"reply": "Done.", "board": None}
+    assert response.json() == {"reply": "Done.", "board": None, "previous": None}
     assert get_board(client) == SEED
 
 

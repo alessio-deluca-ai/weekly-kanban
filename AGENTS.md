@@ -7,7 +7,9 @@ This project is building a Project Management App. Key features:
 - When signed in, the user sees a list of their Kanban boards, and can create, open and delete boards
 - The Kanban board has fixed columns that can be renamed
 - The cards on the Kanban board can be moved with drag and drop, and edited
-- The user's open Linear tasks are shown on the boards, below the user's own cards. They are read-only: the app never changes Linear, saves the tasks or sends them to the AI
+- The user's open Linear tasks are shown on the boards, below the user's own cards. They are read-only: the app never changes Linear or saves the tasks. They are sent to the AI, for reading only, when the "Linear tasks" switch is on, and never when it is off
+- A board can also be shown as a week, by due date
+- A change by the AI can be undone until the user changes something
 - A card can have a due date. Late dates are red, except in the last column
 - There is an AI chat feature in a sidebar; the AI is able to create / edit / move one or more cards
 
