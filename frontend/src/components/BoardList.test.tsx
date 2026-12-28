@@ -67,21 +67,10 @@ it("lists the boards with a link to each", async () => {
   );
 });
 
-it("lists Linear as read-only, without rename or delete", async () => {
-  renderList();
-  expect(await screen.findByRole("link", { name: "Linear" })).toHaveAttribute(
-    "href",
-    "#/linear"
-  );
-  expect(screen.getByText("Read-only")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /Linear/ })).not.toBeInTheDocument();
-});
-
 it("says when there are no boards", async () => {
   stored = [];
   renderList();
   expect(await screen.findByText(/You have no boards/)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Linear" })).toBeInTheDocument();
 });
 
 it("creates a board and opens it", async () => {

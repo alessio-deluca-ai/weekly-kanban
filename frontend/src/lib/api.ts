@@ -24,16 +24,12 @@ export type LinearTask = {
   priorityLabel: string;
   /** A day as YYYY-MM-DD, without a time zone. */
   dueDate: string | null;
+  state: { name: string; type: string };
 };
 
-export type LinearColumn = {
-  title: string;
-  tasks: LinearTask[];
-};
-
-export type LinearBoardData = {
+export type LinearTasks = {
   demo: boolean;
-  columns: LinearColumn[];
+  tasks: LinearTask[];
 };
 
 export class UnauthorizedError extends Error {}
@@ -86,7 +82,11 @@ export const deleteBoard = async (id: number): Promise<void> => {
   await request(boardPath(id), { method: "DELETE" });
 };
 
-export const getLinearBoard = async (): Promise<LinearBoardData> =>
+/** Whether there is a Linear key or demo mode. */
+export const getLinearStatus = async (): Promise<{ isSetUp: boolean }> =>
+  (await request("/api/linear/status")).json();
+
+export const getLinearTasks = async (): Promise<LinearTasks> =>
   (await request("/api/linear", { cache: "no-store" })).json();
 
 export const getBoard = async (id: number): Promise<NamedBoard> =>
@@ -99,6 +99,7 @@ export const saveBoard = async (id: number, board: BoardData): Promise<void> => 
 export const sendChat = async (
   id: number,
   question: string,
-  history: ChatMessage[]
+  history: ChatMessage[],
+  today: string
 ): Promise<ChatReply> =>
-  (await sendJson(`${boardPath(id)}/chat`, "POST", { question, history })).json();
+  (await sendJson(`${boardPath(id)}/chat`, "POST", { question, history, today })).json();

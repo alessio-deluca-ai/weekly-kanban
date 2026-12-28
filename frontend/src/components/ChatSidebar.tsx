@@ -86,6 +86,9 @@ export const ChatSidebar = ({ isOpen, onClose, onAsk }: ChatSidebarProps) => {
           <CloseIcon />
         </button>
       </div>
+      <p className="border-b border-[var(--line)] px-4 py-2 text-xs text-[var(--text-muted)]">
+        The AI sees only your own cards, not your Linear tasks.
+      </p>
 
       <div
         ref={logRef}

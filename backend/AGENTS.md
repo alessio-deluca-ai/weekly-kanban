@@ -8,9 +8,9 @@ FastAPI app, managed by uv. Serves the API under `/api` and the static site at `
 - `app/auth.py`: login, logout and `/api/me`, with hardcoded credentials. Protect a route by adding a `CurrentUser` parameter, which returns 401 without a session
 - `app/board.py`: board models, validation and the `/api/boards` routes: list, create, read, save, rename and delete. A board the user does not own gives a 404
 - `app/db.py`: SQLite access. `DATABASE_PATH` sets the file, `pm.db` in the working directory by default. See `docs/DATABASE.md`
-- `app/chat.py`: `/api/boards/{id}/chat`. Sends the AI that board, history and question, then checks and saves any updated board. The AI cannot delete cards
+- `app/chat.py`: `/api/boards/{id}/chat`. Sends the AI that board, history and question, then checks and saves any updated board. The AI cannot delete cards. It lists the cards whose due date it was asked to change, and every other card keeps its stored date
 - `app/ai.py`: calls the Claude API, using Structured Outputs. Holds the model name and the longest answer allowed. Raises `AIError` with a message safe to show the user
-- `app/linear.py`: `/api/linear`, the user's open Linear tasks as columns. Read queries only, a test forbids the other kind. Never save the tasks, log the key or pass either to the AI. Raises `LinearError` with a message safe to show the user
+- `app/linear.py`: `/api/linear`, the user's open Linear tasks with their status, and `/api/linear/status`, whether there is a key or demo mode. Read queries only, a test forbids the other kind. Never save the tasks, log the key or pass either to the AI. Raises `LinearError` with a message safe to show the user
 - `app/linear_demo.py`: the invented tasks shown when `LINEAR_DEMO=1`. Tests and screenshots use invented tasks only
 - `app/seed_board.json`: the demo board given to a new user
 - `tests/`: pytest

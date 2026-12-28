@@ -2,23 +2,33 @@ import { useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
+import { DueDate } from "@/components/DueDate";
 import { EditCardForm } from "@/components/EditCardForm";
 import { PencilIcon, TrashIcon } from "@/components/icons";
-import type { Card } from "@/lib/kanban";
+import type { Card, CardFields } from "@/lib/kanban";
 
 type KanbanCardProps = {
   card: Card;
-  onEdit: (cardId: string, title: string, details: string) => void;
+  /** The day on the browser's clock, or null where nothing is shown as late. */
+  today: string | null;
+  canDrag: boolean;
+  onEdit: (cardId: string, fields: CardFields) => void;
   onDelete: (cardId: string) => void;
 };
 
 const buttonClass =
   "rounded-md p-1.5 text-[var(--text-muted)] transition hover:bg-[var(--hover)]";
 
-export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
+export const KanbanCard = ({
+  card,
+  today,
+  canDrag,
+  onEdit,
+  onDelete,
+}: KanbanCardProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: card.id });
+    useSortable({ id: card.id, disabled: !canDrag });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -26,7 +36,7 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
   };
 
   // The card is not a drag handle while editing, so text can be selected.
-  const dragProps = isEditing ? {} : { ...attributes, ...listeners };
+  const dragProps = isEditing || !canDrag ? {} : { ...attributes, ...listeners };
 
   return (
     <article
@@ -43,8 +53,8 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
       {isEditing ? (
         <EditCardForm
           card={card}
-          onSave={(title, details) => {
-            onEdit(card.id, title, details);
+          onSave={(fields) => {
+            onEdit(card.id, fields);
             setIsEditing(false);
           }}
           onCancel={() => setIsEditing(false)}
@@ -79,6 +89,7 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
           <p className="mt-1 break-words text-sm leading-5 text-[var(--text-muted)]">
             {card.details || "No details yet."}
           </p>
+          {card.dueDate ? <DueDate day={card.dueDate} today={today} /> : null}
         </>
       )}
     </article>

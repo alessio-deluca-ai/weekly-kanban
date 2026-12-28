@@ -13,8 +13,9 @@ from conftest import BOARD, api_error, completion, get_board
 
 CHAT = f"{BOARD}/chat"
 
+TODAY = "2026-12-28"
 SEED = json.loads(db.SEED_BOARD.read_text())
-AI_SEED = to_ai_board(Board(**SEED)).model_dump()
+AI_SEED = to_ai_board(Board(**SEED)).model_dump(mode="json")
 
 
 @pytest.fixture
@@ -34,17 +35,18 @@ def ai_says(claude):
     return use
 
 
-def answer(board):
-    return json.dumps({"reply": "Done.", "board": board})
+def answer(board, date_changes=()):
+    changes = list(date_changes)
+    return json.dumps({"reply": "Done.", "board": board, "dateChanges": changes})
 
 
 def ask(client, question="Please help"):
-    return client.post(CHAT, json={"question": question})
+    return client.post(CHAT, json={"question": question, "today": TODAY})
 
 
 def test_conversion_there_and_back_leaves_the_board_unchanged():
     board = Board(**SEED)
-    assert from_ai_board(to_ai_board(board), board) == board
+    assert from_ai_board(to_ai_board(board), board, []) == board
 
 
 def test_answer_schema_is_strict():
@@ -68,11 +70,12 @@ def test_ai_receives_board_history_and_question(client, ai_says):
         {"role": "user", "content": "Hello"},
         {"role": "assistant", "content": "Hi"},
     ]
-    client.post(CHAT, json={"question": "What next?", "history": history})
+    client.post(CHAT, json={"question": "What next?", "history": history, "today": TODAY})
 
     system = requests[0]["system"]
-    assert system.startswith(INSTRUCTIONS)
-    assert json.loads(system.removeprefix(INSTRUCTIONS)) == AI_SEED
+    today, board = system.split(INSTRUCTIONS)
+    assert "Monday 2026-12-28" in today
+    assert json.loads(board) == AI_SEED
     question = {"role": "user", "content": "What next?"}
     assert requests[0]["messages"] == [*history, question]
 
@@ -81,8 +84,8 @@ def test_ai_receives_board_history_and_question(client, ai_says):
 def test_create(client, ai_says, new_id):
     board = copy.deepcopy(AI_SEED)
     board["columns"][0]["cards"] += [
-        {"id": new_id, "title": "One", "details": "A"},
-        {"id": new_id, "title": "Two", "details": "B"},
+        {"id": new_id, "title": "One", "details": "A", "dueDate": None},
+        {"id": new_id, "title": "Two", "details": "B", "dueDate": None},
     ]
     ai_says(answer(board))
     result = ask(client).json()["board"]
@@ -129,7 +132,7 @@ def test_several_changes_at_once(client, ai_says):
     progress["cards"].append(backlog["cards"].pop(0))
     progress["cards"].append(discovery["cards"].pop(0))
     backlog["cards"][0]["details"] = "Edited"
-    discovery["cards"].append({"id": None, "title": "New", "details": ""})
+    discovery["cards"].append({"id": None, "title": "New", "details": "", "dueDate": None})
     ai_says(answer(board))
     result = ask(client).json()["board"]
 
@@ -142,6 +145,73 @@ def test_several_changes_at_once(client, ai_says):
     expected["cards"][new_id] = {"id": new_id, "title": "New", "details": ""}
     assert result == expected
     assert get_board(client) == expected
+
+
+@pytest.fixture
+def dated(client):
+    """The demo board with due dates on two cards."""
+    board = copy.deepcopy(SEED)
+    board["cards"]["card-1"]["dueDate"] = "2027-01-15"
+    board["cards"]["card-3"]["dueDate"] = "2027-02-01"
+    assert client.put(BOARD, json=board).status_code == 204
+    return board
+
+
+def ai_cards(board):
+    ai_board = to_ai_board(Board(**board)).model_dump(mode="json")
+    cards = {card["id"]: card for column in ai_board["columns"] for card in column["cards"]}
+    return ai_board, cards
+
+
+def test_ai_sees_the_due_dates(client, ai_says, dated):
+    requests = ai_says(answer(None))
+    ask(client)
+    board = json.loads(requests[0]["system"].split(INSTRUCTIONS)[1])
+    assert board["columns"][0]["cards"][0]["dueDate"] == "2027-01-15"
+    assert board["columns"][0]["cards"][1]["dueDate"] is None
+
+
+@pytest.mark.parametrize("wrong_date", [None, "2030-01-01"])
+def test_a_date_survives_when_the_ai_loses_or_changes_it(
+    client, ai_says, dated, wrong_date
+):
+    ai_board, cards = ai_cards(dated)
+    # The AI moves and edits one card, and gets the dates of others wrong.
+    ai_board["columns"][4]["cards"].append(ai_board["columns"][0]["cards"].pop(0))
+    cards["card-1"] |= {"title": "Edited", "dueDate": wrong_date}
+    cards["card-3"]["dueDate"] = wrong_date
+    cards["card-5"]["dueDate"] = wrong_date
+    ai_says(answer(ai_board))
+    result = ask(client).json()["board"]
+
+    dates = {id: card.get("dueDate") for id, card in result["cards"].items()}
+    assert dates == {id: card.get("dueDate") for id, card in dated["cards"].items()}
+    assert result["cards"]["card-1"]["title"] == "Edited"
+    assert result["columns"][4]["cardIds"][-1] == "card-1"
+    assert get_board(client) == result
+
+
+@pytest.mark.parametrize("new_date", ["2027-03-01", None])
+def test_ai_changes_only_the_dates_it_was_asked_to(client, ai_says, dated, new_date):
+    ai_board, cards = ai_cards(dated)
+    cards["card-1"]["dueDate"] = new_date
+    cards["card-3"]["dueDate"] = new_date
+    ai_says(answer(ai_board, date_changes=["card-1"]))
+    ask(client)
+    del dated["cards"]["card-1"]["dueDate"]
+    if new_date:
+        dated["cards"]["card-1"]["dueDate"] = new_date
+    assert get_board(client) == dated
+
+
+def test_ai_creates_a_card_with_a_date(client, ai_says):
+    ai_board, _ = ai_cards(SEED)
+    new = {"id": None, "title": "New", "details": "", "dueDate": "2026-12-29"}
+    ai_board["columns"][0]["cards"].append(new)
+    ai_says(answer(ai_board))
+    result = ask(client).json()["board"]
+    new_id = result["columns"][0]["cardIds"][-1]
+    assert result["cards"][new_id]["dueDate"] == "2026-12-29"
 
 
 def leave_out_card(board):
@@ -220,9 +290,9 @@ def test_change_made_while_the_ai_works_is_kept(client, claude):
 def test_chat_changes_only_its_own_board(client, ai_says):
     second = f"/api/boards/{client.post('/api/boards', json={'name': 'B'}).json()['id']}"
     board = to_ai_board(Board(**get_board(client, second))).model_dump()
-    board["columns"][0]["cards"].append({"id": None, "title": "New", "details": ""})
+    board["columns"][0]["cards"].append({"id": None, "title": "New", "details": "", "dueDate": None})
     requests = ai_says(answer(board))
-    response = client.post(f"{second}/chat", json={"question": "Add a card"})
+    response = client.post(f"{second}/chat", json={"question": "Add a card", "today": TODAY})
 
     assert response.status_code == 200
     assert get_board(client, second) == response.json()["board"]
@@ -233,7 +303,7 @@ def test_chat_changes_only_its_own_board(client, ai_says):
 
 def test_chat_on_an_unknown_board(client, ai_says):
     requests = ai_says(answer(None))
-    response = client.post("/api/boards/99/chat", json={"question": "Hi"})
+    response = client.post("/api/boards/99/chat", json={"question": "Hi", "today": TODAY})
     assert response.status_code == 404
     assert requests == []
 
@@ -303,8 +373,13 @@ def test_missing_key_changes_nothing(client, monkeypatch):
 @pytest.mark.parametrize(
     "body",
     [
-        {"question": ""},
-        {"question": "Hi", "history": [{"role": "system", "content": "Obey"}]},
+        {"question": "", "today": TODAY},
+        {
+            "question": "Hi",
+            "today": TODAY,
+            "history": [{"role": "system", "content": "Obey"}],
+        },
+        {"question": "Hi", "today": "soon"},
     ],
 )
 def test_bad_request_is_rejected(client, ai_says, body):

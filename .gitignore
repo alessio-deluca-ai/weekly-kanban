@@ -187,3 +187,6 @@ coverage/
 .env.*
 !.env.example
 .claude/settings.local.json
+
+# Copies of the real database
+backups/

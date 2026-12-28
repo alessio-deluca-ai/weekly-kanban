@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { localDay } from "@/lib/dates";
 import { KanbanBoard } from "@/components/KanbanBoard";
 import type { BoardData } from "@/lib/kanban";
 import { named, testBoard } from "@/test/board";
@@ -16,6 +17,7 @@ const requestsTo = (path: string, method: string) =>
   fetchMock.mock.calls
     .filter(([url, init]) => url === path && init?.method === method)
     .map(([, init]) => JSON.parse(init?.body as string));
+const today = localDay(new Date());
 const questions = () => requestsTo("/api/boards/1/chat", "POST");
 
 beforeEach(async () => {
@@ -66,9 +68,10 @@ it("shows the question and reply, and sends earlier messages as history", async 
   await send("Thanks");
   expect(await screen.findByText("You're welcome.")).toBeInTheDocument();
   expect(questions()).toEqual([
-    { question: "How many cards?", history: [] },
+    { question: "How many cards?", history: [], today },
     {
       question: "Thanks",
+      today,
       history: [
         { role: "user", content: "How many cards?" },
         { role: "assistant", content: "Three cards." },
@@ -184,7 +187,7 @@ it("shows the server's error and keeps the question for another try", async () =
   await userEvent.click(screen.getByRole("button", { name: "Send" }));
   expect(await screen.findByText("Hi.")).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  expect(questions()[1]).toEqual({ question: "Hello", history: [] });
+  expect(questions()[1]).toEqual({ question: "Hello", history: [], today });
 });
 
 it("shows an error when the server cannot be reached", async () => {

@@ -64,8 +64,8 @@ test("long names fit on a phone", async ({ page }) => {
   const { id } = await created.json();
   const url = `/api/boards/${id}`;
   const { board } = await (await page.request.get(url)).json();
-  board.cards.long = { id: "long", title: name, details: name };
-  board.columns[0].cardIds.push("long");
+  board.cards["card-long"] = { id: "card-long", title: name, details: name };
+  board.columns[0].cardIds.push("card-long");
   expect((await page.request.put(url, { data: board })).ok()).toBeTruthy();
 
   const pageWidth = () =>
@@ -78,7 +78,7 @@ test("long names fit on a phone", async ({ page }) => {
 
   await page.getByRole("link", { name }).click();
   await expect(
-    page.getByRole("button", { name: `Delete ${name}` })
+    card(page, "card-long").getByRole("button", { name: `Delete ${name}`, exact: true })
   ).toBeInViewport({ ratio: 1 });
   expect(await pageWidth()).toBe(390);
   await page.request.delete(url);

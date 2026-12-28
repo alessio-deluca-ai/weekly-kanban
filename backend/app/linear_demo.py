@@ -5,11 +5,11 @@ from typing import Any
 
 PRIORITIES = ["No priority", "Urgent", "High", "Medium", "Low"]
 STATUSES = {
-    "Triage": ("triage", 0),
-    "Backlog": ("backlog", 0),
-    "Todo": ("unstarted", 1),
-    "In Progress": ("started", 2),
-    "In Review": ("started", 3),
+    "Triage": "triage",
+    "Backlog": "backlog",
+    "Todo": "unstarted",
+    "In Progress": "started",
+    "In Review": "started",
 }
 
 # Title, status, priority, and days until it is due.
@@ -29,12 +29,11 @@ TASKS: list[tuple[str, str, int, int | None]] = [
 ]
 
 
-def demo_issues() -> list[dict[str, Any]]:
+def demo_tasks() -> list[dict[str, Any]]:
     today = date.today()
-    issues = []
+    tasks = []
     for number, (title, status, priority, days) in enumerate(TASKS, start=1):
-        type, position = STATUSES[status]
-        issues.append(
+        tasks.append(
             {
                 "identifier": f"DEMO-{number}",
                 "title": title,
@@ -42,7 +41,7 @@ def demo_issues() -> list[dict[str, Any]]:
                 "priority": priority,
                 "priorityLabel": PRIORITIES[priority],
                 "dueDate": None if days is None else today + timedelta(days=days),
-                "state": {"name": status, "type": type, "position": position},
+                "state": {"name": status, "type": STATUSES[status]},
             }
         )
-    return issues
+    return tasks

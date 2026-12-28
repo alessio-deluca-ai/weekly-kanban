@@ -1,40 +1,32 @@
-import clsx from "clsx";
+import { DueDate } from "@/components/DueDate";
 import type { LinearTask } from "@/lib/api";
-import { formatDay } from "@/lib/dates";
 
 type LinearCardProps = {
   task: LinearTask;
-  /** The day on the browser's clock, as YYYY-MM-DD. */
-  today: string;
+  /** The day on the browser's clock, or null where nothing is shown as late. */
+  today: string | null;
 };
 
-export const LinearCard = ({ task, today }: LinearCardProps) => {
-  const isLate = task.dueDate !== null && task.dueDate < today;
-
-  return (
-    <a
-      href={task.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      draggable={false}
-      data-testid={`task-${task.identifier}`}
-      className="block rounded-xl border border-[var(--line)] bg-[var(--card)] p-3 shadow-[var(--shadow-card)] transition hover:shadow-[var(--shadow-card-hover)]"
-    >
-      <span className="text-xs font-semibold text-[var(--text-muted)]">
-        {task.identifier}
-      </span>
-      <h3 className="mt-0.5 break-words font-display text-[15px] font-semibold leading-snug text-[var(--text)]">
-        {task.title}
-      </h3>
-      <p className="mt-2 flex flex-wrap gap-x-3 text-xs text-[var(--text-muted)]">
-        <span>{task.priorityLabel}</span>
-        {task.dueDate ? (
-          <span className={clsx(isLate && "font-semibold text-[var(--error)]")}>
-            {isLate ? "Late: " : "Due "}
-            {formatDay(task.dueDate)}
-          </span>
-        ) : null}
-      </p>
-    </a>
-  );
-};
+/** A Linear task: only a link, so it cannot be dragged, edited or deleted. */
+export const LinearCard = ({ task, today }: LinearCardProps) => (
+  <a
+    href={task.url}
+    target="_blank"
+    rel="noopener noreferrer"
+    draggable={false}
+    title="Open in Linear"
+    data-testid={`task-${task.identifier}`}
+    className="block rounded-xl border border-dashed border-[var(--text-muted)] bg-[var(--panel)] p-3 transition hover:bg-[var(--card)]"
+  >
+    <span className="text-xs font-semibold text-[var(--text-muted)]">
+      Linear {task.identifier}
+    </span>
+    <h4 className="mt-0.5 break-words font-display text-[15px] font-semibold leading-snug text-[var(--text)]">
+      {task.title}
+    </h4>
+    <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-[var(--text-muted)]">
+      <span>{task.priorityLabel}</span>
+      {task.dueDate ? <DueDate day={task.dueDate} today={today} /> : null}
+    </p>
+  </a>
+);

@@ -1,3 +1,4 @@
+import copy
 import json
 import re
 from functools import partial
@@ -9,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from app import ai, linear
 from app.main import app
+from conftest import BOARD, get_board
 
 ROOT = Path(__file__).parents[2]
 KEY = "lin_api_invented_key"
@@ -34,7 +36,7 @@ def fake_linear(monkeypatch):
     return use
 
 
-def issue(number, status="Todo", type="unstarted", position=1.0, **fields):
+def issue(number, status="Todo", type="unstarted", **fields):
     return {
         "identifier": f"TST-{number}",
         "title": f"Invented {number}",
@@ -42,17 +44,14 @@ def issue(number, status="Todo", type="unstarted", position=1.0, **fields):
         "priority": 0,
         "priorityLabel": "No priority",
         "dueDate": None,
-        "state": {"name": status, "type": type, "position": position},
+        "state": {"name": status, "type": type},
         **fields,
     }
 
 
-def answer(issues, cursor=None, statuses=()):
+def answer(issues, cursor=None):
     page = {"hasNextPage": cursor is not None, "endCursor": cursor}
-    data = {
-        "viewer": {"assignedIssues": {"nodes": issues, "pageInfo": page}},
-        "workflowStates": {"nodes": list(statuses)},
-    }
+    data = {"viewer": {"assignedIssues": {"nodes": issues, "pageInfo": page}}}
     return httpx2.Response(200, json={"data": data})
 
 
@@ -67,67 +66,14 @@ def read(client):
     return response.json()
 
 
-def shape(board):
-    """Each column's title with the IDs in it."""
-    return [
-        (column["title"], [task["identifier"] for task in column["tasks"]])
-        for column in board["columns"]
-    ]
+def ids(answer):
+    return [task["identifier"] for task in answer["tasks"]]
 
 
 def test_needs_a_session():
     with TestClient(app) as anonymous:
         assert anonymous.get("/api/linear").status_code == 401
-
-
-def test_columns_follow_linears_order(client, fake_linear):
-    fake_linear(
-        lambda request: answer(
-            [
-                issue(1, "In Review", "started", 3),
-                issue(2, "In Progress", "started", 2),
-                issue(3, "Todo", "unstarted", 9),
-                issue(4, "Backlog", "backlog", 5),
-                issue(5, "Icebox", "backlog", 4),
-                issue(6, "Triage", "triage", 100),
-            ]
-        )
-    )
-    assert shape(read(client)) == [
-        ("Triage", ["TST-6"]),
-        ("Icebox", ["TST-5"]),
-        ("Backlog", ["TST-4"]),
-        ("Todo", ["TST-3"]),
-        ("In Progress", ["TST-2"]),
-        ("In Review", ["TST-1"]),
-    ]
-
-
-def test_three_columns_show_even_when_empty(client, fake_linear):
-    fake_linear(lambda request: answer([]))
-    assert shape(read(client)) == [("Backlog", []), ("Todo", []), ("In Progress", [])]
-
-
-def test_an_empty_column_keeps_its_own_place(client, fake_linear):
-    statuses = [
-        {"name": "Backlog", "type": "backlog", "position": 5},
-        {"name": "In Progress", "type": "started", "position": 2},
-    ]
-    issues = [issue(1, "Icebox", "backlog", 4), issue(2, "Design", "started", 1)]
-    fake_linear(lambda request: answer(issues, statuses=statuses))
-    assert [title for title, _ in shape(read(client))] == [
-        "Icebox",
-        "Backlog",
-        "Todo",
-        "Design",
-        "In Progress",
-    ]
-
-
-def test_teams_share_a_column_with_the_same_name(client, fake_linear):
-    issues = [issue(1, "Todo", position=1), issue(2, "todo", position=7)]
-    fake_linear(lambda request: answer(issues))
-    assert ("Todo", ["TST-1", "TST-2"]) in shape(read(client))
+        assert anonymous.get("/api/linear/status").status_code == 401
 
 
 def test_most_urgent_tasks_come_first(client, fake_linear):
@@ -140,20 +86,20 @@ def test_most_urgent_tasks_come_first(client, fake_linear):
         issue(6, priority=2, dueDate="2026-12-29"),
     ]
     fake_linear(lambda request: answer(issues))
-    todo = dict(shape(read(client)))["Todo"]
-    assert todo == ["TST-3", "TST-6", "TST-5", "TST-4", "TST-2", "TST-1"]
+    assert ids(read(client)) == ["TST-3", "TST-6", "TST-5", "TST-4", "TST-2", "TST-1"]
 
 
 def test_a_task_has_only_the_fields_shown(client, fake_linear):
     fields = {"priority": 2, "priorityLabel": "High", "dueDate": "2026-12-28"}
     fake_linear(lambda request: answer([issue(1, **fields)]))
-    board = read(client)
-    assert board["demo"] is False
-    assert board["columns"][1]["tasks"] == [
+    result = read(client)
+    assert result["demo"] is False
+    assert result["tasks"] == [
         {
             "identifier": "TST-1",
             "title": "Invented 1",
             "url": "https://linear.app/test/issue/TST-1",
+            "state": {"name": "Todo", "type": "unstarted"},
             **fields,
         }
     ]
@@ -170,8 +116,8 @@ def test_reads_every_page(client, fake_linear):
         return pages[json.loads(request.content)["variables"]["after"]]
 
     requests = fake_linear(handler)
-    todo = dict(shape(read(client)))["Todo"]
-    assert len(todo) == len(set(todo)) == 500
+    loaded = ids(read(client))
+    assert len(loaded) == len(set(loaded)) == 500
     assert len(requests) == 3
 
 
@@ -281,20 +227,20 @@ def test_tasks_are_not_stored(client, fake_linear, database, tmp_path):
         assert b"Never on disk" not in file.read_bytes()
 
 
-def test_the_board_is_not_available_to_the_ai(client, fake_linear, monkeypatch):
+def test_linear_has_no_chat(client, fake_linear, monkeypatch):
     def fail(*args):
         raise AssertionError("The AI was asked")
 
     monkeypatch.setattr(ai, "ask", fail)
     fake_linear(lambda request: answer([issue(1)]))
     read(client)
-    question = {"question": "What is next?", "history": []}
+    question = {"question": "What is next?", "today": "2026-12-28"}
     assert client.post("/api/linear/chat", json=question).status_code in (404, 405)
     assert client.post("/api/boards/linear/chat", json=question).status_code == 422
 
 
 @pytest.mark.parametrize("method", ["post", "put", "patch", "delete"])
-def test_the_board_cannot_be_changed(client, method):
+def test_tasks_cannot_be_changed(client, method):
     assert getattr(client, method)("/api/linear").status_code == 405
 
 
@@ -302,13 +248,40 @@ def test_demo_mode_needs_no_key(client, fake_linear, monkeypatch):
     requests = fake_linear(lambda request: answer([]))
     monkeypatch.delenv("LINEAR_API_KEY")
     monkeypatch.setenv("LINEAR_DEMO", "1")
-    board = read(client)
-    assert board["demo"] is True
-    assert [(title, len(tasks)) for title, tasks in shape(board)] == [
-        ("Triage", 1),
-        ("Backlog", 3),
-        ("Todo", 4),
-        ("In Progress", 2),
-        ("In Review", 2),
-    ]
+    assert client.get("/api/linear/status").json() == {"isSetUp": True}
+    result = read(client)
+    assert result["demo"] is True
+    assert len(result["tasks"]) == 12
     assert requests == []
+
+
+def test_status_does_not_ask_linear(client, fake_linear, monkeypatch):
+    requests = fake_linear(lambda request: answer([]))
+    assert client.get("/api/linear/status").json() == {"isSetUp": True}
+    monkeypatch.setenv("LINEAR_API_KEY", " ")
+    assert client.get("/api/linear/status").json() == {"isSetUp": False}
+    assert requests == []
+
+
+def test_a_board_with_a_linear_task_is_refused(client):
+    before = get_board(client)
+    board = copy.deepcopy(before)
+    board["cards"]["TST-1"] = {"id": "TST-1", "title": "Invented 1", "details": ""}
+    board["columns"][0]["cardIds"].append("TST-1")
+    assert client.put(BOARD, json=board).status_code == 422
+    assert get_board(client) == before
+
+
+def test_the_ai_never_sees_linear_tasks(client, fake_linear, monkeypatch):
+    seen = []
+
+    def ask(system, messages, answer_type):
+        seen.append(system + json.dumps(messages))
+        return answer_type(reply="Hi", board=None, dateChanges=[])
+
+    fake_linear(lambda request: answer([issue(1, title="Secret plan")]))
+    assert "Secret plan" in client.get("/api/linear").text
+    monkeypatch.setattr(ai, "ask", ask)
+    question = {"question": "What is next?", "today": "2026-12-28"}
+    assert client.post(f"{BOARD}/chat", json=question).status_code == 200
+    assert "Secret plan" not in seen[0] and "TST-1" not in seen[0]

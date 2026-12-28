@@ -1,20 +1,26 @@
 import { useState, type FormEvent } from "react";
-import type { Card } from "@/lib/kanban";
+import { DueDateField } from "@/components/DueDateField";
+import type { Card, CardFields } from "@/lib/kanban";
 
 type EditCardFormProps = {
   card: Card;
-  onSave: (title: string, details: string) => void;
+  onSave: (fields: CardFields) => void;
   onCancel: () => void;
 };
 
 export const EditCardForm = ({ card, onSave, onCancel }: EditCardFormProps) => {
   const [title, setTitle] = useState(card.title);
   const [details, setDetails] = useState(card.details);
+  const [dueDate, setDueDate] = useState(card.dueDate ?? "");
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (title.trim()) {
-      onSave(title.trim(), details.trim());
+      onSave({
+        title: title.trim(),
+        details: details.trim(),
+        dueDate: dueDate || undefined,
+      });
     }
   };
 
@@ -35,6 +41,7 @@ export const EditCardForm = ({ card, onSave, onCancel }: EditCardFormProps) => {
         rows={4}
         className="w-full resize-none rounded-xl border border-[var(--line)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-muted)] transition"
       />
+      <DueDateField value={dueDate} onChange={setDueDate} />
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="submit"

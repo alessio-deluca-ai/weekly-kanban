@@ -1,4 +1,4 @@
-"""The read-only board of the user's open Linear tasks. Nothing here is ever saved."""
+"""Reads the user's open Linear tasks. Nothing here is ever saved."""
 
 import os
 from datetime import date
@@ -9,22 +9,18 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, StringConstraints, ValidationError
 
 from app.auth import CurrentUser
-from app.linear_demo import demo_issues
+from app.linear_demo import demo_tasks
 
 router = APIRouter(prefix="/api")
 
 API_URL = "https://api.linear.app/graphql"
 TIMEOUT_SECONDS = 15
 
-# Linear's fixed order of status types. Within a type, the position decides.
-OPEN_TYPES = ["triage", "backlog", "unstarted", "started"]
 CLOSED_TYPES = ["completed", "canceled", "duplicate"]
-# These columns show even when they are empty.
-ALWAYS_SHOWN = {"Backlog": "backlog", "Todo": "unstarted", "In Progress": "started"}
 
 # 250 is the most Linear returns per page.
 QUERY = """
-query OpenTasks($after: String, $closed: [String!], $alwaysShown: [String!]) {
+query OpenTasks($after: String, $closed: [String!]) {
   viewer {
     assignedIssues(
       first: 250
@@ -38,13 +34,10 @@ query OpenTasks($after: String, $closed: [String!], $alwaysShown: [String!]) {
         priority
         priorityLabel
         dueDate
-        state { name type position }
+        state { name type }
       }
       pageInfo { hasNextPage endCursor }
     }
-  }
-  workflowStates(first: 250, filter: { name: { in: $alwaysShown } }) {
-    nodes { name type position }
   }
 }
 """
@@ -63,7 +56,6 @@ class LinearError(Exception):
 class Status(BaseModel):
     name: str
     type: str
-    position: float
 
 
 class Task(BaseModel):
@@ -74,9 +66,6 @@ class Task(BaseModel):
     priority: int
     priorityLabel: str
     dueDate: date | None
-
-
-class Issue(Task):
     state: Status
 
 
@@ -86,7 +75,7 @@ class PageInfo(BaseModel):
 
 
 class IssuePage(BaseModel):
-    nodes: list[Issue]
+    nodes: list[Task]
     pageInfo: PageInfo
 
 
@@ -94,27 +83,21 @@ class Viewer(BaseModel):
     assignedIssues: IssuePage
 
 
-class StatusList(BaseModel):
-    nodes: list[Status]
-
-
 class Data(BaseModel):
     viewer: Viewer
-    workflowStates: StatusList
 
 
 class Answer(BaseModel):
     data: Data
 
 
-class TaskColumn(BaseModel):
-    title: str
-    tasks: list[Task]
+class LinearStatus(BaseModel):
+    isSetUp: bool
 
 
-class LinearBoard(BaseModel):
+class LinearTasks(BaseModel):
     demo: bool
-    columns: list[TaskColumn]
+    tasks: list[Task]
 
 
 def check_errors(response: httpx2.Response) -> None:
@@ -135,12 +118,8 @@ def check_errors(response: httpx2.Response) -> None:
         raise LinearError(UNREADABLE)
 
 
-def fetch_page(client: httpx2.Client, after: str | None) -> Data:
-    variables = {
-        "after": after,
-        "closed": CLOSED_TYPES,
-        "alwaysShown": list(ALWAYS_SHOWN),
-    }
+def fetch_page(client: httpx2.Client, after: str | None) -> IssuePage:
+    variables = {"after": after, "closed": CLOSED_TYPES}
     # "from None" keeps the request, and the key in it, out of any error log.
     try:
         response = client.post(API_URL, json={"query": QUERY, "variables": variables})
@@ -148,40 +127,42 @@ def fetch_page(client: httpx2.Client, after: str | None) -> Data:
         raise LinearError(NO_ANSWER) from None
     check_errors(response)
     try:
-        return Answer.model_validate_json(response.content).data
+        return Answer.model_validate_json(response.content).data.viewer.assignedIssues
     except ValidationError:
         raise LinearError(UNREADABLE) from None
 
 
-def fetch_issues() -> tuple[list[Issue], list[Status]]:
-    """All open tasks, page by page, and the statuses that always have a column."""
-    key = os.environ.get("LINEAR_API_KEY", "").strip()
+def api_key() -> str:
+    return os.environ.get("LINEAR_API_KEY", "").strip()
+
+
+def is_demo() -> bool:
+    return os.environ.get("LINEAR_DEMO") == "1"
+
+
+def fetch_tasks() -> list[Task]:
+    """All open tasks, page by page."""
+    key = api_key()
     if not key:
         raise LinearError(NO_KEY)
     # Such a key cannot be sent, and the error would contain it.
     if not (key.isascii() and key.isprintable()):
         raise LinearError(WRONG_KEY)
 
-    issues: dict[str, Issue] = {}
+    tasks: dict[str, Task] = {}
     after = None
     with httpx2.Client(
         headers={"Authorization": key}, timeout=TIMEOUT_SECONDS
     ) as client:
         while True:
-            data = fetch_page(client, after)
-            page = data.viewer.assignedIssues
+            page = fetch_page(client, after)
             # By ID, as a task can move to the next page between two requests.
-            issues |= {issue.identifier: issue for issue in page.nodes}
+            tasks |= {task.identifier: task for task in page.nodes}
             if not page.pageInfo.hasNextPage:
-                return list(issues.values()), data.workflowStates.nodes
+                return list(tasks.values())
             if page.pageInfo.endCursor in (None, after):
                 raise LinearError(UNREADABLE)
             after = page.pageInfo.endCursor
-
-
-def column_key(name: str, type: str) -> tuple[str, str]:
-    """Teams have their own statuses. Those with the same name share a column."""
-    return type, name.casefold()
 
 
 def urgency(task: Task) -> tuple[int, date, str]:
@@ -189,45 +170,22 @@ def urgency(task: Task) -> tuple[int, date, str]:
     return task.priority or 5, task.dueDate or date.max, task.identifier
 
 
-def to_columns(issues: list[Issue], statuses: list[Status]) -> list[TaskColumn]:
-    titles: dict[tuple[str, str], str] = {}
-    positions: dict[tuple[str, str], float] = {}
-    tasks: dict[tuple[str, str], list[Task]] = {}
-
-    for name, type in ALWAYS_SHOWN.items():
-        titles[column_key(name, type)] = name
-    for issue in issues:
-        key = column_key(issue.state.name, issue.state.type)
-        titles.setdefault(key, issue.state.name)
-        tasks.setdefault(key, []).append(Task(**issue.model_dump(exclude={"state"})))
-    for status in [*statuses, *(issue.state for issue in issues)]:
-        key = column_key(status.name, status.type)
-        positions[key] = min(status.position, positions.get(key, status.position))
-
-    def order(key: tuple[str, str]) -> tuple[int, float, str]:
-        type, name = key
-        rank = OPEN_TYPES.index(type) if type in OPEN_TYPES else len(OPEN_TYPES)
-        return rank, positions.get(key, 0), name
-
-    return [
-        TaskColumn(title=titles[key], tasks=sorted(tasks.get(key, []), key=urgency))
-        for key in sorted(titles, key=order)
-    ]
-
-
-def is_demo() -> bool:
-    return os.environ.get("LINEAR_DEMO") == "1"
+@router.get("/linear/status")
+def read_status(user: CurrentUser) -> LinearStatus:
+    """Whether there is a key or demo mode, without asking Linear."""
+    return LinearStatus(isSetUp=is_demo() or bool(api_key()))
 
 
 @router.get("/linear")
-def read_linear(user: CurrentUser, response: Response) -> LinearBoard:
+def read_tasks(user: CurrentUser, response: Response) -> LinearTasks:
     # Keeps the tasks out of the browser's cache on disk.
     response.headers["Cache-Control"] = "no-store"
-    if is_demo():
-        issues = [Issue.model_validate(issue) for issue in demo_issues()]
-        return LinearBoard(demo=True, columns=to_columns(issues, []))
     try:
-        issues, statuses = fetch_issues()
+        tasks = (
+            [Task.model_validate(task) for task in demo_tasks()]
+            if is_demo()
+            else fetch_tasks()
+        )
     except LinearError as error:
         raise HTTPException(status_code=502, detail=str(error)) from None
-    return LinearBoard(demo=False, columns=to_columns(issues, statuses))
+    return LinearTasks(demo=is_demo(), tasks=sorted(tasks, key=urgency))

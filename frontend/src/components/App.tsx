@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { BoardList } from "@/components/BoardList";
 import { KanbanBoard } from "@/components/KanbanBoard";
-import { LinearBoard } from "@/components/LinearBoard";
 import { LoginForm } from "@/components/LoginForm";
 import { useBoardId } from "@/lib/useBoardId";
 
@@ -37,14 +36,6 @@ export const App = () => {
   if (boardId === null) {
     return (
       <BoardList
-        onLogout={handleLogout}
-        onSessionExpired={handleSessionExpired}
-      />
-    );
-  }
-  if (boardId === "linear") {
-    return (
-      <LinearBoard
         onLogout={handleLogout}
         onSessionExpired={handleSessionExpired}
       />

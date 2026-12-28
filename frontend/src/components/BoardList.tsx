@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Header } from "@/components/Header";
 import { PencilIcon, TrashIcon } from "@/components/icons";
-import { ReadOnlyBadge } from "@/components/ReadOnlyBadge";
 import {
   createBoard,
   deleteBoard,
@@ -11,7 +10,7 @@ import {
   UnauthorizedError,
   type BoardSummary,
 } from "@/lib/api";
-import { boardUrl, linearUrl } from "@/lib/useBoardId";
+import { boardUrl } from "@/lib/useBoardId";
 
 type BoardListProps = {
   onLogout: () => void;
@@ -188,96 +187,84 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
               Loading your boards...
             </p>
           )
+        ) : boards.length === 0 ? (
+          <p className="text-sm text-[var(--text-muted)]">
+            You have no boards. Create one to get started.
+          </p>
         ) : (
-          <>
-            {boards.length === 0 ? (
-              <p className="text-sm text-[var(--text-muted)]">
-                You have no boards. Create one to get started.
-              </p>
-            ) : null}
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
-              {boards.map((board) => (
-                <li
-                  key={board.id}
-                  className="flex min-h-24 items-start gap-1 rounded-xl border border-[var(--line)] border-t-2 border-t-[var(--line)] bg-[var(--card)] p-3 shadow-[var(--shadow-card)] transition hover:shadow-[var(--shadow-card-hover)]"
-                >
-                  {open?.id === board.id && open.action === "rename" ? (
-                    <RenameForm
-                      name={board.name}
-                      onSave={(newName) =>
-                        change(() => renameBoard(board.id, newName))
-                      }
-                      onCancel={() => setOpen(null)}
-                    />
-                  ) : open?.id === board.id ? (
-                    <div className="flex min-w-0 flex-1 flex-col gap-3">
-                      <p className="break-words text-sm text-[var(--text)]">
-                        Delete <strong>{board.name}</strong> and all its cards? This
-                        cannot be undone.
-                      </p>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => change(() => deleteBoard(board.id))}
-                          className="rounded-lg bg-[var(--error)] px-3 py-1.5 text-sm font-semibold text-[var(--on-accent)] transition hover:brightness-110"
-                        >
-                          Delete board
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setOpen(null)}
-                          autoFocus
-                          className={cancelClass}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <a
-                        href={boardUrl(board.id)}
-                        className="min-w-0 flex-1 self-stretch break-words font-display text-base font-semibold text-[var(--text)] transition hover:underline"
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]">
+            {boards.map((board) => (
+              <li
+                key={board.id}
+                className="flex min-h-24 items-start gap-1 rounded-xl border border-[var(--line)] border-t-2 border-t-[var(--line)] bg-[var(--card)] p-3 shadow-[var(--shadow-card)] transition hover:shadow-[var(--shadow-card-hover)]"
+              >
+                {open?.id === board.id && open.action === "rename" ? (
+                  <RenameForm
+                    name={board.name}
+                    onSave={(newName) =>
+                      change(() => renameBoard(board.id, newName))
+                    }
+                    onCancel={() => setOpen(null)}
+                  />
+                ) : open?.id === board.id ? (
+                  <div className="flex min-w-0 flex-1 flex-col gap-3">
+                    <p className="break-words text-sm text-[var(--text)]">
+                      Delete <strong>{board.name}</strong> and all its cards? This
+                      cannot be undone.
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => change(() => deleteBoard(board.id))}
+                        className="rounded-lg bg-[var(--error)] px-3 py-1.5 text-sm font-semibold text-[var(--on-accent)] transition hover:brightness-110"
                       >
-                        {board.name}
-                      </a>
-                      <div className="-mr-1.5 -mt-1 flex shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setOpen({ id: board.id, action: "rename" })}
-                          disabled={isBusy}
-                          aria-label={`Rename ${board.name}`}
-                          title="Rename"
-                          className={`${iconClass} hover:text-[var(--text)]`}
-                        >
-                          <PencilIcon />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setOpen({ id: board.id, action: "delete" })}
-                          disabled={isBusy}
-                          aria-label={`Delete ${board.name}`}
-                          title="Delete"
-                          className={`${iconClass} hover:text-[var(--error)]`}
-                        >
-                          <TrashIcon />
-                        </button>
-                      </div>
+                        Delete board
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOpen(null)}
+                        autoFocus
+                        className={cancelClass}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <a
+                      href={boardUrl(board.id)}
+                      className="min-w-0 flex-1 self-stretch break-words font-display text-base font-semibold text-[var(--text)] transition hover:underline"
+                    >
+                      {board.name}
+                    </a>
+                    <div className="-mr-1.5 -mt-1 flex shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setOpen({ id: board.id, action: "rename" })}
+                        disabled={isBusy}
+                        aria-label={`Rename ${board.name}`}
+                        title="Rename"
+                        className={`${iconClass} hover:text-[var(--text)]`}
+                      >
+                        <PencilIcon />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOpen({ id: board.id, action: "delete" })}
+                        disabled={isBusy}
+                        aria-label={`Delete ${board.name}`}
+                        title="Delete"
+                        className={`${iconClass} hover:text-[var(--error)]`}
+                      >
+                        <TrashIcon />
+                      </button>
+                    </div>
                   </>
                 )}
               </li>
             ))}
-            <li className="flex min-h-24 items-start gap-2 rounded-xl border border-[var(--line)] bg-[var(--card)] p-3 shadow-[var(--shadow-card)] transition hover:shadow-[var(--shadow-card-hover)]">
-              <a
-                href={linearUrl}
-                className="min-w-0 flex-1 self-stretch font-display text-base font-semibold text-[var(--text)] transition hover:underline"
-              >
-                Linear
-              </a>
-              <ReadOnlyBadge />
-            </li>
           </ul>
-          </>
         )}
       </main>
     </div>

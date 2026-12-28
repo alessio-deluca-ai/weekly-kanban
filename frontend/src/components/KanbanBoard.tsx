@@ -12,6 +12,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import { BoardToolbar } from "@/components/BoardToolbar";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { Header } from "@/components/Header";
 import { BackIcon, ChatIcon } from "@/components/icons";
@@ -24,8 +25,11 @@ import {
   type ChatMessage,
 } from "@/lib/api";
 import { findDropTarget } from "@/lib/dropTarget";
-import { createId, moveCard } from "@/lib/kanban";
+import { createId, moveCard, type CardFields } from "@/lib/kanban";
+import { matchColumn } from "@/lib/linearMatch";
 import { useBoard } from "@/lib/useBoard";
+import { useLinearTasks } from "@/lib/useLinearTasks";
+import { useToday } from "@/lib/useToday";
 
 type KanbanBoardProps = {
   boardId: number;
@@ -47,6 +51,9 @@ export const KanbanBoard = ({
     showBoard,
     retryLoad,
   } = useBoard(boardId, onSessionExpired);
+  const linear = useLinearTasks(boardId, onSessionExpired);
+  const today = useToday();
+  const [search, setSearch] = useState("");
   const [isChatOpen, setIsChatOpen] = useState(() => window.innerWidth >= 1280);
   // The board is read-only while the AI works, so neither overwrites the other.
   const [isAsking, setIsAsking] = useState(false);
@@ -117,12 +124,12 @@ export const KanbanBoard = ({
     });
   };
 
-  const handleAddCard = (columnId: string, title: string, details: string) => {
+  const handleAddCard = (columnId: string, fields: CardFields) => {
     const id = createId("card");
     changeBoard({
       cards: {
         ...board.cards,
-        [id]: { id, title, details },
+        [id]: { id, ...fields },
       },
       columns: board.columns.map((column) =>
         column.id === columnId
@@ -132,10 +139,10 @@ export const KanbanBoard = ({
     });
   };
 
-  const handleEditCard = (cardId: string, title: string, details: string) => {
+  const handleEditCard = (cardId: string, fields: CardFields) => {
     changeBoard({
       ...board,
-      cards: { ...board.cards, [cardId]: { id: cardId, title, details } },
+      cards: { ...board.cards, [cardId]: { id: cardId, ...fields } },
     });
   };
 
@@ -163,7 +170,7 @@ export const KanbanBoard = ({
           "Your last change could not be saved, so the question was not sent."
         );
       }
-      const answer = await sendChat(boardId, question, history);
+      const answer = await sendChat(boardId, question, history, today);
       if (answer.board) {
         showBoard(answer.board);
       }
@@ -179,6 +186,17 @@ export const KanbanBoard = ({
   };
 
   const activeCard = activeCardId ? board.cards[activeCardId] : null;
+
+  const query = search.trim().toLowerCase();
+  const isFound = ({ title }: { title: string }) =>
+    title.toLowerCase().includes(query);
+  const tasksIn = (columnId: string) =>
+    linear.tasks.filter(
+      (task) => matchColumn(board.columns, task.state).id === columnId
+    );
+  // Cards in the last column are finished, so they are never late.
+  const todayIn = (columnId?: string) =>
+    columnId === board.columns.at(-1)?.id ? null : today;
 
   return (
     <div
@@ -215,6 +233,7 @@ export const KanbanBoard = ({
       />
 
       <main className="flex min-h-0 flex-1 flex-col">
+        <BoardToolbar search={search} onSearch={setSearch} linear={linear} />
         <DndContext
           sensors={sensors}
           collisionDetection={findDropTarget(board.columns)}
@@ -236,7 +255,12 @@ export const KanbanBoard = ({
               <KanbanColumn
                 key={column.id}
                 column={column}
-                cards={column.cardIds.map((cardId) => board.cards[cardId])}
+                cards={column.cardIds
+                  .map((cardId) => board.cards[cardId])
+                  .filter(isFound)}
+                tasks={tasksIn(column.id).filter(isFound)}
+                today={todayIn(column.id)}
+                isSearching={query !== ""}
                 onRename={handleRenameColumn}
                 onAddCard={handleAddCard}
                 onEditCard={handleEditCard}
@@ -245,7 +269,16 @@ export const KanbanBoard = ({
             ))}
           </section>
           <DragOverlay>
-            {activeCard ? <KanbanCardPreview card={activeCard} /> : null}
+            {activeCard ? (
+              <KanbanCardPreview
+                card={activeCard}
+                today={todayIn(
+                  board.columns.find(({ cardIds }) =>
+                    cardIds.includes(activeCard.id)
+                  )?.id
+                )}
+              />
+            ) : null}
           </DragOverlay>
         </DndContext>
       </main>
