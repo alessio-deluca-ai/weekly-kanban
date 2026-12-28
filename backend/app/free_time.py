@@ -29,6 +29,18 @@ def free_spans(events: list[Event], start: datetime, end: datetime) -> list[Span
     return [*spans, (start, end)] if start < end else spans
 
 
+def free_on(
+    day: date, events: list[Event], today: date, now: datetime, zone: ZoneInfo
+) -> list[Span]:
+    """The free time of a day inside FREE_TIME_HOURS. Today counts from now."""
+    opens, closes = free_time_hours()
+    start = datetime.combine(day, opens, zone).astimezone(UTC)
+    end = datetime.combine(day, closes, zone).astimezone(UTC)
+    if day == today:
+        start = max(start, now.replace(second=0, microsecond=0))
+    return free_spans(events, start, end)
+
+
 def minutes(spans: list[Span]) -> int:
     return sum((last - first for first, last in spans), timedelta()) // timedelta(
         minutes=1
@@ -59,11 +71,7 @@ def describe_calendar(
                 busy_lines.append(f"- {day_name(day)}, {text}")
             if day < today:
                 continue
-            free_from = datetime.combine(day, opens, zone).astimezone(UTC)
-            free_to = datetime.combine(day, closes, zone).astimezone(UTC)
-            if day == today:
-                free_from = max(free_from, now.replace(second=0, microsecond=0))
-            spans = free_spans(events, free_from, free_to)
+            spans = free_on(day, events, today, now, zone)
             total = f"{minutes(spans) // 60} h {minutes(spans) % 60:02} min"
             hours = ", ".join(
                 " to ".join(clock(moment, end) for moment in span) for span in spans

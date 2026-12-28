@@ -24,6 +24,40 @@ export type ChatReply = {
   calendarProblem: string | null;
 };
 
+export type Size = "small" | "medium" | "large";
+
+export type Proposal = {
+  cardId: string;
+  /** Null means "not this week". */
+  day: string | null;
+  /** Empty if the server removed it, as it was about free time. */
+  reason: string;
+  size: Size;
+};
+
+/** A card or Linear task that already has a day in the week. */
+export type Planned = {
+  id: string;
+  title: string;
+  isLinear: boolean;
+  day: string;
+  size: Size;
+};
+
+export type FreeDay = { day: string; minutes: number };
+
+/** Why Linear or the calendar cannot be read, although it is switched on. */
+export type PlanProblems = { linear: string | null; calendar: string | null };
+
+export type WeekPlan = {
+  /** Late cards first. Empty if there is nothing to plan. */
+  proposals: Proposal[];
+  planned: Planned[];
+  days: FreeDay[];
+  /** With a problem there is no plan yet. */
+  problems: PlanProblems | null;
+};
+
 /** The board after a change by the AI, and before it. */
 export type AIChange = { board: BoardData; previous: BoardData };
 
@@ -150,6 +184,35 @@ export const sendChat = async (
       calendarTimeZone: sees.calendar ? browserTimeZone() : null,
     })
   ).json();
+
+/** Ask the AI for proposals. This changes nothing. */
+export const askPlan = async (
+  id: number,
+  monday: string,
+  today: string,
+  sees: AISight
+): Promise<WeekPlan> =>
+  (
+    await sendJson(`${boardPath(id)}/plan`, "POST", {
+      monday,
+      today,
+      timeZone: browserTimeZone(),
+      ...sees,
+    })
+  ).json();
+
+/** Set the date of one card. Fails if the board is not the given one any more. */
+export const acceptProposal = async (
+  id: number,
+  accepted: {
+    monday: string;
+    today: string;
+    cardId: string;
+    day: string;
+    board: BoardData;
+  }
+): Promise<BoardData> =>
+  (await sendJson(`${boardPath(id)}/plan/accept`, "POST", accepted)).json();
 
 /** Go back to the previous board. Fails if the board is not the given one any more. */
 export const undoChange = async (id: number, change: AIChange): Promise<void> => {

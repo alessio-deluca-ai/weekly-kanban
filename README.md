@@ -26,6 +26,19 @@ Choose "Week" at the top of a board to see its cards by due date: Late, Monday t
 
 ![The week of a board, with an invented calendar and invented Linear tasks](docs/week.png)
 
+## Plan my week
+
+"Plan my week" in the Week view asks the AI for a day for each of your cards that is late or has no date, except in the last column. It plans the week on the screen, from today on, Saturday and Sunday included.
+
+![The proposals for a week, with invented data](docs/plan.png)
+
+- **You decide.** Nothing changes until you press Accept, which sets the date of that one card. You can also refuse, or choose another day. "Undo plan" brings back all dates from before you opened the list, until you change something else or leave the page.
+- **The app does the sums.** A small card counts as 30 minutes, a medium one as 1 hour and a large one as 2 hours. Next to each day you see its free and planned hours. Each proposal says the same for its card, such as "Thu: 4 h free, this takes 1 h". One that goes over the free time is marked "Doesn't fit", with a button for the first day in that week that has room, or "No room left this week". If you change a size, the sums are done again. Sizes are not saved.
+- **What is sent to the Claude API** when you press the button: the titles and details of the cards to plan, the titles and days of the cards and Linear tasks that already have a day in that week, and the free time of each day. Never your calendar events.
+- **Switched off or not readable.** With "Linear tasks" or "Calendar" switched off, the plan is made without them and says so. If one is on but cannot be read, you choose to go on without it or to stop.
+
+The reasons are the AI's own words and can be wrong. They are only about the card: the app removes a reason that talks about free time or hours, so some proposals have none.
+
 ## Linear tasks
 
 Your open Linear tasks appear on your boards, below your own cards, in the column that matches their status. Each one is a link to Linear. The app never changes anything in Linear and does not save the tasks.
@@ -33,7 +46,7 @@ Your open Linear tasks appear on your boards, below your own cards, in the colum
 1. In Linear, create a personal API key under Settings > Security & access. Read access is enough.
 2. Add it to `.env` as `LINEAR_API_KEY=your-key` and start the app again.
 
-**With the "Linear tasks" switch on, your open Linear tasks (ID, title, status, priority and due date) are sent to the Claude API with each chat message.** The switch starts on. To stop this, turn off "Linear tasks" at the top of the board: the tasks are then hidden, and nothing from Linear is sent, including earlier chat messages that may repeat them. Each board remembers its own switch, in this browser, so turn it off on every board where you want this. To stop it everywhere, remove `LINEAR_API_KEY` from `.env` and start the app again.
+**With the "Linear tasks" switch on, your open Linear tasks (ID, title, status, priority and due date) are sent to the Claude API with each chat message.** "Plan my week" sends the titles and days of those in that week. The switch starts on. To stop this, turn off "Linear tasks" at the top of the board: the tasks are then hidden, and nothing from Linear is sent, including earlier chat messages that may repeat them. Each board remembers its own switch, in this browser, so turn it off on every board where you want this. To stop it everywhere, remove `LINEAR_API_KEY` from `.env` and start the app again.
 
 The AI can only read the tasks. The line at the top of the chat always says what it sees.
 
@@ -48,7 +61,7 @@ Your events appear in the week, in grey at the top of each day. The app only rea
 1. In Google Calendar on a computer, open the settings of your calendar and copy "Secret address in iCal format". Anyone with this address can read your calendar, so treat it like a password.
 2. Add it to `.env` as `GOOGLE_CALENDAR_ICS_URL=your-address` and start the app again. For several calendars, put commas between the addresses.
 
-**With the "Calendar" switch on, the hours you are busy this week and next week, and your free time per day, are sent to the Claude API with each chat message.** Never titles, places, people or notes. The switch starts on. To stop this, turn off "Calendar" at the top of the board: the events are then hidden, and nothing from the calendar is sent. Each board remembers its own switch, in this browser. To stop it everywhere, remove `GOOGLE_CALENDAR_ICS_URL` from `.env` and start the app again.
+**With the "Calendar" switch on, the hours you are busy this week and next week, and your free time per day, are sent to the Claude API with each chat message.** "Plan my week" sends the free time of that week. Never titles, places, people or notes. The switch starts on. To stop this, turn off "Calendar" at the top of the board: the events are then hidden, and nothing from the calendar is sent. Each board remembers its own switch, in this browser. To stop it everywhere, remove `GOOGLE_CALENDAR_ICS_URL` from `.env` and start the app again.
 
 Free time counts from 09:00 to 18:00 on every day. To change that, set `FREE_TIME_HOURS=08:30-17:00` in `.env`. Events marked as "free" in Google do not count as busy.
 

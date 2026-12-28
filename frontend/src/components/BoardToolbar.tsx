@@ -11,8 +11,11 @@ type BoardToolbarProps = {
   onSearch: (search: string) => void;
   linear: ReturnType<typeof useLinearTasks>;
   calendar: ReturnType<typeof useCalendar>;
-  /** Undoes the last change by the AI, or null if there is nothing to undo. */
-  onUndo: (() => void) | null;
+  /** Whether the view and the switches must stay as they are. */
+  isLocked: boolean;
+  /** What can be undone, or null if there is nothing. */
+  undoName: string | null;
+  onUndo: () => void;
 };
 
 const VIEWS = [
@@ -23,15 +26,16 @@ const VIEWS = [
 type SwitchProps = {
   label: string;
   source: { isSetUp: boolean | null; isOn: boolean; setIsOn: (isOn: boolean) => void };
+  isLocked: boolean;
 };
 
-const Switch = ({ label, source }: SwitchProps) => (
+const Switch = ({ label, source, isLocked }: SwitchProps) => (
   <label className="flex items-center gap-2 font-semibold text-[var(--text)]">
     <input
       type="checkbox"
       role="switch"
       checked={source.isOn}
-      disabled={!source.isSetUp}
+      disabled={!source.isSetUp || isLocked}
       onChange={(event) => source.setIsOn(event.target.checked)}
       className="h-4 w-4 accent-[var(--accent)]"
     />
@@ -54,6 +58,8 @@ export const BoardToolbar = ({
   onSearch,
   linear,
   calendar,
+  isLocked,
+  undoName,
   onUndo,
 }: BoardToolbarProps) => {
   const updatedAt = lastUpdate({ linear, calendar });
@@ -74,6 +80,7 @@ export const BoardToolbar = ({
             key={value}
             type="button"
             aria-pressed={view === value}
+            disabled={isLocked}
             onClick={() => onView(value)}
             className={clsx(
               "rounded-lg px-3 py-2 font-semibold transition",
@@ -86,14 +93,14 @@ export const BoardToolbar = ({
           </button>
         ))}
       </div>
-      {onUndo ? (
+      {undoName ? (
         <button
           type="button"
           onClick={onUndo}
-          title="Bring the board back to how it was before the AI's last change"
+          title={`Bring the board back to how it was before the ${undoName}`}
           className="rounded-lg border border-[var(--text-muted)] px-3 py-2 font-semibold text-[var(--text)] transition hover:bg-[var(--hover)]"
         >
-          Undo AI change
+          Undo {undoName}
         </button>
       ) : null}
       <input
@@ -104,13 +111,13 @@ export const BoardToolbar = ({
         placeholder="Search cards"
         className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-sm text-[var(--text)] transition sm:w-56"
       />
-      <Switch label="Linear tasks" source={linear} />
+      <Switch label="Linear tasks" source={linear} isLocked={isLocked} />
       {linear.isSetUp === false ? (
         <p>
           To turn them on, add LINEAR_API_KEY to .env and start the app again.
         </p>
       ) : null}
-      <Switch label="Calendar" source={calendar} />
+      <Switch label="Calendar" source={calendar} isLocked={isLocked} />
       {calendar.isSetUp === false ? (
         <p>
           To turn it on, add GOOGLE_CALENDAR_ICS_URL to .env and start the app again.
@@ -121,7 +128,7 @@ export const BoardToolbar = ({
           <button
             type="button"
             onClick={refresh}
-            disabled={linear.isLoading}
+            disabled={linear.isLoading || isLocked}
             className="flex items-center gap-2 rounded-lg bg-[var(--card)] px-3 py-2 font-semibold text-[var(--text)] transition hover:bg-[var(--hover)] disabled:text-[var(--text-muted)]"
           >
             <RefreshIcon />

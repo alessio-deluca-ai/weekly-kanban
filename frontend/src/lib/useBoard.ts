@@ -8,12 +8,15 @@ import {
 } from "@/lib/api";
 import type { BoardData } from "@/lib/kanban";
 
+/** What can be undone: a change by the chat, or the dates accepted from a plan. */
+export type NamedChange = AIChange & { name: "AI change" | "plan" };
+
 export const useBoard = (boardId: number, onSessionExpired: () => void) => {
   const [name, setName] = useState("");
   const [board, setBoard] = useState<BoardData | null>(null);
   const [error, setError] = useState<"load" | "save" | "undo" | null>(null);
   // The last change by the AI, until anything else changes the board.
-  const [aiChange, setAiChange] = useState<AIChange | null>(null);
+  const [aiChange, setAiChange] = useState<NamedChange | null>(null);
   const unsaved = useRef<BoardData | null>(null);
   const saving = useRef<Promise<boolean> | null>(null);
 
@@ -73,23 +76,25 @@ export const useBoard = (boardId: number, onSessionExpired: () => void) => {
   const finishSaving = async () => (await saving.current) ?? true;
 
   /** Show a change by the AI, which the server has already saved. */
-  const showAiChange = (change: AIChange) => {
+  const showAiChange = (change: NamedChange) => {
     setError(null);
     setBoard(change.board);
     setAiChange(change);
   };
 
   /** The server refuses if the board changed somewhere else, so nothing is lost. */
-  const undoAiChange = async (change: AIChange) => {
+  const undoAiChange = async ({ board, previous }: AIChange) => {
     setAiChange(null);
     try {
-      await undoChange(boardId, change);
+      await undoChange(boardId, { board, previous });
       setError(null);
-      setBoard(change.previous);
+      setBoard(previous);
+      return true;
     } catch {
       if (await load()) {
         setError("undo");
       }
+      return false;
     }
   };
 
@@ -108,5 +113,6 @@ export const useBoard = (boardId: number, onSessionExpired: () => void) => {
     showAiChange,
     undoAiChange,
     retryLoad,
+    reload: load,
   };
 };

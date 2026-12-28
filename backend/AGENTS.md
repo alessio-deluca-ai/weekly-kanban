@@ -14,6 +14,7 @@ FastAPI app, managed by uv. Serves the API under `/api` and the static site at `
 - `app/linear_demo.py`: the invented tasks shown when `LINEAR_DEMO=1`. Tests and screenshots use invented tasks only
 - `app/google_calendar.py`: `/api/calendar`, the events of one week in the browser's time zone, and `/api/calendar/status`. `icalendar` and `recurring-ical-events` read the calendars and work out repeating events. Never save the events, or let the secret address reach a log, a message, the browser or the AI. Only `https://calendar.google.com` is allowed, without redirects
 - `app/free_time.py`: the busy hours and free time of this week and next week as text for the AI. The app does all sums. Never add a title here
+- `app/plan.py`: `/api/boards/{id}/plan` asks the AI for proposals and changes nothing. An answer with an unknown, repeated or missing card, or a day that cannot be planned, is refused as a whole. A reason about free time or how full a day is becomes empty (`ABOUT_TIME`), as only the app may say that. If Linear or the calendar is on but cannot be read, it returns `problems` without asking the AI. `/plan/accept` sets the date of one card, only if the board is still the one the user sees. Undo uses the route in `chat.py`
 - `app/calendar_demo.py`: the invented calendar shown when `LINEAR_DEMO=1`
 - `app/seed_board.json`: the demo board given to a new user
 - `tests/`: pytest

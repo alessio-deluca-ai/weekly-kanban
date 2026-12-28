@@ -14,6 +14,8 @@ type KanbanCardProps = {
   /** The day on the browser's clock, or null where nothing is shown as late. */
   today: string | null;
   canDrag: boolean;
+  /** Whether the card cannot be edited or deleted for now. */
+  isReadOnly?: boolean;
   onEdit: (cardId: string, fields: CardFields) => void;
   onDelete: (cardId: string) => void;
 };
@@ -26,10 +28,12 @@ export const KanbanCard = ({
   columnTitle,
   today,
   canDrag,
+  isReadOnly = false,
   onEdit,
   onDelete,
 }: KanbanCardProps) => {
-  const [isEditing, setIsEditing] = useState(false);
+  const [isFormOpen, setIsEditing] = useState(false);
+  const isEditing = isFormOpen && !isReadOnly;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: card.id, disabled: !canDrag });
 
@@ -43,7 +47,7 @@ export const KanbanCard = ({
 
   // In the slim columns of the week, the buttons go below the text.
   const isSlim = columnTitle !== undefined;
-  const buttons = (
+  const buttons = isReadOnly ? null : (
     <div className="-mr-1.5 -mt-1 flex shrink-0">
       <button
         type="button"
@@ -113,7 +117,7 @@ export const KanbanCard = ({
             <p className="mt-1 text-xs text-[var(--text-muted)]">Column: {columnTitle}</p>
           ) : null}
           {card.dueDate ? <DueDate day={card.dueDate} today={today} /> : null}
-          {isSlim ? <div className="mt-1">{buttons}</div> : null}
+          {isSlim && buttons ? <div className="mt-1">{buttons}</div> : null}
         </>
       )}
     </article>
