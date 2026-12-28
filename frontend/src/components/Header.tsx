@@ -16,7 +16,7 @@ type HeaderProps = {
 
 /** One line, more on a phone. The title gets shorter first, then the rest goes on to a second line. */
 export const Header = ({ title, onLogout, back, tabs, actions }: HeaderProps) => (
-  <header className="flex min-h-[64px] shrink-0 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:px-8 xl:gap-x-6">
+  <header className="flex min-h-[64px] shrink-0 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:px-8 2xl:gap-x-6">
     <div className="flex min-w-[128px] max-w-max flex-1 items-center gap-2">
       {back}
       <Logo className="h-6 w-6" />
@@ -25,7 +25,7 @@ export const Header = ({ title, onLogout, back, tabs, actions }: HeaderProps) =>
       </h1>
     </div>
     {tabs}
-    <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 max-sm:order-last max-sm:w-full xl:gap-x-6">
+    <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 max-sm:order-last max-sm:w-full 2xl:gap-x-6">
       {actions}
     </div>
     <button

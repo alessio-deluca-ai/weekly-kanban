@@ -1,7 +1,7 @@
 import { useDraggable } from "@dnd-kit/core";
 import clsx from "clsx";
 import type { ReactNode } from "react";
-import { ringClass } from "@/components/CardText";
+import { previewClass, ringClass } from "@/components/CardText";
 import { DueDate } from "@/components/DueDate";
 import { LinearId, LinearLink } from "@/components/LinearLink";
 import { OpenCardButton } from "@/components/OpenCardButton";
@@ -12,14 +12,25 @@ type LineProps = {
   /** The time of an event, or the date of what is late. */
   time?: ReactNode;
   title: ReactNode;
+  /** The details of the user's own card, shown in the space that the title leaves. */
+  details?: string;
   linearId?: ReactNode;
   columnTitle?: string;
 };
 
 /** One line of the week. On a narrow screen the ID and the column are below the title. */
-const Line = ({ time, title, linearId, columnTitle }: LineProps) => (
+const Line = ({ time, title, details, linearId, columnTitle }: LineProps) => (
   <div className="grid grid-cols-[52px_minmax(0,1fr)] items-baseline gap-x-4 py-1 text-sm lg:grid-cols-[52px_minmax(0,1fr)_90px_110px]">
-    <span>{time}</span> <span className="min-w-0 break-words">{title}</span>
+    <span>{time}</span>{" "}
+    <div className="flex min-w-0 items-baseline">
+      <span className="min-w-0 break-words">{title}</span>
+      {details?.trim() ? (
+        // No width of its own, not even for the gap, so the title never makes room for it.
+        <span data-testid="preview" className={`min-w-0 flex-1 indent-2 ${previewClass}`}>
+          {details}
+        </span>
+      ) : null}
+    </div>
     <div className="col-start-2 flex min-w-0 items-baseline gap-2 text-xs lg:contents">
       {linearId ? (
         <span className="mt-1 max-w-full truncate rounded-lg border border-dashed border-[var(--linear-line)] px-2 text-[var(--text)] lg:col-start-3 lg:mt-0 lg:justify-self-start">
@@ -76,6 +87,7 @@ export const CardLine = ({ card, columnTitle, lateToday, canDrag, onOpen }: Card
       <Line
         time={lateDate(card.dueDate, lateToday)}
         title={<OpenCardButton card={card} onOpen={onOpen} />}
+        details={card.details}
         columnTitle={columnTitle}
       />
     </article>
@@ -98,6 +110,6 @@ export const LinearLine = ({ task, columnTitle, lateToday }: LinearLineProps) =>
 /** The copy of a line that follows the mouse. */
 export const CardLinePreview = ({ card, columnTitle }: { card: Card; columnTitle: string }) => (
   <article className="rounded-lg bg-[var(--card-hover)] shadow-[var(--shadow)]">
-    <Line title={card.title} columnTitle={columnTitle} />
+    <Line title={card.title} details={card.details} columnTitle={columnTitle} />
   </article>
 );

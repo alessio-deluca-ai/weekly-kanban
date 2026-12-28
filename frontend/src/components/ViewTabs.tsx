@@ -9,7 +9,7 @@ const VIEWS = [
 type ViewTabsProps = { view: View; onView: (view: View) => void; isLocked: boolean };
 
 export const ViewTabs = ({ view, onView, isLocked }: ViewTabsProps) => (
-  <div role="group" aria-label="View" className="flex gap-4 text-sm font-semibold xl:gap-6">
+  <div role="group" aria-label="View" className="flex gap-4 text-sm font-semibold 2xl:gap-6">
     {VIEWS.map(([value, label]) => (
       <button
         key={value}

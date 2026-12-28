@@ -27,3 +27,16 @@ export const DueDate = ({ day, today, isShort = false }: DueDateProps) => {
     </span>
   );
 };
+
+/** For the grey line of a card. In the week, where the column is shown, the place already
+ * says the day: only a late date is shown, first, as the end of a long line is cut. */
+export const dateAndColumn = (
+  day: string | null | undefined,
+  today: string | null,
+  columnTitle: string | undefined
+) => [
+  day && (today || !columnTitle) ? (
+    <DueDate key="date" day={day} today={today} isShort />
+  ) : null,
+  columnTitle ? <span key="column">{columnTitle}</span> : null,
+];

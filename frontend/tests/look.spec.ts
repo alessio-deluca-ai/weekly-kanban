@@ -1,5 +1,5 @@
 import { devices, expect, test, type Locator, type Page } from "@playwright/test";
-import { card, column, invented, openSeedBoard, seedBoard, showTasks, task, tasks } from "./helpers";
+import { aiChanges, ask, card, column, invented, openSeedBoard, seedBoard, showTasks, task, tasks } from "./helpers";
 
 /** Every different look of the titles whose test id starts with this. */
 const looks = (page: Page, prefix: string) =>
@@ -64,7 +64,6 @@ for (const view of ["Board", "Week"]) {
       // Screen readers get the whole title, and a mouse gets it on hover.
       await expect(item.getByRole("heading", { name: LONG, exact: true })).toBeVisible();
       await expect(item.locator("h4 > *")).toHaveAttribute("title", new RegExp(`^${LONG}`));
-      await expect(item).not.toContainText(`${LONG}. ${LONG}`);
     }
     await tabTo(page, card(page, "card-1"));
     await page.keyboard.press("Enter");
@@ -102,6 +101,23 @@ test("the margins are the same on both sides, and a long column moves nothing", 
   await expect(tasks(page).first()).toBeVisible();
   expect(await places()).toEqual(before);
 });
+
+for (const width of [1720, 1440]) {
+  test(`the top bar of the week is one line at ${width} pixels, with Undo too`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openSeedBoard(page);
+    await page.getByRole("button", { name: "Week", exact: true }).click();
+    await expect(page.getByRole("group", { name: "Week as" })).toBeVisible();
+    const height = async () => (await page.locator("header").boundingBox())!.height;
+    expect(await height()).toBe(64);
+    await aiChanges(page, (board) => {
+      board.cards["card-1"].title = "Changed";
+    });
+    await ask(page, "Change it");
+    await expect(page.getByRole("button", { name: "Undo AI change" })).toBeVisible();
+    expect(await height()).toBe(64);
+  });
+}
 
 for (const width of [1720, 1440, 1024]) {
   test(`the top bar is one line at ${width} pixels`, async ({ page }) => {

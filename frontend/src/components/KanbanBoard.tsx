@@ -28,7 +28,7 @@ import { useChatOpen } from "@/lib/useChatOpen";
 import { useLinearTasks } from "@/lib/useLinearTasks";
 import { usePlan } from "@/lib/usePlan";
 import { useToday } from "@/lib/useToday";
-import { useView } from "@/lib/useView";
+import { useView, useWeekLayout } from "@/lib/useView";
 import { addDays, mondayOf } from "@/lib/week";
 
 type KanbanBoardProps = {
@@ -57,6 +57,7 @@ export const KanbanBoard = ({
   const linear = useLinearTasks(boardId, onSessionExpired);
   const today = useToday();
   const [view, setView] = useView(boardId);
+  const [layout, setLayout] = useWeekLayout(boardId);
   // No choice means the week of today, also after midnight on Sunday.
   const [chosenMonday, setChosenMonday] = useState<string | null>(null);
   const thisMonday = mondayOf(today);
@@ -257,6 +258,8 @@ export const KanbanBoard = ({
                 onAfter={() => showWeek(addDays(monday, 7))}
                 onThisWeek={() => showWeek(thisMonday)}
                 isLocked={isLocked || isWeekKept}
+                layout={layout}
+                onLayout={setLayout}
               />
             ) : null}
           </>
@@ -309,6 +312,7 @@ export const KanbanBoard = ({
       <main className="relative flex min-h-0 flex-1 flex-col">
         {view === "week" ? (
           <WeekView
+            layout={layout}
             board={board}
             tasks={linear.tasks}
             isFound={isFound}

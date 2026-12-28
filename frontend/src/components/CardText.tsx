@@ -7,16 +7,27 @@ export const ringClass =
 
 type CardTextProps = {
   title: ReactNode;
+  /** The details of the user's own card, of which one line is shown. */
+  details?: string;
   /** The grey line, without the parts that are empty. */
   parts: ReactNode[];
 };
 
-/** A title and one grey line, the same for the user's cards and for Linear tasks. */
-export const CardText = ({ title, parts }: CardTextProps) => {
+/** The start of the details in one line. It is lighter than the grey line with the date.
+ * Line breaks in it are shown as spaces. */
+export const previewClass = "truncate text-xs text-[var(--text-soft)]";
+
+/** A title, a preview of the details and one grey line. A Linear task has no preview. */
+export const CardText = ({ title, details, parts }: CardTextProps) => {
   const shown = parts.filter(Boolean);
   return (
     <>
       <h4 className="text-sm font-normal text-[var(--text)]">{title}</h4>
+      {details?.trim() ? (
+        <p data-testid="preview" className={`mt-1 ${previewClass}`}>
+          {details}
+        </p>
+      ) : null}
       {shown.length > 0 ? (
         <p className="mt-1 truncate text-xs text-[var(--text-muted)]">
           {shown.map((part, index) => (

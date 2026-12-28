@@ -9,7 +9,7 @@ This project is building a Project Management App. Key features:
 - The cards on the Kanban board can be moved with drag and drop, and edited
 - A click on a card opens its details, with the full text, the date, a menu to move it to another column, Edit and Delete
 - The user's open Linear tasks are shown on the boards, below the user's own cards. They are read-only: the app never changes Linear or saves the tasks. They are sent to the AI, for reading only, when the "Linear" switch is on, and never when it is off
-- A board can also be shown as a week, as a list with one row per day. Late is a first row, only if something is late, and cards without a date are next to the list
+- A board can also be shown as a week, as seven columns side by side or as a list with one row per day. A switch next to the dates changes it, remembered for each board, with Columns at first. Late is first, only if something is late, and cards without a date are on the right. Both show the same things and work the same
 - The week also shows the user's Google Calendar, read-only and never saved. When the "Calendar" switch is on, the AI gets the busy hours and the free time the app worked out, never titles, places, people or notes. If the calendar cannot be read, the chat works without it and says so
 - "Plan my week" asks the AI for a day, a reason and a size for each card that is late or has no date. It only proposes: Accept sets the date of one card. The app does the sums, never the AI. Linear tasks are never changed
 - A change by the AI can be undone until the user changes something
@@ -56,11 +56,12 @@ The only font is Manrope. The sizes are also defined once, in `globals.css`. Tai
 - Spacing: 4, 8, 12, 16, 24 and 32 pixels
 - Corners: 8 pixels for cards, buttons and fields, 16 for columns and panels. Badges and the logo are round
 - Text in a field is 16 pixels on a phone, as an iPhone zooms in on smaller text
-- A card is a title of at most 2 lines and one grey line. The details, Edit and Delete are only in the panel
+- A card is a title of at most 2 lines, one line of its details in a lighter grey, and one grey line. Without details there is no such line. All of the details, Edit and Delete are only in the panel. Linear tasks have no such line
 - The Linear tasks of a column are rows inside one light grey dashed line, below the user's own cards. The ID is in the grey line
 - The page has the same margin on both sides, 32 pixels or 16 on a phone. A scrollbar never takes space
 - Dates are short, such as 15 Jan, with the year only if it is more than 6 months away
-- In the week each thing is one line, with its full title. Calendar events are grey
+- In the list of the week each thing is one line, with its full title. The details of the user's own card follow the title, only in the space it leaves
+- In the columns of the week an event is at most 2 lines, and the 7 days, Late and No date fit from 1440 pixels. Calendar events are grey in both
 - The browser tab icon is `frontend/src/app/icon.svg`, a lime square with dark letters. The PNG and ICO files are made from it. The logo with the circle is for the pages
 
 ## Coding standards

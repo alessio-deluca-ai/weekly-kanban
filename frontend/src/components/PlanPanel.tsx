@@ -209,7 +209,7 @@ export const PlanPanel = ({ plan, board, today }: PlanPanelProps) => {
   return (
     <aside
       aria-label="Plan my week"
-      className="no-scrollbar fixed inset-0 z-20 flex flex-col bg-[var(--panel)] sm:absolute sm:left-auto sm:w-[380px] sm:border-l sm:border-t sm:border-[var(--row-line)] xl:static xl:min-h-0 xl:border-0 xl:bg-transparent"
+      className="no-scrollbar fixed inset-0 z-20 flex flex-col bg-[var(--panel)] sm:absolute sm:left-auto sm:w-[380px] sm:border-l sm:border-t sm:border-[var(--row-line)] xl:static xl:w-auto xl:min-h-0 xl:border-0 xl:bg-transparent"
     >
       <div className="flex items-center justify-between px-4 py-2 xl:px-0 xl:pt-0">
         <h2 className="text-base font-semibold text-[var(--text)]">

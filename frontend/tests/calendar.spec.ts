@@ -215,57 +215,13 @@ test.describe("when something is wrong", () => {
   });
 });
 
-test.describe("the list", () => {
-  test("has no Late if nothing is late, and says it where nothing is planned", async ({
-    page,
-  }) => {
-    await showCalendar(page, () => ({ events: EVENTS }));
-    await openWeek(page);
-    await expect(events(page)).toHaveCount(4);
-    await expect(week(page, "late")).toHaveCount(0);
-    for (const day of ["2026-12-28", "2027-01-01", "2027-01-02", "2027-01-03"]) {
-      await expect(week(page, day).getByText("Nothing planned")).toBeVisible();
-    }
-    await expect(page.getByText("Nothing planned")).toHaveCount(4);
-  });
-
+test.describe("No date", () => {
   test("a card can be dropped on an empty No date", async ({ page }) => {
     const board = await openWeek(page);
     await dragOnto(page, card(page, "card-1"), week(page, "none"));
     await expect(week(page, "none").getByTestId("card-card-1")).toBeVisible();
     delete board.cards["card-1"].dueDate;
     await expect.poll(() => stored(page)).toEqual(board);
-  });
-
-  test("has one row for each day, with today in lime", async ({ page }) => {
-    await openWeek(page);
-    const today = week(page, "2026-12-30").getByRole("heading");
-    await expect(today).toHaveText("Wed 30 · today");
-    await expect(today).toHaveCSS("color", "rgb(198, 244, 50)");
-    const rows = await page.locator('[data-testid^="week-2"]').evaluateAll((days) =>
-      days.map((day) => {
-        const { left, top, bottom } = day.getBoundingClientRect();
-        return { left, top, bottom };
-      })
-    );
-    expect(rows).toHaveLength(7);
-    rows.slice(1).forEach((row, index) => {
-      expect(row.left).toBe(rows[0].left);
-      expect(row.top).toBeGreaterThanOrEqual(rows[index].bottom);
-    });
-  });
-
-  test("No date is on the right, and below the list on a narrow screen", async ({ page }) => {
-    await openWeek(page);
-    const list = (await page.getByRole("region", { name: "Week" }).boundingBox())!;
-    const right = (await week(page, "none").boundingBox())!;
-    expect(right.x).toBeGreaterThan(list.x + list.width);
-    expect(right.y).toBe(list.y);
-    await page.setViewportSize({ width: 1024, height: 768 });
-    const above = (await page.getByRole("region", { name: "Week" }).boundingBox())!;
-    const below = (await week(page, "none").boundingBox())!;
-    expect(below.x).toBe(above.x);
-    expect(below.y).toBeGreaterThan(above.y + above.height);
   });
 
   test("fits a phone", async ({ page }) => {

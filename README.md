@@ -22,11 +22,13 @@ Open http://localhost:8000 and sign in with `user` and `password`.
 
 ## Week
 
-Choose "Week" at the top of a board to see its cards as a list with one row per day. "Late" is a first row, only if something is late, and "No date" is next to the list. Drag a card to a day to set its date, or to No date to remove it. Finished cards, in the last column, are shown only on their day.
+Choose "Week" at the top of a board to see its cards by day. The switch next to the dates shows the days side by side ("Columns") or below each other ("List"), remembered for each board. "Late" is first, only if something is late, and "No date" is on the right. Drag a card to a day to set its date, or to No date to remove it. Finished cards, in the last column, are shown only on their day.
 
 A click on a card opens its details. The date and the column there do the same as dragging, also on a phone and with the keyboard: choose the last column to mark a card as done.
 
-![The week of a board, with an invented calendar and invented Linear tasks](docs/week.png)
+![The week as columns, with an invented calendar and invented Linear tasks](docs/week.png)
+
+![The same week as a list](docs/week-list.png)
 
 ## Plan my week
 

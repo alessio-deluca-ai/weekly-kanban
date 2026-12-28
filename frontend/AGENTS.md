@@ -17,8 +17,9 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/lib/useBoardId.ts`: the open board, read from the page address (`#/boards/<id>`). Anything else means the board list
 - `src/lib/api.ts`: board and chat requests. Throws `UnauthorizedError` on a 401, and `ApiError` with a message for the user on other errors
 - `src/lib/useBoard.ts`: loads one board and saves its changes, one save at a time. A failed save reloads the board. Also keeps the last change by the AI for Undo, until anything else changes the board
-- `src/lib/week.ts`: the days of a week, and which week column a card belongs in or may be dropped on
-- `src/lib/useView.ts`: Board or Week, remembered for each board in `localStorage`
+- `src/lib/week.ts`: the days of a week, and which place of it a card belongs in or may be dropped on
+- `src/lib/weekPlaces.ts`: the type of a place (a day, Late or No date) with all that is in it
+- `src/lib/useView.ts`: Board or Week, and the week as columns or as a list, remembered for each board in `localStorage`
 - `src/lib/useChatOpen.ts`: whether the chat is open, remembered in the same way. Closed at first
 - `src/lib/useDragSensors.ts`: how a drag starts
 - `src/lib/dates.ts`, `src/lib/useToday.ts`: days on the browser's clock, which decides if a card is late
@@ -36,12 +37,13 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/components/Logo.tsx`: `public/logo.png`, cropped to its circle
 - `src/components/KanbanBoard.tsx`: the change handlers, the top bar, the open card, and the loading and error states
 - `src/components/BoardView.tsx`: the columns, with their drag context
-- `src/components/WeekView.tsx`: the week as a list, with its own drag context. `WeekRow.tsx` is a day or Late, `WeekLine.tsx` one line of it, and `NoDateColumn.tsx` what is next to the list
+- `src/components/WeekView.tsx`: the week, with its own drag context. It works out what is in each place once, for both layouts. `WeekColumn.tsx` shows a place as a column, and No date in both layouts. `WeekRow.tsx` shows it as a row, with `WeekLine.tsx` for each line
+- `src/components/DayName.tsx`, `DropHint.tsx`: the name and hours of a day, and the edge and message under a dragged card, for both layouts
 - `src/components/CardDetails.tsx`: all of one card in a modal `<dialog>`: text, date, column menu, Edit and Delete
 - `src/components/ViewTabs.tsx`, `WeekNavigation.tsx`, `BoardToolbar.tsx`, `SearchBox.tsx`: the parts of the top bar. `BoardToolbar.tsx` also has the messages about Linear and the calendar
 - `src/components/PlanPanel.tsx`: the list of proposals, in place of No date. Over the page on a narrow screen
 - `src/components/styles.ts`: the looks of fields and buttons
-- `src/components/CardText.tsx`: the title and the grey line of a card, shared by the user's own cards and Linear tasks
+- `src/components/CardText.tsx`: the title, the preview of the details and the grey line of a card, shared by the user's own cards and Linear tasks
 - `src/components/OpenCardButton.tsx`, `LinearLink.tsx`: the title as a button or a link that covers its whole card
 - `src/components/LinearGroup.tsx`: the Linear tasks of one column, with one dashed line around them
 - `src/components/DueDate.tsx`, `src/components/DueDateField.tsx`: show and edit a due date
@@ -81,9 +83,9 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `npm run lint`: ESLint
 - `npm run test:unit`: Vitest, files in `src/**/*.test.ts(x)`
 - `LIVE=1 npm run test:e2e`: only the tests tagged `@live`, which call the real AI and cost a little
-- `npm run test:e2e`: Playwright, files in `tests/`, in Chromium and in WebKit, the engine of Safari. `--project=webkit` runs only one. Builds the image and runs it as a throwaway container on port 8001 with an empty database and invented Linear tasks, so the real board and tasks are never touched. To run two parts at the same time, give each its own `E2E_PORT` and `--output`, and use `--shard`. A new Playwright version needs `npx playwright install chromium webkit`
+- `npm run test:e2e`: Playwright, files in `tests/`, in Chromium and in WebKit, the engine of Safari. `--project=webkit` runs only one. The week opens as columns, and the projects `chromium-list` and `webkit-list` run the tests that use it again as a list. Builds the image and runs it as a throwaway container on port 8001 with an empty database and invented Linear tasks, so the real board and tasks are never touched. To run two parts at the same time, give each its own `E2E_PORT` and `--output`, and use `--shard`. A new Playwright version needs `npx playwright install chromium webkit`
 
-Tests find elements through `data-testid="column-<id>"` and `data-testid="card-<id>"`. Linear tasks have `data-testid="task-<ID>"`, the rows of the week and No date `data-testid="week-<late, day or none>"`, calendar events `data-testid="event"`, and rows of a plan `data-testid="proposal-<id>"` and `data-testid="planned-<id>"`.
+Tests find elements through `data-testid="column-<id>"` and `data-testid="card-<id>"`. Linear tasks have `data-testid="task-<ID>"`, the rows or columns of the week and No date `data-testid="week-<late, day or none>"`, calendar events `data-testid="event"`, and rows of a plan `data-testid="proposal-<id>"` and `data-testid="planned-<id>"`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -2,7 +2,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
 import { CardText, ringClass } from "@/components/CardText";
-import { DueDate } from "@/components/DueDate";
+import { dateAndColumn } from "@/components/DueDate";
 import { OpenCardButton } from "@/components/OpenCardButton";
 import type { Card } from "@/lib/kanban";
 
@@ -47,10 +47,8 @@ export const KanbanCard = ({
     >
       <CardText
         title={<OpenCardButton card={card} isCut onOpen={onOpen} />}
-        parts={[
-          columnTitle,
-          card.dueDate ? <DueDate day={card.dueDate} today={today} isShort /> : null,
-        ]}
+        details={card.details}
+        parts={dateAndColumn(card.dueDate, today, columnTitle)}
       />
     </article>
   );
