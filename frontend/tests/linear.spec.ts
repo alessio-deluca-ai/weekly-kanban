@@ -1,14 +1,22 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
-import type { LinearTask } from "../src/lib/api";
-import type { BoardData } from "../src/lib/kanban";
-import { card, column, openSeedBoard, saveThenReload, seedBoard, waitForSave } from "./helpers";
-
-const RED = "rgb(255, 107, 107)";
-
-const task = (page: Page, id: string) => page.getByTestId(`task-${id}`);
-const tasks = (scope: Page | Locator) => scope.locator('[data-testid^="task-"]');
-const toggle = (page: Page) => page.getByRole("switch", { name: "Linear tasks" });
-const search = (page: Page) => page.getByLabel("Search cards");
+import { expect, test, type Page } from "@playwright/test";
+import {
+  boxes,
+  card,
+  column,
+  dragOnto,
+  invented,
+  openSeedBoard,
+  RED,
+  saveThenReload,
+  search,
+  seedBoard,
+  showTasks,
+  stored,
+  task,
+  tasks,
+  toggle,
+  waitForSave,
+} from "./helpers";
 
 /** The order of the cards and Linear tasks in a column, from the top. */
 const order = (page: Page, id: string) =>
@@ -17,45 +25,6 @@ const order = (page: Page, id: string) =>
     .evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-testid")!.replace(/^(card|task)-/, ""))
     );
-
-const stored = async (page: Page): Promise<BoardData> =>
-  (await (await page.request.get("/api/boards/1")).json()).board;
-
-/** Where two items are, once both are in view. */
-const boxes = async (from: Locator, to: Locator) => {
-  await to.scrollIntoViewIfNeeded();
-  await from.scrollIntoViewIfNeeded();
-  const [start, end] = [await from.boundingBox(), await to.boundingBox()];
-  if (!start || !end) {
-    throw new Error("Unable to resolve drag coordinates.");
-  }
-  return { start, end };
-};
-
-const dragOnto = async (page: Page, from: Locator, to: Locator) => {
-  const { start, end } = await boxes(from, to);
-  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 12 });
-  await page.mouse.up();
-  // dnd-kit ignores clicks for 50 ms after a drop.
-  await page.waitForTimeout(100);
-};
-
-/** An invented task, instead of the ones of the demo mode. */
-const invented = (fields: Partial<LinearTask>): LinearTask => ({
-  identifier: "TST-1",
-  title: "Invented",
-  url: "https://linear.app/test/issue/TST-1",
-  priorityLabel: "High",
-  dueDate: null,
-  state: { name: "Backlog", type: "backlog" },
-  ...fields,
-});
-const showTasks = (page: Page, list: () => LinearTask[]) =>
-  page.route("**/api/linear", (route) =>
-    route.fulfill({ json: { demo: false, tasks: list() } })
-  );
 
 test.describe("Linear tasks on the board", () => {
   test.use({ viewport: { width: 1440, height: 2000 } });
@@ -249,24 +218,6 @@ test.describe("Linear tasks on the board", () => {
     await expect(page.getByRole("heading", { name: "Your boards" })).toBeVisible();
     await expect(page.getByRole("link", { name: "My board" })).toBeVisible();
     await expect(page.getByText("Linear")).toHaveCount(0);
-  });
-
-  test("are not sent to the AI, and the chat says so", async ({ page }) => {
-    await expect(tasks(page)).toHaveCount(12);
-    const chat = page.getByRole("complementary", { name: "AI assistant" });
-    await expect(
-      chat.getByText("The AI sees only your own cards, not your Linear tasks.")
-    ).toBeVisible();
-    let sent = "";
-    await page.route("**/api/boards/1/chat", async (route) => {
-      sent = route.request().postData() ?? "";
-      await route.fulfill({ json: { reply: "Hello there.", board: null } });
-    });
-    await page.getByLabel("Message", { exact: true }).fill("What is next?");
-    await page.getByRole("button", { name: "Send" }).click();
-    await expect(page.getByText("Hello there.")).toBeVisible();
-    expect(Object.keys(JSON.parse(sent)).sort()).toEqual(["history", "question", "today"]);
-    expect(sent).not.toMatch(/DEMO-|flour/);
   });
 
   for (const message of [

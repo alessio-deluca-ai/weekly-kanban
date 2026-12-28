@@ -170,6 +170,15 @@ def urgency(task: Task) -> tuple[int, date, str]:
     return task.priority or 5, task.dueDate or date.max, task.identifier
 
 
+def open_tasks() -> list[Task]:
+    """The user's open tasks, or the invented ones in demo mode, most urgent first."""
+    if is_demo():
+        tasks = [Task.model_validate(task) for task in demo_tasks()]
+    else:
+        tasks = fetch_tasks()
+    return sorted(tasks, key=urgency)
+
+
 @router.get("/linear/status")
 def read_status(user: CurrentUser) -> LinearStatus:
     """Whether there is a key or demo mode, without asking Linear."""
@@ -181,11 +190,7 @@ def read_tasks(user: CurrentUser, response: Response) -> LinearTasks:
     # Keeps the tasks out of the browser's cache on disk.
     response.headers["Cache-Control"] = "no-store"
     try:
-        tasks = (
-            [Task.model_validate(task) for task in demo_tasks()]
-            if is_demo()
-            else fetch_tasks()
-        )
+        tasks = open_tasks()
     except LinearError as error:
         raise HTTPException(status_code=502, detail=str(error)) from None
-    return LinearTasks(demo=is_demo(), tasks=sorted(tasks, key=urgency))
+    return LinearTasks(demo=is_demo(), tasks=tasks)

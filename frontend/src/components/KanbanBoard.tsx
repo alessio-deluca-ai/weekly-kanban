@@ -5,10 +5,6 @@ import clsx from "clsx";
 import {
   DndContext,
   DragOverlay,
-  MouseSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
@@ -18,18 +14,22 @@ import { Header } from "@/components/Header";
 import { BackIcon, ChatIcon } from "@/components/icons";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
+import { WeekView } from "@/components/WeekView";
 import {
   ApiError,
   sendChat,
   UnauthorizedError,
+  type AIChange,
   type ChatMessage,
 } from "@/lib/api";
 import { findDropTarget } from "@/lib/dropTarget";
 import { createId, moveCard, type CardFields } from "@/lib/kanban";
 import { matchColumn } from "@/lib/linearMatch";
 import { useBoard } from "@/lib/useBoard";
+import { useDragSensors } from "@/lib/useDragSensors";
 import { useLinearTasks } from "@/lib/useLinearTasks";
 import { useToday } from "@/lib/useToday";
+import { useView } from "@/lib/useView";
 
 type KanbanBoardProps = {
   boardId: number;
@@ -48,26 +48,22 @@ export const KanbanBoard = ({
     error,
     changeBoard,
     finishSaving,
-    showBoard,
+    aiChange,
+    showAiChange,
+    undoAiChange,
     retryLoad,
   } = useBoard(boardId, onSessionExpired);
   const linear = useLinearTasks(boardId, onSessionExpired);
   const today = useToday();
+  const [view, setView] = useView(boardId);
   const [search, setSearch] = useState("");
   const [isChatOpen, setIsChatOpen] = useState(() => window.innerWidth >= 1280);
-  // The board is read-only while the AI works, so neither overwrites the other.
-  const [isAsking, setIsAsking] = useState(false);
+  // The board is read-only while the AI works or a change is undone, so neither
+  // overwrites the other.
+  const [isLocked, setIsLocked] = useState(false);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
 
-  const sensors = useSensors(
-    useSensor(MouseSensor, {
-      activationConstraint: { distance: 6 },
-    }),
-    // A short press starts a drag, so a swipe still scrolls the page.
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 200, tolerance: 8 },
-    })
-  );
+  const sensors = useDragSensors();
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveCardId(event.active.id as string);
@@ -163,16 +159,22 @@ export const KanbanBoard = ({
   };
 
   const handleAsk = async (question: string, history: ChatMessage[]) => {
-    setIsAsking(true);
+    setIsLocked(true);
     try {
       if (!(await finishSaving())) {
         throw new ApiError(
           "Your last change could not be saved, so the question was not sent."
         );
       }
-      const answer = await sendChat(boardId, question, history, today);
-      if (answer.board) {
-        showBoard(answer.board);
+      const answer = await sendChat(
+        boardId,
+        question,
+        history,
+        today,
+        linear.isOn
+      );
+      if (answer.board && answer.previous) {
+        showAiChange({ board: answer.board, previous: answer.previous });
       }
       return answer.reply;
     } catch (cause) {
@@ -181,8 +183,14 @@ export const KanbanBoard = ({
       }
       throw cause;
     } finally {
-      setIsAsking(false);
+      setIsLocked(false);
     }
+  };
+
+  const handleUndo = async (change: AIChange) => {
+    setIsLocked(true);
+    await undoAiChange(change);
+    setIsLocked(false);
   };
 
   const activeCard = activeCardId ? board.cards[activeCardId] : null;
@@ -233,68 +241,92 @@ export const KanbanBoard = ({
       />
 
       <main className="flex min-h-0 flex-1 flex-col">
-        <BoardToolbar search={search} onSearch={setSearch} linear={linear} />
-        <DndContext
-          sensors={sensors}
-          collisionDetection={findDropTarget(board.columns)}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-        >
-          <section
-            aria-label="Board"
-            inert={isAsking}
-            className={clsx(
-              // Columns stack on a phone. Otherwise they share the full width, and
-              // scroll sideways once they reach their minimum width.
-              "grid flex-1 gap-3 p-4 transition-opacity",
-              "sm:min-h-0 sm:auto-cols-[minmax(208px,1fr)] sm:grid-flow-col sm:grid-rows-[minmax(0,1fr)] sm:overflow-x-auto",
-              isAsking && "opacity-75"
-            )}
+        <BoardToolbar
+          view={view}
+          onView={setView}
+          search={search}
+          onSearch={setSearch}
+          linear={linear}
+          onUndo={aiChange && !isLocked ? () => void handleUndo(aiChange) : null}
+        />
+        {view === "week" ? (
+          <WeekView
+            board={board}
+            tasks={linear.tasks}
+            isFound={isFound}
+            isSearching={query !== ""}
+            today={today}
+            isLocked={isLocked}
+            onEditCard={handleEditCard}
+            onDeleteCard={handleDeleteCard}
+          />
+        ) : (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={findDropTarget(board.columns)}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
           >
-            {board.columns.map((column) => (
-              <KanbanColumn
-                key={column.id}
-                column={column}
-                cards={column.cardIds
-                  .map((cardId) => board.cards[cardId])
-                  .filter(isFound)}
-                tasks={tasksIn(column.id).filter(isFound)}
-                today={todayIn(column.id)}
-                isSearching={query !== ""}
-                onRename={handleRenameColumn}
-                onAddCard={handleAddCard}
-                onEditCard={handleEditCard}
-                onDeleteCard={handleDeleteCard}
-              />
-            ))}
-          </section>
-          <DragOverlay>
-            {activeCard ? (
-              <KanbanCardPreview
-                card={activeCard}
-                today={todayIn(
-                  board.columns.find(({ cardIds }) =>
-                    cardIds.includes(activeCard.id)
-                  )?.id
-                )}
-              />
-            ) : null}
-          </DragOverlay>
-        </DndContext>
+            <section
+              aria-label="Board"
+              inert={isLocked}
+              className={clsx(
+                // Columns stack on a phone. Otherwise they share the full width, and
+                // scroll sideways once they reach their minimum width.
+                "grid flex-1 gap-3 p-4 transition-opacity",
+                "sm:min-h-0 sm:auto-cols-[minmax(208px,1fr)] sm:grid-flow-col sm:grid-rows-[minmax(0,1fr)] sm:overflow-x-auto",
+                isLocked && "opacity-75"
+              )}
+            >
+              {board.columns.map((column) => (
+                <KanbanColumn
+                  key={column.id}
+                  column={column}
+                  cards={column.cardIds
+                    .map((cardId) => board.cards[cardId])
+                    .filter(isFound)}
+                  tasks={tasksIn(column.id).filter(isFound)}
+                  today={todayIn(column.id)}
+                  isSearching={query !== ""}
+                  onRename={handleRenameColumn}
+                  onAddCard={handleAddCard}
+                  onEditCard={handleEditCard}
+                  onDeleteCard={handleDeleteCard}
+                />
+              ))}
+            </section>
+            <DragOverlay>
+              {activeCard ? (
+                <KanbanCardPreview
+                  card={activeCard}
+                  today={todayIn(
+                    board.columns.find(({ cardIds }) =>
+                      cardIds.includes(activeCard.id)
+                    )?.id
+                  )}
+                />
+              ) : null}
+            </DragOverlay>
+          </DndContext>
+        )}
       </main>
 
       <ChatSidebar
         isOpen={isChatOpen}
+        seesLinear={linear.isOn}
         onClose={() => setIsChatOpen(false)}
         onAsk={handleAsk}
       />
 
-      {error === "save" ? (
+      {error === "save" || error === "undo" ? (
         <p
           role="alert"
           className="fixed bottom-6 left-1/2 z-30 -translate-x-1/2 rounded-xl border border-[var(--error)] bg-[var(--card)] px-5 py-3 text-sm font-medium text-[var(--error)] shadow-[var(--shadow)]"
         >
-          Your change could not be saved. The board has been reloaded.
+          {error === "save"
+            ? "Your change could not be saved."
+            : "The AI's change could not be undone. The board may have changed somewhere else."}{" "}
+          The board has been reloaded.
         </p>
       ) : null}
     </div>

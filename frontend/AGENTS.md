@@ -15,7 +15,10 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/lib/dropTarget.ts`: picks the column or card a dragged card is dropped on
 - `src/lib/useBoardId.ts`: the open board, read from the page address (`#/boards/<id>`). Anything else means the board list
 - `src/lib/api.ts`: board and chat requests. Throws `UnauthorizedError` on a 401, and `ApiError` with a message for the user on other errors
-- `src/lib/useBoard.ts`: loads one board and saves its changes, one save at a time. A failed save reloads the board
+- `src/lib/useBoard.ts`: loads one board and saves its changes, one save at a time. A failed save reloads the board. Also keeps the last change by the AI for Undo, until anything else changes the board
+- `src/lib/week.ts`: the days of a week, and which week column a card belongs in or may be dropped on
+- `src/lib/useView.ts`: Board or Week, remembered for each board in `localStorage`
+- `src/lib/useDragSensors.ts`: how a drag starts
 - `src/lib/dates.ts`, `src/lib/useToday.ts`: days on the browser's clock, which decides if a card is late
 - `src/lib/useLinearTasks.ts`: loads the Linear tasks on opening, on switching them on and on Refresh, never by itself. Remembers the switch for each board in `localStorage`
 - `src/lib/linearMatch.ts`: picks the column for a Linear status, by name, then by type, then the first column
@@ -26,7 +29,8 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/components/Header.tsx`: the top bar of both pages
 - `src/components/Logo.tsx`: `public/logo.png`, cropped to its circle. The same file is the browser tab icon
 - `src/components/KanbanBoard.tsx`: the change handlers, the drag context, and the loading and error states
-- `src/components/BoardToolbar.tsx`: the search box, and the Linear switch, Refresh button and messages
+- `src/components/WeekView.tsx`, `WeekColumn.tsx`, `WeekNavigation.tsx`: the weekly view, with its own drag context
+- `src/components/BoardToolbar.tsx`: Board or Week, Undo, the search box, and the Linear switch, Refresh button and messages
 - `src/components/LinearCard.tsx`: one Linear task, a link that opens it in a new tab
 - `src/components/DueDate.tsx`, `src/components/DueDateField.tsx`: show and edit a due date
 - `src/components/ChatSidebar.tsx`: AI chat. Keeps the messages, which are lost on refresh
@@ -48,7 +52,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - Columns share the full width and the page does not scroll: a long column scrolls by itself, and the board scrolls sideways when columns reach their minimum width. On a phone the columns stack and the page scrolls.
 - While the AI is answering, the board is read-only (`inert`). Pending saves finish before the question is sent.
 - A card cannot be dragged while it is being edited, or while there is text in the search box.
-- Linear tasks are never part of `BoardData`, so they are not saved, sent to the AI or used as drop targets. A card dropped on one goes to the end of the user's own cards.
+- Linear tasks are never part of `BoardData`, so they are not saved or used as drop targets. The page tells the server only whether the switch is on, and the server gives the tasks to the AI. Chat messages from when it was on are not sent while it is off. A card dropped on one goes to the end of the user's own cards.
 - An open edit form closes if the AI changes that card's text, so old text is never saved over it.
 - The whole card is the drag handle. A mouse drag starts after 6px of movement, so buttons on the card still work. A touch drag starts after a short press, so a swipe still scrolls.
 - The pointer decides where a card is dropped, not the corners of the dragged card.
@@ -64,7 +68,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `LIVE=1 npm run test:e2e`: only the tests tagged `@live`, which call the real AI and cost a little
 - `npm run test:e2e`: Playwright, files in `tests/`. Builds the image and runs it as a throwaway container on port 8001 with an empty database and invented Linear tasks, so the real board and tasks are never touched. To run two parts at the same time, give each its own `E2E_PORT` and `--output`, and use `--shard`. A new Playwright version needs `npx playwright install chromium`
 
-Tests find elements through `data-testid="column-<id>"` and `data-testid="card-<id>"`. Linear tasks have `data-testid="task-<ID>"`.
+Tests find elements through `data-testid="column-<id>"` and `data-testid="card-<id>"`. Linear tasks have `data-testid="task-<ID>"`, and week columns `data-testid="week-<late, day or none>"`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

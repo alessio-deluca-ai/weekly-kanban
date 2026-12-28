@@ -3,8 +3,12 @@ import clsx from "clsx";
 import { ChatIcon, CloseIcon } from "@/components/icons";
 import { errorMessage, type ChatMessage } from "@/lib/api";
 
+type SentMessage = ChatMessage & { withLinear: boolean };
+
 type ChatSidebarProps = {
   isOpen: boolean;
+  /** Whether the AI also gets the Linear tasks. */
+  seesLinear: boolean;
   onClose: () => void;
   onAsk: (question: string, history: ChatMessage[]) => Promise<string>;
 };
@@ -22,8 +26,13 @@ const Message = ({ role, content }: ChatMessage) => (
   </p>
 );
 
-export const ChatSidebar = ({ isOpen, onClose, onAsk }: ChatSidebarProps) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+export const ChatSidebar = ({
+  isOpen,
+  seesLinear,
+  onClose,
+  onAsk,
+}: ChatSidebarProps) => {
+  const [messages, setMessages] = useState<SentMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -45,11 +54,15 @@ export const ChatSidebar = ({ isOpen, onClose, onAsk }: ChatSidebarProps) => {
     setError("");
     setPendingQuestion(question);
     try {
-      const reply = await onAsk(question, messages);
+      // Messages from when the AI saw the Linear tasks may repeat them.
+      const history = messages
+        .filter(({ withLinear }) => seesLinear || !withLinear)
+        .map(({ role, content }) => ({ role, content }));
+      const reply = await onAsk(question, history);
       setMessages([
         ...messages,
-        { role: "user", content: question },
-        { role: "assistant", content: reply },
+        { role: "user", content: question, withLinear: seesLinear },
+        { role: "assistant", content: reply, withLinear: seesLinear },
       ]);
     } catch (cause) {
       // Put the question back so it can be sent again.
@@ -87,7 +100,7 @@ export const ChatSidebar = ({ isOpen, onClose, onAsk }: ChatSidebarProps) => {
         </button>
       </div>
       <p className="border-b border-[var(--line)] px-4 py-2 text-xs text-[var(--text-muted)]">
-        The AI sees only your own cards, not your Linear tasks.
+        The AI sees {seesLinear ? "your cards and your Linear tasks" : "your cards"}.
       </p>
 
       <div
@@ -103,7 +116,7 @@ export const ChatSidebar = ({ isOpen, onClose, onAsk }: ChatSidebarProps) => {
           </p>
         ) : null}
         {messages.map((message, index) => (
-          <Message key={index} {...message} />
+          <Message key={index} role={message.role} content={message.content} />
         ))}
         {pendingQuestion !== null ? (
           <>
