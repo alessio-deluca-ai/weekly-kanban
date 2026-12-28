@@ -13,7 +13,7 @@ type KanbanCardProps = {
 };
 
 const buttonClass =
-  "rounded-md p-1.5 text-[var(--gray-text)] transition hover:bg-[var(--surface)]";
+  "rounded-md p-1.5 text-[var(--text-muted)] transition hover:bg-[var(--hover)]";
 
 export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
   const [isEditing, setIsEditing] = useState(false);
@@ -33,9 +33,9 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
       ref={setNodeRef}
       style={style}
       className={clsx(
-        "rounded-xl border border-[var(--stroke)] bg-white p-3 shadow-[0_1px_3px_rgba(3,33,71,0.1)] hover:shadow-[0_4px_12px_rgba(3,33,71,0.14)]",
+        "rounded-xl border border-[var(--line)] bg-[var(--card)] p-3 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)]",
         "transition-all duration-150",
-        isDragging && "opacity-60 shadow-[0_18px_32px_rgba(3,33,71,0.16)]"
+        isDragging && "opacity-75 shadow-[var(--shadow)]"
       )}
       {...dragProps}
       data-testid={`card-${card.id}`}
@@ -52,14 +52,14 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
       ) : (
         <>
           <div className="flex items-start gap-1">
-            <h4 className="min-w-0 flex-1 break-words font-display text-[15px] font-semibold leading-snug text-[var(--navy-dark)]">
+            <h4 className="min-w-0 flex-1 break-words font-display text-[15px] font-semibold leading-snug text-[var(--text)]">
               {card.title}
             </h4>
             <div className="-mr-1.5 -mt-1 flex shrink-0">
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
-                className={clsx(buttonClass, "hover:text-[var(--primary-blue)]")}
+                className={clsx(buttonClass, "hover:text-[var(--text)]")}
                 aria-label={`Edit ${card.title}`}
                 title="Edit"
               >
@@ -68,7 +68,7 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
               <button
                 type="button"
                 onClick={() => onDelete(card.id)}
-                className={clsx(buttonClass, "hover:text-red-700")}
+                className={clsx(buttonClass, "hover:text-[var(--error)]")}
                 aria-label={`Delete ${card.title}`}
                 title="Delete"
               >
@@ -76,7 +76,7 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
               </button>
             </div>
           </div>
-          <p className="mt-1 break-words text-sm leading-5 text-[var(--gray-text)]">
+          <p className="mt-1 break-words text-sm leading-5 text-[var(--text-muted)]">
             {card.details || "No details yet."}
           </p>
         </>
