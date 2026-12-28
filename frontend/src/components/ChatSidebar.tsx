@@ -1,7 +1,12 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import clsx from "clsx";
 import { ChatIcon, CloseIcon } from "@/components/icons";
-import { fieldClass, iconButtonClass, mainButtonClass } from "@/components/styles";
+import {
+  fieldClass,
+  greyButtonClass,
+  iconButtonClass,
+  mainButtonClass,
+} from "@/components/styles";
 import { errorMessage, type AISight, type ChatMessage } from "@/lib/api";
 
 type SentMessage = ChatMessage & {
@@ -23,6 +28,8 @@ const describeSight = (sees: AISight) => {
 
 type ChatSidebarProps = {
   isOpen: boolean;
+  /** Whether Send is the main button of the page, as there is only one. */
+  isMain: boolean;
   /** What is switched on for the AI, besides the cards. */
   sees: AISight;
   /** Why the calendar cannot be read, although it is switched on. */
@@ -49,6 +56,7 @@ const Message = ({ role, content }: ChatMessage) => (
 
 export const ChatSidebar = ({
   isOpen,
+  isMain,
   sees,
   calendarProblem,
   onClose,
@@ -115,7 +123,7 @@ export const ChatSidebar = ({
       className="fixed inset-y-0 right-0 z-20 flex w-full flex-col border-l border-[var(--line)] bg-[var(--panel)] shadow-[var(--shadow)] sm:w-[320px]"
     >
       <div className="flex min-h-[64px] items-center justify-between border-b border-[var(--line)] px-4 py-3">
-        <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[var(--text)]">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
           <span className="text-[var(--text)]">
             <ChatIcon />
           </span>
@@ -203,7 +211,7 @@ export const ChatSidebar = ({
         <button
           type="submit"
           disabled={pendingQuestion !== null || !draft.trim()}
-          className={`${mainButtonClass} w-full`}
+          className={`${isMain ? mainButtonClass : greyButtonClass} w-full`}
         >
           Send
         </button>

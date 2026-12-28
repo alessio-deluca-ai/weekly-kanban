@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { DueDateField } from "@/components/DueDateField";
 import { PlusIcon } from "@/components/icons";
-import { fieldClass, mainButtonClass, quietButtonClass } from "@/components/styles";
+import { fieldClass, quietButtonClass, strongButtonClass } from "@/components/styles";
 import type { CardFields } from "@/lib/kanban";
 
 const initialFormState = { title: "", details: "", dueDate: "" };
@@ -33,7 +33,7 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
   };
 
   return (
-    <div className="mt-2">
+    <div className="mt-2 pr-2">
       {isOpen ? (
         <form
           onSubmit={handleSubmit}
@@ -67,7 +67,7 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
           <div className="flex items-center gap-2">
             <button
               type="submit"
-              className={mainButtonClass}
+              className={strongButtonClass}
             >
               Add card
             </button>
@@ -84,7 +84,7 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="flex w-full items-center gap-2 rounded-lg p-2 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--hover)]"
+          className="flex w-full items-center gap-2 rounded-lg p-2 text-sm text-[var(--text-muted)] transition hover:bg-[var(--hover)] hover:text-[var(--text)]"
         >
           <PlusIcon />
           Add a card

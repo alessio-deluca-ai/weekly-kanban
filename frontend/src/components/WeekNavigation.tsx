@@ -1,4 +1,4 @@
-import { greyButtonClass, outlineButtonClass } from "@/components/styles";
+import { quietButtonClass } from "@/components/styles";
 
 type WeekNavigationProps = {
   title: string;
@@ -8,8 +8,6 @@ type WeekNavigationProps = {
   onThisWeek: () => void;
   /** Whether the week must stay as it is. */
   isLocked: boolean;
-  /** Null if this week cannot be planned. */
-  onPlan: (() => void) | null;
 };
 
 export const WeekNavigation = ({
@@ -19,16 +17,15 @@ export const WeekNavigation = ({
   onAfter,
   onThisWeek,
   isLocked,
-  onPlan,
 }: WeekNavigationProps) => (
-  <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
+  <div className="flex flex-wrap items-center gap-1 px-2">
     <button
       type="button"
       onClick={onBefore}
       disabled={isLocked}
       aria-label="Week before"
       title="Week before"
-      className={greyButtonClass}
+      className={quietButtonClass}
     >
       &larr;
     </button>
@@ -38,26 +35,18 @@ export const WeekNavigation = ({
       disabled={isLocked}
       aria-label="Week after"
       title="Week after"
-      className={greyButtonClass}
+      className={quietButtonClass}
     >
       &rarr;
     </button>
+    <h2 className="mx-2 text-sm text-[var(--text)]">{title}</h2>
     <button
       type="button"
       onClick={onThisWeek}
       disabled={isThisWeek || isLocked}
-      className={greyButtonClass}
+      className={quietButtonClass}
     >
       This week
-    </button>
-    <h2 className="text-sm font-semibold text-[var(--text)]">{title}</h2>
-    <button
-      type="button"
-      onClick={onPlan ?? undefined}
-      disabled={!onPlan || isLocked}
-      className={`${outlineButtonClass} sm:ml-2`}
-    >
-      Plan my week
     </button>
   </div>
 );

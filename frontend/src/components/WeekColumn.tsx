@@ -10,17 +10,21 @@ type WeekColumnProps = {
   /** "late", "none" or a day. */
   place: string;
   title: string;
+  /** The title on the screen, shorter as the month is above the week. */
+  shortTitle: string;
   isToday: boolean;
   /** A strip with only its title, which still takes a drop. */
   isNarrow: boolean;
-  /** The free and planned time, while a plan is open. */
+  /** The free and planned time of a day that is being planned. */
   load: Load | null;
+  /** Whether a plan is open, so all columns keep the same height for the times. */
+  isPlanning: boolean;
   events: CalendarEvent[];
   count: number;
   cardIds: string[];
   /** Why the card being dragged cannot be dropped here, or null if it can. */
   blocked: string | null;
-  emptyText: string;
+  isSearching: boolean;
   children: ReactNode;
 };
 
@@ -30,14 +34,16 @@ const stayInPlace = () => null;
 export const WeekColumn = ({
   place,
   title,
+  shortTitle,
   isToday,
   isNarrow,
   load,
+  isPlanning,
   events,
   count,
   cardIds,
   blocked,
-  emptyText,
+  isSearching,
   children,
 }: WeekColumnProps) => {
   const { setNodeRef, isOver } = useDroppable({ id: place });
@@ -49,40 +55,46 @@ export const WeekColumn = ({
       aria-current={isToday ? "date" : undefined}
       data-testid={`week-${place}`}
       className={clsx(
-        "flex min-w-0 flex-col rounded-2xl bg-[var(--panel)] p-2 transition",
+        "flex min-w-0 flex-col rounded-2xl bg-[var(--panel)] py-2 pl-2 transition",
         isNarrow
-          ? "sm:overflow-hidden sm:[writing-mode:vertical-rl]"
+          ? "pr-2 sm:overflow-hidden sm:[writing-mode:vertical-rl]"
           : // Slim, but with room for the form while a card is edited.
-            "sm:min-w-[132px] sm:has-[form]:min-w-[208px]",
+            "pr-1 sm:min-w-[132px] sm:has-[form]:min-w-[208px]",
         isOver && !blocked && "ring-2 ring-[var(--accent)]",
         isOver && blocked && "ring-2 ring-[var(--error)]"
       )}
     >
       <div
         className={clsx(
-          "flex flex-wrap items-center gap-x-1 gap-y-1 px-1",
-          isNarrow ? "sm:py-1" : "border-b border-[var(--line)] pb-2"
+          "flex items-center gap-1 px-1",
+          isNarrow ? "sm:py-1" : "pb-1"
         )}
       >
-        <h3 className="flex-auto whitespace-nowrap font-display text-sm font-semibold text-[var(--text)]">
-          {title}
+        <h3
+          className={clsx(
+            "flex-auto whitespace-nowrap text-sm font-semibold",
+            isToday ? "text-[var(--accent)]" : "text-[var(--text)]"
+          )}
+        >
+          {shortTitle}
+          {isToday ? (
+            <>
+              {" "}
+              &middot; <span>today</span>
+            </>
+          ) : null}
         </h3>
         <span
           title="Cards in this column"
-          className="rounded-full bg-[var(--card)] px-2 py-1 text-xs font-semibold text-[var(--text)]"
+          className="text-sm text-[var(--text-muted)]"
         >
-          {count}
+          {count || null}
         </span>
-        {isToday ? (
-          <span className="rounded-full bg-[var(--accent)] px-2 py-1 text-xs font-semibold text-[var(--on-accent)]">
-            Today
-          </span>
-        ) : null}
       </div>
       {load ? (
         <dl
           className={clsx(
-            "grid grid-cols-[auto_1fr] gap-x-1 whitespace-nowrap border-b border-[var(--line)] px-1 py-1 text-xs",
+            "grid grid-cols-[auto_1fr] gap-x-1 min-h-[40px] whitespace-nowrap px-1 py-1 text-xs",
             load.planned > load.free
               ? "font-semibold text-[var(--error)]"
               : "text-[var(--text-muted)]"
@@ -93,13 +105,15 @@ export const WeekColumn = ({
           <dt>Planned</dt>
           <dd>{formatMinutes(load.planned)}</dd>
         </dl>
+      ) : isPlanning && !isNarrow ? (
+        <div className="min-h-[40px] max-sm:hidden" />
       ) : null}
       {blocked ? (
         <p className="px-1 pt-2 text-xs font-semibold text-[var(--error)]">{blocked}</p>
       ) : null}
       <div
         className={clsx(
-          "mt-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-1",
+          "relative mt-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto [scrollbar-gutter:stable] py-1 pr-1",
           isNarrow && "sm:hidden"
         )}
       >
@@ -108,8 +122,8 @@ export const WeekColumn = ({
           {children}
         </SortableContext>
         {count === 0 ? (
-          <p className="px-1 py-4 text-center text-sm text-[var(--text-muted)]">
-            {emptyText}
+          <p className={clsx("px-1 py-2 text-xs text-[var(--text-muted)]", !isSearching && "sr-only")}>
+            {isSearching ? "No matches" : "No cards"}
           </p>
         ) : null}
       </div>

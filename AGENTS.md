@@ -42,20 +42,25 @@ The colors are defined once, as CSS variables in `frontend/src/app/globals.css`.
 
 - Background `#121212`, lines and borders `#212121`, text `#f2f2f2`
 - Panels, cards and secondary text: greys that stand out from the background
-- Grey `#707070`: only for the edge of a field
-- Lime `#c6f432`: only for the main button, the selected item and the keyboard focus ring, with `#121212` text. Never for long text
+- Grey `#707070`: only for the edge of a field. The search box shows it only under the mouse
+- Lime `#c6f432`: for one thing at a time. The main button (with `#121212` text), which is "Plan my week" in the week, the name of today, checkboxes and the keyboard focus ring. Never for long text. The selected tab is grey
 - Errors: a red that is readable on dark
 - All text needs a contrast of at least 4.5 to 1
 
 ## Sizes
 
-They are also defined once, in `globals.css`. Tailwind's other steps are removed, so a class outside this list does nothing. Do not use values in square brackets for these.
+The only font is Manrope. The sizes are also defined once, in `globals.css`. Tailwind's other steps are removed, so a class outside this list does nothing. Do not use values in square brackets for these.
 
 - Text: 12, 14, 16, 20 and 28 pixels. Weights: 400 and 600
 - Spacing: 4, 8, 12, 16, 24 and 32 pixels
 - Corners: 8 pixels for cards, buttons and fields, 16 for columns and panels. Badges and the logo are round
 - Text in a field is 16 pixels on a phone, as an iPhone zooms in on smaller text
-- Linear cards look like the user's own cards. Only the dashed edge and the small "Linear" label differ
+- Linear cards look like the user's own cards. Only the light grey dashed edge and the small label with the ID, which is the link, differ
+- A title is cut after 2 lines on the board and 3 in the week, and details after 2. The full text shows on hover, with the keyboard focus and with a tap
+- Edit and delete show on hover and keyboard focus, over the card, so nothing moves. On a touch screen they always show
+- Dates are short, such as 15 Jan, with the year only if it is more than 6 months away
+- Calendar events are not boxes: they have only a thin line on the left
+- The browser tab icon is `frontend/src/app/icon.svg`, only the letters. The logo with the circle is for the pages
 
 ## Coding standards
 

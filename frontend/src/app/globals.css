@@ -3,22 +3,35 @@
 :root {
   color-scheme: dark;
   --background: #121212;
-  --panel: #1a1a1a;
-  --card: #262626;
-  --hover: #303030;
+  --panel: #181818;
+  --card: #242424;
+  /* The selected tab, and what is under the mouse. */
+  --hover: #343434;
   --line: #212121;
+  /* The edge of the user's own cards. */
+  --card-line: #303030;
+  /* The dashes of a Linear card. */
+  --linear-line: #c4c4c4;
+  /* An edge under the mouse, the line of an event, and the edge of a label. */
+  --quiet-line: #4a4a4a;
+  --scrollbar: #3a3a3a;
   /* Only for the edge of a field: 3 to 1 on every background. */
   --field-line: #707070;
   --text: #f2f2f2;
-  --text-muted: #c4c4c4;
-  /* Only for the main button, the selected item and the focus ring. */
+  --text-muted: #a8a8a8;
+  /* Only for the main button, the name of today, checkboxes and the focus ring. */
   --accent: #c6f432;
   /* Text on lime and on red. */
   --on-accent: #121212;
   --error: #ff6b6b;
-  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.4);
-  --shadow-card-hover: 0 4px 12px rgb(0 0 0 / 0.5);
   --shadow: 0 18px 40px rgb(0 0 0 / 0.6);
+}
+
+/* A touch screen, also on a computer that has a mouse as well. */
+@custom-variant touch {
+  @media (any-pointer: coarse), (hover: none) {
+    @slot;
+  }
 }
 
 /* The only sizes there are: "initial" removes every other step of Tailwind. */
@@ -62,6 +75,21 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+
+/* For a Safari that does not know scrollbar-color. */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background: var(--scrollbar);
+  }
 }
 
 body {
@@ -69,10 +97,6 @@ body {
   color: var(--text);
   font-family: var(--font-body), "Segoe UI", sans-serif;
   margin: 0;
-}
-
-.font-display {
-  font-family: var(--font-display), "Segoe UI", sans-serif;
 }
 
 :focus-visible {

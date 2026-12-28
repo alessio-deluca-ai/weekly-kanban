@@ -1,13 +1,15 @@
 import clsx from "clsx";
+import { DueDate } from "@/components/DueDate";
 import { CloseIcon } from "@/components/icons";
 import {
   iconButtonClass,
-  mainButtonClass,
   outlineButtonClass,
+  quietButtonClass,
   selectClass,
+  strongButtonClass,
 } from "@/components/styles";
 import type { Planned, Proposal, Size } from "@/lib/api";
-import { formatDay, shortDay, weekday } from "@/lib/dates";
+import { shortDay, weekday } from "@/lib/dates";
 import type { BoardData } from "@/lib/kanban";
 import { formatMinutes, MINUTES, type Choice, type Load } from "@/lib/plan";
 import type { usePlan } from "@/lib/usePlan";
@@ -58,6 +60,7 @@ type ProposalRowProps = {
   title: string;
   /** The date the card had, if it is late. */
   lateSince: string | undefined;
+  today: string;
   days: string[];
   /** The sums of the chosen day, and what was counted on it before this card. */
   load: Load | null;
@@ -75,6 +78,7 @@ const ProposalRow = ({
   choice,
   title,
   lateSince,
+  today,
   days,
   load,
   before,
@@ -92,12 +96,12 @@ const ProposalRow = ({
       className="flex flex-col gap-2 rounded-lg border border-[var(--line)] bg-[var(--card)] p-3"
     >
       <div>
-        <h4 className="break-words font-display text-sm font-semibold text-[var(--text)]">
+        <h4 className="break-words text-sm font-semibold text-[var(--text)]">
           {title}
         </h4>
         {lateSince ? (
-          <p className="text-xs font-semibold text-[var(--error)]">
-            Late: {formatDay(lateSince)}
+          <p className="flex">
+            <DueDate day={lateSince} today={today} />
           </p>
         ) : null}
       </div>
@@ -156,7 +160,7 @@ const ProposalRow = ({
               type="button"
               disabled={isRefused || isAccepting}
               onClick={() => onAccept(day)}
-              className={mainButtonClass}
+              className={strongButtonClass}
             >
               Accept
             </button>
@@ -166,7 +170,7 @@ const ProposalRow = ({
             aria-pressed={isRefused}
             disabled={isAccepting}
             onClick={() => onChange({ isRefused: !isRefused })}
-            className={outlineButtonClass}
+            className={isRefused ? outlineButtonClass : quietButtonClass}
           >
             {isRefused ? "Refused" : "Refuse"}
           </button>
@@ -204,7 +208,7 @@ export const PlanPanel = ({ plan, board, today }: PlanPanelProps) => {
       className="fixed inset-y-0 right-0 z-20 flex w-full flex-col border-l border-[var(--line)] bg-[var(--panel)] shadow-[var(--shadow)] sm:w-[320px]"
     >
       <div className="flex min-h-[64px] items-center justify-between border-b border-[var(--line)] px-4 py-3">
-        <h2 className="font-display text-base font-semibold text-[var(--text)]">
+        <h2 className="text-base font-semibold text-[var(--text)]">
           Plan my week
         </h2>
         <button
@@ -287,6 +291,7 @@ export const PlanPanel = ({ plan, board, today }: PlanPanelProps) => {
                     choice={choice}
                     title={card.title}
                     lateSince={isLate ? card.dueDate : undefined}
+                    today={today}
                     days={list.days.map(({ day }) => day)}
                     load={choice.day ? list.loads[choice.day] : null}
                     before={list.before[cardId] ?? 0}
@@ -301,7 +306,7 @@ export const PlanPanel = ({ plan, board, today }: PlanPanelProps) => {
             </ul>
             {list.planned.length > 0 ? (
               <>
-                <h3 className="font-display font-semibold text-[var(--text)]">
+                <h3 className="font-semibold text-[var(--text)]">
                   Already in this week
                 </h3>
                 <ul aria-label="Already in this week" className="flex flex-col gap-3">

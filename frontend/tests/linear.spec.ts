@@ -48,7 +48,7 @@ test.describe("Linear tasks on the board", () => {
     const shown = task(page, "DEMO-5");
     await expect(shown).toContainText("Linear DEMO-5");
     await expect(shown).toContainText("Order flour for the next month");
-    await expect(shown.getByText(/^Due \d+ \w+ \d{4}$/)).toBeVisible();
+    await expect(shown.getByText(/^Due \d+ \w+$/)).toBeVisible();
     await expect(shown).toHaveCSS("border-top-style", "dashed");
     await expect(card(page, "card-1")).toHaveCSS("border-top-style", "solid");
   });
@@ -75,7 +75,9 @@ test.describe("Linear tasks on the board", () => {
       route.fulfill({ contentType: "text/html", body: "Linear" })
     );
     const opened = context.waitForEvent("page", { timeout: 5_000 });
-    await task(page, "DEMO-5").click();
+    const link = task(page, "DEMO-5").getByRole("link", { name: "Linear DEMO-5" });
+    await expect(link).toHaveAttribute("title", "Opens in Linear. It can't be moved here.");
+    await link.click();
     await expect(await opened).toHaveURL("https://linear.app/demo/issue/DEMO-5");
     await expect(page).toHaveURL(/#\/boards\/1$/);
   });
@@ -97,7 +99,7 @@ test.describe("Linear tasks on the board", () => {
     await page.mouse.up();
     await expect(tasks(column(page, "col-review"))).toHaveCount(2);
     expect(saves).toEqual([]);
-    await expect(shown).toHaveAttribute("draggable", "false");
+    await expect(shown.getByRole("link")).toHaveAttribute("draggable", "false");
     await expect(shown.locator("button, input, textarea")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Order flour/ })).toHaveCount(0);
   });
@@ -253,9 +255,10 @@ test("refresh loads the Linear tasks again, and nothing else does", async ({ pag
     return [invented({ title })];
   });
   await page.clock.install({ time: new Date("2026-12-28T10:00:00") });
+  const refresh = page.getByRole("button", { name: "Refresh" });
   await openSeedBoard(page);
   await expect(page.getByText("First title")).toBeVisible();
-  await expect(page.getByText(/Last update: 10:00:/)).toBeVisible();
+  await expect(refresh).toHaveAttribute("title", /Last update: 10:00:/);
 
   title = "Second title";
   await page.clock.runFor("01:00:00");
@@ -264,7 +267,7 @@ test("refresh loads the Linear tasks again, and nothing else does", async ({ pag
 
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect(page.getByText("Second title")).toBeVisible();
-  await expect(page.getByText(/Last update: 11:00:/)).toBeVisible();
+  await expect(refresh).toHaveAttribute("title", /Last update: 11:00:/);
   expect(requests).toBe(2);
 
   // A failed refresh keeps the tasks on screen.
@@ -377,15 +380,15 @@ for (const [place, timezoneId, time] of [
       await page.clock.setFixedTime(new Date(time));
       await openWithDates(page, "2026-12-28", "2026-12-27");
       for (const due of [card(page, "card-1"), task(page, "TODAY")]) {
-        const date = due.getByText("Due 28 Dec 2026", { exact: true });
+        const date = due.getByText("Due 28 Dec", { exact: true });
         await expect(date).toBeVisible();
         await expect(date).not.toHaveCSS("color", RED);
       }
       for (const late of [card(page, "card-2"), task(page, "LATE")]) {
-        await expect(late.getByText("Late: 27 Dec 2026")).toHaveCSS("color", RED);
+        await expect(late.getByText("Late: 27 Dec")).toHaveCSS("color", RED);
       }
       for (const done of [card(page, "card-7"), task(page, "DONE")]) {
-        const date = column(page, "col-done").locator(done).getByText("Due 27 Dec 2026");
+        const date = column(page, "col-done").locator(done).getByText("Due 27 Dec");
         await expect(date).toBeVisible();
         await expect(date).not.toHaveCSS("color", RED);
       }
@@ -396,10 +399,10 @@ for (const [place, timezoneId, time] of [
 test("a date turns red at midnight on a page that stays open", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-12-28T23:55:00") });
   await openWithDates(page, "2026-12-28", "2026-12-27");
-  await expect(card(page, "card-1").getByText("Due 28 Dec 2026")).toBeVisible();
+  await expect(card(page, "card-1").getByText("Due 28 Dec")).toBeVisible();
   await page.clock.runFor("10:00");
-  await expect(card(page, "card-1").getByText("Late: 28 Dec 2026")).toBeVisible();
-  await expect(task(page, "TODAY").getByText("Late: 28 Dec 2026")).toBeVisible();
+  await expect(card(page, "card-1").getByText("Late: 28 Dec")).toBeVisible();
+  await expect(task(page, "TODAY").getByText("Late: 28 Dec")).toBeVisible();
 });
 
 test("the real AI moves a card and keeps its due date @live", async ({ page }) => {
@@ -408,7 +411,7 @@ test("the real AI moves a card and keeps its due date @live", async ({ page }) =
   board.cards["card-3"].dueDate = "2027-02-01";
   expect((await page.request.put("/api/boards/1", { data: board })).ok()).toBeTruthy();
   await page.reload();
-  await expect(card(page, "card-3").getByText("Due 1 Feb 2027")).toBeVisible();
+  await expect(card(page, "card-3").getByText("Due 1 Feb")).toBeVisible();
 
   await page
     .getByLabel("Message", { exact: true })
@@ -417,7 +420,7 @@ test("the real AI moves a card and keeps its due date @live", async ({ page }) =
   const moved = column(page, "col-review").getByTestId("card-card-3");
   await expect(moved).toBeVisible({ timeout: 55_000 });
   await page.reload();
-  await expect(moved.getByText("Due 1 Feb 2027")).toBeVisible();
+  await expect(moved.getByText("Due 1 Feb")).toBeVisible();
 
   board.columns[1].cardIds = [];
   board.columns[3].cardIds.push("card-3");

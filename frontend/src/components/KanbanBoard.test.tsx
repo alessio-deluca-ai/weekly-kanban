@@ -134,14 +134,15 @@ describe("changes", () => {
     expect(saves[0].cards[id]).toEqual({ id, title: "New card", details: "Notes" });
   });
 
-  it("shows a placeholder for empty details without saving it", async () => {
+  it("shows and saves nothing for empty details", async () => {
     await renderLoadedBoard();
     const done = column("col-done");
     await userEvent.click(done.getByRole("button", { name: /add a card/i }));
     await userEvent.type(done.getByPlaceholderText("Card title"), "New card");
     await userEvent.click(done.getByRole("button", { name: "Add card" }));
 
-    expect(done.getByText("No details yet.")).toBeInTheDocument();
+    expect(done.getByText("New card")).toBeInTheDocument();
+    expect(done.queryByText(/no details/i)).not.toBeInTheDocument();
     const [id] = saves[0].columns[4].cardIds;
     expect(saves[0].cards[id].details).toBe("");
     await click("Edit New card");

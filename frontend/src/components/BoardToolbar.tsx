@@ -1,5 +1,5 @@
 import { RefreshIcon } from "@/components/icons";
-import { fieldClass, greyButtonClass, outlineButtonClass } from "@/components/styles";
+import { iconButtonClass, outlineButtonClass, quietFieldClass } from "@/components/styles";
 import type { useCalendar } from "@/lib/useCalendar";
 import type { useLinearTasks } from "@/lib/useLinearTasks";
 import type { View } from "@/lib/useView";
@@ -31,7 +31,7 @@ type SwitchProps = {
 };
 
 const Switch = ({ label, source, isLocked }: SwitchProps) => (
-  <label className="flex items-center gap-2 font-semibold text-[var(--text)]">
+  <label className="flex items-center gap-2 text-sm text-[var(--text)]">
     <input
       type="checkbox"
       role="switch"
@@ -74,8 +74,12 @@ export const BoardToolbar = ({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-4 text-sm text-[var(--text-muted)]">
-      <div role="group" aria-label="View" className="flex rounded-lg bg-[var(--card)]">
+    <>
+      <div
+        role="group"
+        aria-label="View"
+        className="flex rounded-lg bg-[var(--panel)] p-1 text-sm"
+      >
         {VIEWS.map(([value, label]) => (
           <button
             key={value}
@@ -84,15 +88,43 @@ export const BoardToolbar = ({
             disabled={isLocked}
             onClick={() => onView(value)}
             className={clsx(
-              "rounded-lg border border-transparent px-3 py-2 font-semibold transition",
+              "rounded-lg px-3 py-1 font-semibold transition touch:py-2",
               view === value
-                ? "bg-[var(--accent)] text-[var(--on-accent)]"
-                : "text-[var(--text)] hover:bg-[var(--hover)]"
+                ? "bg-[var(--hover)] text-[var(--text)]"
+                : "text-[var(--text-muted)] hover:text-[var(--text)]"
             )}
           >
             {label}
           </button>
         ))}
+      </div>
+      <Switch label="Linear tasks" source={linear} isLocked={isLocked} />
+      <Switch label="Calendar" source={calendar} isLocked={isLocked} />
+      <div className="flex items-center gap-1 max-sm:w-full">
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => onSearch(event.target.value)}
+          aria-label="Search cards"
+          placeholder="Search cards"
+          className={`${quietFieldClass} w-full sm:w-[176px]`}
+        />
+        {linear.isOn || calendar.isOn ? (
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={linear.isLoading || isLocked}
+            aria-label="Refresh"
+            title={
+              updatedAt
+                ? `Refresh. Last update: ${updatedAt.toLocaleTimeString("en-GB")}`
+                : "Refresh"
+            }
+            className={`${iconButtonClass} hover:text-[var(--text)] disabled:opacity-50`}
+          >
+            <RefreshIcon />
+          </button>
+        ) : null}
       </div>
       {undoName ? (
         <button
@@ -104,53 +136,35 @@ export const BoardToolbar = ({
           Undo {undoName}
         </button>
       ) : null}
-      <input
-        type="search"
-        value={search}
-        onChange={(event) => onSearch(event.target.value)}
-        aria-label="Search cards"
-        placeholder="Search cards"
-        className={`${fieldClass} w-full sm:w-[224px]`}
-      />
-      <Switch label="Linear tasks" source={linear} isLocked={isLocked} />
-      {linear.isSetUp === false ? (
-        <p>
-          To turn them on, add LINEAR_API_KEY to .env and start the app again.
-        </p>
-      ) : null}
-      <Switch label="Calendar" source={calendar} isLocked={isLocked} />
-      {calendar.isSetUp === false ? (
-        <p>
-          To turn it on, add GOOGLE_CALENDAR_ICS_URL to .env and start the app again.
-        </p>
-      ) : null}
-      {linear.isOn || calendar.isOn ? (
-        <>
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={linear.isLoading || isLocked}
-            className={`${greyButtonClass} flex items-center gap-2`}
-          >
-            <RefreshIcon />
-            Refresh
-          </button>
-          {updatedAt ? (
-            <p>Last update: {updatedAt.toLocaleTimeString("en-GB")}</p>
-          ) : null}
-          {linear.isOn && linear.isDemo ? (
-            <p>Demo mode: these tasks are invented.</p>
-          ) : null}
-          {calendar.isOn && calendar.isDemo ? (
-            <p>Demo mode: this calendar is invented.</p>
-          ) : null}
-        </>
-      ) : null}
-      {[linear.error, calendar.problem].filter(Boolean).map((message) => (
-        <p key={message} role="alert" className="text-[var(--error)]">
-          {message}
+    </>
+  );
+};
+
+/** What the user must know about Linear and the calendar. */
+export const SourceMessages = ({
+  linear,
+  calendar,
+}: Pick<BoardToolbarProps, "linear" | "calendar">) => {
+  const notes = [
+    linear.isSetUp === false &&
+      "To turn them on, add LINEAR_API_KEY to .env and start the app again.",
+    calendar.isSetUp === false &&
+      "To turn it on, add GOOGLE_CALENDAR_ICS_URL to .env and start the app again.",
+    linear.isOn && linear.isDemo && "Demo mode: these tasks are invented.",
+    calendar.isOn && calendar.isDemo && "Demo mode: this calendar is invented.",
+  ].filter(Boolean);
+  const problems = [linear.error, calendar.problem].filter(Boolean);
+
+  return notes.length + problems.length > 0 ? (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pb-2 text-xs text-[var(--text-muted)]">
+      {notes.map((note) => (
+        <p key={String(note)}>{note}</p>
+      ))}
+      {problems.map((problem) => (
+        <p key={problem} role="alert" className="text-sm text-[var(--error)]">
+          {problem}
         </p>
       ))}
     </div>
-  );
+  ) : null;
 };

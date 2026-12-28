@@ -31,3 +31,15 @@ export const formatDay = (day: string) => {
     year: "numeric",
   });
 };
+
+/** The day some months before or after a YYYY-MM-DD day. */
+const addMonths = (day: string, months: number) => {
+  const [year, month, date] = day.split("-").map(Number);
+  return localDay(new Date(year, month - 1 + months, date));
+};
+
+/** Such as 15 Jan, with the year only if it is more than 6 months away. */
+export const briefDay = (day: string, today: string) => {
+  const isNear = day >= addMonths(today, -6) && day <= addMonths(today, 6);
+  return isNear ? formatDay(day).replace(/ \d+$/, "") : formatDay(day);
+};

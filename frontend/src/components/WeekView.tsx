@@ -13,7 +13,7 @@ import { LinearCard } from "@/components/LinearCard";
 import { WeekColumn } from "@/components/WeekColumn";
 import { WeekNavigation } from "@/components/WeekNavigation";
 import type { CalendarEvent, LinearTask } from "@/lib/api";
-import { formatDay, shortDay } from "@/lib/dates";
+import { formatDay, shortDay, weekday } from "@/lib/dates";
 import type { BoardData, CardFields, Column } from "@/lib/kanban";
 import { matchColumn } from "@/lib/linearMatch";
 import type { Load } from "@/lib/plan";
@@ -45,7 +45,6 @@ type WeekViewProps = {
   /** The free and planned time of each day while a plan is open, which also locks the
    * cards. */
   loads: Record<string, Load> | null;
-  onPlan: (() => void) | null;
   onEditCard: (cardId: string, fields: CardFields) => void;
   onDeleteCard: (columnId: string, cardId: string) => void;
 };
@@ -61,7 +60,6 @@ export const WeekView = ({
   events,
   isLocked,
   loads,
-  onPlan,
   onEditCard,
   onDeleteCard,
 }: WeekViewProps) => {
@@ -71,9 +69,13 @@ export const WeekView = ({
   const thisMonday = mondayOf(today);
   const days = weekDays(monday);
   const places = [
-    { place: LATE, title: "Late" },
-    ...days.map((day) => ({ place: day, title: shortDay(day) })),
-    { place: NO_DATE, title: "No date" },
+    { place: LATE, title: "Late", shortTitle: "Late" },
+    ...days.map((day) => ({
+      place: day,
+      title: shortDay(day),
+      shortTitle: `${weekday(day)} ${Number(day.slice(8))}`,
+    })),
+    { place: NO_DATE, title: "No date", shortTitle: "No date" },
   ];
 
   const isLast = (column: Column) => column === board.columns.at(-1);
@@ -111,9 +113,10 @@ export const WeekView = ({
     }
   };
 
-  const columns = places.map(({ place, title }) => ({
+  const columns = places.map(({ place, title, shortTitle }) => ({
     place,
     title,
+    shortTitle,
     own: cards.filter(
       ({ card, column }) => weekPlace(card.dueDate, isLast(column), today) === place
     ),
@@ -137,7 +140,6 @@ export const WeekView = ({
         onAfter={() => onMonday(addDays(monday, 7))}
         onThisWeek={() => onMonday(thisMonday)}
         isLocked={isLocked || loads !== null}
-        onPlan={days[6] < today ? null : onPlan}
       />
       <DndContext
         sensors={sensors}
@@ -151,34 +153,37 @@ export const WeekView = ({
           inert={isLocked}
           style={{ "--week-columns": widths } as CSSProperties}
           className={clsx(
-            "grid flex-1 gap-2 p-4 transition-opacity",
+            "grid flex-1 gap-2 px-4 pb-4 pt-3 transition-opacity",
             "sm:min-h-0 sm:grid-cols-[var(--week-columns)] sm:grid-rows-[minmax(0,1fr)] sm:overflow-x-auto",
             isLocked && "opacity-75"
           )}
         >
           {columns.map((shown) => {
-            const { place, title, own, linear } = shown;
+            const { place, title, shortTitle, own, linear } = shown;
             return (
               <WeekColumn
                 key={place}
                 place={place}
                 title={title}
+                shortTitle={shortTitle}
                 isToday={place === today}
                 isNarrow={isNarrow(shown)}
                 load={loads?.[place] ?? null}
+                isPlanning={loads !== null}
                 events={events.filter(({ day }) => day === place)}
                 count={own.length + linear.length}
                 cardIds={own.map(({ card }) => card.id)}
                 blocked={
                   activeColumn ? whyBlocked(place, isLast(activeColumn)) : null
                 }
-                emptyText={isSearching ? "No matches" : "No cards"}
+                isSearching={isSearching}
               >
                 {own.map(({ card, column }) => (
                   <KanbanCard
                     key={`${card.id}:${card.title}:${card.details}:${card.dueDate}`}
                     card={card}
                     columnTitle={column.title}
+                    hasDate={place === LATE}
                     today={isLast(column) ? null : today}
                     canDrag={!isSearching && !loads}
                     isReadOnly={loads !== null}
@@ -191,6 +196,7 @@ export const WeekView = ({
                     key={task.identifier}
                     task={task}
                     columnTitle={column.title}
+                    hasDate={place === LATE}
                     today={isLast(column) ? null : today}
                   />
                 ))}
@@ -203,6 +209,7 @@ export const WeekView = ({
             <KanbanCardPreview
               card={activeCard}
               columnTitle={activeColumn.title}
+              hasDate={false}
               today={isLast(activeColumn) ? null : today}
             />
           ) : null}

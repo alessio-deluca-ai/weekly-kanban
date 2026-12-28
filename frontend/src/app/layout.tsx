@@ -1,11 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, Space_Grotesk } from "next/font/google";
+import { Manrope } from "next/font/google";
 import "./globals.css";
-
-const displayFont = Space_Grotesk({
-  variable: "--font-display",
-  subsets: ["latin"],
-});
 
 const bodyFont = Manrope({
   variable: "--font-body",
@@ -15,7 +10,6 @@ const bodyFont = Manrope({
 export const metadata: Metadata = {
   title: "Kanban Studio",
   description: "A focused kanban workspace for all your boards.",
-  icons: "/logo.png",
 };
 
 export const viewport: Viewport = {
@@ -30,7 +24,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${displayFont.variable} ${bodyFont.variable}`}>
+      <body className={bodyFont.variable}>
         {children}
       </body>
     </html>

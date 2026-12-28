@@ -8,14 +8,14 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { BoardToolbar } from "@/components/BoardToolbar";
+import { BoardToolbar, SourceMessages } from "@/components/BoardToolbar";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { Header } from "@/components/Header";
 import { BackIcon, ChatIcon } from "@/components/icons";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { PlanPanel } from "@/components/PlanPanel";
-import { iconButtonClass, mainButtonClass } from "@/components/styles";
+import { greyButtonClass, iconButtonClass, mainButtonClass } from "@/components/styles";
 import { WeekView } from "@/components/WeekView";
 import {
   ApiError,
@@ -35,7 +35,7 @@ import { useLinearTasks } from "@/lib/useLinearTasks";
 import { usePlan } from "@/lib/usePlan";
 import { useToday } from "@/lib/useToday";
 import { useView } from "@/lib/useView";
-import { mondayOf } from "@/lib/week";
+import { addDays, mondayOf } from "@/lib/week";
 
 type KanbanBoardProps = {
   boardId: number;
@@ -260,20 +260,40 @@ export const KanbanBoard = ({
           </a>
         }
         actions={
-          isChatOpen || plan.isOpen ? null : (
-            <button
-              type="button"
-              onClick={() => setIsChatOpen(true)}
-              className={`${mainButtonClass} flex items-center gap-2`}
-            >
-              <ChatIcon />
-              Ask AI
-            </button>
-          )
+          <>
+            {view === "week" ? (
+              <button
+                type="button"
+                onClick={() => plan.ask(monday, sees)}
+                // Not before it is known what is switched on, or for a week that is over.
+                disabled={
+                  linear.isSetUp === null ||
+                  calendar.isSetUp === null ||
+                  addDays(monday, 6) < today ||
+                  isLocked ||
+                  plan.list !== null
+                }
+                className={mainButtonClass}
+              >
+                Plan my week
+              </button>
+            ) : null}
+            {isChatOpen || plan.isOpen ? null : (
+              <button
+                type="button"
+                onClick={() => setIsChatOpen(true)}
+                className={clsx(
+                  view === "week" ? greyButtonClass : mainButtonClass,
+                  "flex items-center gap-2"
+                )}
+              >
+                <ChatIcon />
+                Ask AI
+              </button>
+            )}
+          </>
         }
-      />
-
-      <main className="flex min-h-0 flex-1 flex-col">
+      >
         <BoardToolbar
           view={view}
           onView={setView}
@@ -285,6 +305,10 @@ export const KanbanBoard = ({
           undoName={aiChange && !isLocked ? aiChange.name : null}
           onUndo={() => aiChange && void handleUndo(aiChange)}
         />
+      </Header>
+
+      <main className="flex min-h-0 flex-1 flex-col">
+        <SourceMessages linear={linear} calendar={calendar} />
         {view === "week" ? (
           <WeekView
             board={board}
@@ -297,12 +321,6 @@ export const KanbanBoard = ({
             events={calendar.events}
             isLocked={isLocked}
             loads={plan.list?.loads ?? null}
-            onPlan={
-              // Not before it is known what is switched on.
-              linear.isSetUp === null || calendar.isSetUp === null
-                ? null
-                : () => plan.ask(monday, sees)
-            }
             onEditCard={handleEditCard}
             onDeleteCard={handleDeleteCard}
           />
@@ -319,7 +337,7 @@ export const KanbanBoard = ({
               className={clsx(
                 // Columns stack on a phone. Otherwise they share the full width, and
                 // scroll sideways once they reach their minimum width.
-                "grid flex-1 gap-3 p-4 transition-opacity",
+                "grid flex-1 gap-3 px-4 pb-4 transition-opacity",
                 "sm:min-h-0 sm:auto-cols-[minmax(208px,1fr)] sm:grid-flow-col sm:grid-rows-[minmax(0,1fr)] sm:overflow-x-auto",
                 isLocked && "opacity-75"
               )}
@@ -359,6 +377,7 @@ export const KanbanBoard = ({
 
       <ChatSidebar
         isOpen={isChatOpen && !plan.isOpen}
+        isMain={view === "board"}
         sees={sees}
         calendarProblem={calendar.isOn ? calendar.problem : ""}
         onClose={() => setIsChatOpen(false)}

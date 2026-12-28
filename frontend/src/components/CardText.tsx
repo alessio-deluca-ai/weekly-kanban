@@ -3,54 +3,83 @@ import type { ReactNode } from "react";
 
 /** The box of a card. Only its edge depends on whose card it is. */
 export const cardClass = (isSlim: boolean) =>
-  clsx("relative rounded-lg border bg-[var(--card)]", isSlim ? "p-2" : "p-3");
+  clsx("group relative rounded-lg border bg-[var(--card)]", isSlim ? "p-2" : "p-3");
+
+const FULL_ON_FOCUS =
+  "group-focus-visible:line-clamp-none group-has-[:focus-visible]:line-clamp-none";
 
 type CardTextProps = {
   title: string;
-  /** Where the card comes from, if it is not the user's own. */
-  label?: string;
   details?: string;
   /** The board column, shown where the card is not in it. */
   columnTitle?: string;
-  /** The last line, such as the due date. */
-  footer?: ReactNode;
-  /** Whether the last line leaves room for the two buttons in the corner. */
+  /** The link of a Linear task. */
+  label?: ReactNode;
+  /** Only what is urgent. */
+  priority?: string;
+  dueDate?: ReactNode;
+  isFull?: boolean;
+  /** Whether there are buttons in the corner, which must not cover the full text. */
   hasButtons?: boolean;
 };
 
 /** The text of the user's own cards and of Linear tasks, so they look the same. */
 export const CardText = ({
   title,
-  label,
   details,
   columnTitle,
-  footer,
+  label,
+  priority,
+  dueDate,
+  isFull = false,
   hasButtons = false,
 }: CardTextProps) => {
-  const lines = [
-    { text: label, className: "text-xs font-semibold" },
-    { text: details, className: columnTitle ? "text-xs" : "text-sm" },
-    { text: columnTitle && `Column: ${columnTitle}`, className: "text-xs" },
-    { text: footer, className: "text-xs" },
-  ].filter(({ text }) => text);
-
+  const isEmpty = !(label || priority || columnTitle || dueDate);
   return (
     <>
-      <h4 className="break-words font-display text-sm font-semibold text-[var(--text)]">
+      <h4
+        className={clsx(
+          "break-words text-sm font-semibold text-[var(--text)]",
+          !isFull && [columnTitle ? "line-clamp-3" : "line-clamp-2", FULL_ON_FOCUS]
+        )}
+      >
         {title}
       </h4>
-      {lines.map(({ text, className }, index) => (
+      {details ? (
         <p
-          key={index}
-          className={clsx("mt-1 break-words text-[var(--text-muted)]", className)}
+          className={clsx(
+            "mt-1 break-words text-xs text-[var(--text-muted)]",
+            !isFull && ["line-clamp-2", FULL_ON_FOCUS]
+          )}
         >
-          {text}
-          {hasButtons && index === lines.length - 1 ? (
-            // It moves to a line of its own if the text leaves no room.
-            <span className="inline-block w-[72px] sm:w-[56px]">&nbsp;</span>
-          ) : null}
+          {details}
         </p>
-      ))}
+      ) : null}
+      {isEmpty && !hasButtons ? null : (
+        <div
+          className={clsx(
+            "mt-2 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-muted)]",
+            isEmpty && !isFull
+              ? "hidden group-focus-visible:flex group-has-[:focus-visible]:flex touch:flex"
+              : "flex"
+          )}
+        >
+          {label}
+          {priority ? <span className="text-[var(--text)]">{priority}</span> : null}
+          {columnTitle ? <span className="min-w-0 break-words">{columnTitle}</span> : null}
+          {dueDate}
+          {hasButtons ? (
+            // Room for the buttons where they show together with the full text.
+            <span
+              className={clsx(
+                "ml-auto h-4 w-[72px]",
+                !isFull &&
+                  "hidden group-focus-visible:block group-has-[:focus-visible]:block touch:block"
+              )}
+            />
+          ) : null}
+        </div>
+      )}
     </>
   );
 };

@@ -9,7 +9,8 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 ## Layout
 
 - `src/app/page.tsx`: renders `App`
-- `src/app/layout.tsx`: page metadata and fonts (Space Grotesk for headings, Manrope for body), fetched from Google at build time
+- `src/app/layout.tsx`: page metadata and the font (Manrope), fetched from Google at build time
+- `src/app/icon.svg`, `icon.png` (32), `apple-icon.png` (180), `favicon.ico` (16 and 32): the icons for small sizes. NextJS adds them to the page by their names
 - `src/app/globals.css`: the color scheme and the only sizes there are. Use these rather than hardcoded values
 - `src/lib/kanban.ts`: data types, `moveCard` and `createId`
 - `src/lib/dropTarget.ts`: picks the column or card a dragged card is dropped on
@@ -31,7 +32,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/components/LoginForm.tsx`: sign in form, posts to `/api/login`
 - `src/components/BoardList.tsx`: lists, creates, renames and deletes boards. Deleting asks first
 - `src/components/Header.tsx`: the top bar of both pages
-- `src/components/Logo.tsx`: `public/logo.png`, cropped to its circle. The same file is the browser tab icon
+- `src/components/Logo.tsx`: `public/logo.png`, cropped to its circle
 - `src/components/KanbanBoard.tsx`: the change handlers, the drag context, and the loading and error states
 - `src/components/WeekView.tsx`, `WeekColumn.tsx`, `WeekNavigation.tsx`: the weekly view, with its own drag context
 - `src/components/BoardToolbar.tsx`: Board or Week, Undo, the search box, the Linear and Calendar switches, Refresh button and messages
@@ -39,7 +40,8 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/components/CalendarEvents.tsx`: the calendar events of one day, as text only
 - `src/components/styles.ts`: the looks of fields and buttons
 - `src/components/CardText.tsx`: the box and the text of a card, shared by the user's own cards and Linear tasks
-- `src/components/LinearCard.tsx`: one Linear task, a link that opens it in a new tab
+- `src/lib/useFullText.ts`: a tap on a card shows its full text
+- `src/components/LinearCard.tsx`: one Linear task. Its label is a link that opens it in a new tab
 - `src/components/DueDate.tsx`, `src/components/DueDateField.tsx`: show and edit a due date
 - `src/components/ChatSidebar.tsx`: AI chat. Keeps the messages, which are lost on refresh
 - `src/components/KanbanColumn.tsx`: drop target, title, card list, add form
@@ -65,6 +67,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - The whole card is the drag handle. A mouse drag starts after 6px of movement, so buttons on the card still work. A touch drag starts after a short press, so a swipe still scrolls.
 - The pointer decides where a card is dropped, not the corners of the dragged card.
 - Keyboard dragging is not set up.
+- Safari skips buttons and links on Tab unless they have a `tabIndex`, so those on a card have one.
 
 ## Commands
 
@@ -74,7 +77,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `npm run lint`: ESLint
 - `npm run test:unit`: Vitest, files in `src/**/*.test.ts(x)`
 - `LIVE=1 npm run test:e2e`: only the tests tagged `@live`, which call the real AI and cost a little
-- `npm run test:e2e`: Playwright, files in `tests/`. Builds the image and runs it as a throwaway container on port 8001 with an empty database and invented Linear tasks, so the real board and tasks are never touched. To run two parts at the same time, give each its own `E2E_PORT` and `--output`, and use `--shard`. A new Playwright version needs `npx playwright install chromium`
+- `npm run test:e2e`: Playwright, files in `tests/`, in Chromium and in WebKit, the engine of Safari. `--project=webkit` runs only one. Builds the image and runs it as a throwaway container on port 8001 with an empty database and invented Linear tasks, so the real board and tasks are never touched. To run two parts at the same time, give each its own `E2E_PORT` and `--output`, and use `--shard`. A new Playwright version needs `npx playwright install chromium webkit`
 
 Tests find elements through `data-testid="column-<id>"` and `data-testid="card-<id>"`. Linear tasks have `data-testid="task-<ID>"`, week columns `data-testid="week-<late, day or none>"`, calendar events `data-testid="event"`, and rows of a plan `data-testid="proposal-<id>"` and `data-testid="planned-<id>"`.
 

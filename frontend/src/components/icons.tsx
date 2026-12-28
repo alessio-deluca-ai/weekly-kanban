@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
 
 // Decorative only. The button around an icon carries the label.
-const Icon = ({ children }: { children: ReactNode }) => (
+const Icon = ({
+  children,
+  className = "h-4 w-4",
+}: {
+  children: ReactNode;
+  className?: string;
+}) => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -9,7 +15,7 @@ const Icon = ({ children }: { children: ReactNode }) => (
     strokeWidth={2}
     strokeLinecap="round"
     strokeLinejoin="round"
-    className="h-4 w-4 shrink-0"
+    className={`${className} shrink-0`}
     aria-hidden="true"
   >
     {children}
@@ -67,5 +73,12 @@ export const LogOutIcon = () => (
   <Icon>
     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
     <path d="m16 17 5-5-5-5M21 12H9" />
+  </Icon>
+);
+
+/** Small, for the end of a line of text. */
+export const OpenIcon = () => (
+  <Icon className="h-3 w-3">
+    <path d="M7 17 17 7M8 7h9v9" />
   </Icon>
 );

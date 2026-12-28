@@ -44,6 +44,32 @@ test("moves a card between columns", async ({ page }) => {
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
+  type Touch = (type: "touchStart" | "touchMove" | "touchEnd", y: number) => Promise<unknown>;
+
+  /** One finger at x. Only Chromium can press the screen, so WebKit gets the events. */
+  const toucher = async (page: Page, x: number): Promise<Touch> => {
+    if (page.context().browser()?.browserType().name() === "chromium") {
+      const session = await page.context().newCDPSession(page);
+      return (type, y) =>
+        session.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+        });
+    }
+    const target = await page.getByTestId("card-card-1").elementHandle();
+    return (type, y) =>
+      target!.evaluate(
+        (element, { type, x, y }) => {
+          const event = new TouchEvent(type.toLowerCase(), { bubbles: true, cancelable: true });
+          const points = type === "touchEnd" ? [] : [{ clientX: x, clientY: y }];
+          Object.defineProperty(event, "touches", { value: points });
+          Object.defineProperty(event, "changedTouches", { value: points });
+          element.dispatchEvent(event);
+        },
+        { type, x, y }
+      );
+  };
+
   const touchDrag = async (page: Page, pressMs: number) => {
     await card(page, "card-1").scrollIntoViewIfNeeded();
     const start = await card(page, "card-1").boundingBox();
@@ -54,19 +80,14 @@ test.describe("on a touch screen", () => {
     const x = start.x + start.width / 2;
     const from = start.y + 20;
     const to = end.y + 20;
-    const session = await page.context().newCDPSession(page);
-    const touch = (type: "touchStart" | "touchMove", y: number) =>
-      session.send("Input.dispatchTouchEvent", { type, touchPoints: [{ x, y }] });
+    const touch = await toucher(page, x);
 
     await touch("touchStart", from);
     await page.waitForTimeout(pressMs);
     for (let step = 1; step <= 12; step++) {
       await touch("touchMove", from + ((to - from) * step) / 12);
     }
-    await session.send("Input.dispatchTouchEvent", {
-      type: "touchEnd",
-      touchPoints: [],
-    });
+    await touch("touchEnd", to);
   };
   const backlogCards = (page: Page) =>
     column(page, "col-backlog").locator('[data-testid^="card-"]');
@@ -198,6 +219,8 @@ test.describe("in a tall window", () => {
     await page.mouse.move(start.x + start.width / 2, start.y + start.height * grab);
     await page.mouse.down();
     await page.mouse.move(x, y, { steps: 12 });
+    // As a hand does. A release at once counts where the mouse was just before.
+    await page.waitForTimeout(50);
     await page.mouse.up();
   };
 

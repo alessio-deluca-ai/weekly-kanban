@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { DueDateField } from "@/components/DueDateField";
-import { fieldClass, mainButtonClass, quietButtonClass } from "@/components/styles";
+import { fieldClass, quietButtonClass, strongButtonClass } from "@/components/styles";
 import type { Card, CardFields } from "@/lib/kanban";
 
 type EditCardFormProps = {
@@ -46,7 +46,7 @@ export const EditCardForm = ({ card, onSave, onCancel }: EditCardFormProps) => {
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="submit"
-          className={mainButtonClass}
+          className={strongButtonClass}
         >
           Save
         </button>

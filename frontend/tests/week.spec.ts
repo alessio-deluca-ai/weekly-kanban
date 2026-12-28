@@ -83,8 +83,22 @@ test.describe("the week", () => {
 
   test("crosses the new year, with today marked", async ({ page }) => {
     await openWeek(page);
-    const titles = page.locator('[data-testid^="week-"] h3');
-    await expect(titles).toHaveText([
+    const columns = page.locator('[data-testid^="week-"]');
+    await expect(columns.locator("h3")).toHaveText([
+      "Late",
+      "Mon 28",
+      "Tue 29",
+      "Wed 30 · today",
+      "Thu 31",
+      "Fri 1",
+      "Sat 2",
+      "Sun 3",
+      "No date",
+    ]);
+    const names = await columns.evaluateAll((all) =>
+      all.map((item) => item.getAttribute("aria-label"))
+    );
+    expect(names).toEqual([
       "Late",
       "Mon 28 Dec",
       "Tue 29 Dec",
@@ -97,24 +111,25 @@ test.describe("the week", () => {
     ]);
     await expect(page.getByText("28 Dec 2026 to 3 Jan 2027")).toBeVisible();
     await expect(page.locator('[aria-current="date"]')).toHaveCount(1);
-    await expect(week(page, "2026-12-30").getByText("Today", { exact: true })).toBeVisible();
+    await expect(week(page, "2026-12-30").getByText("today", { exact: true })).toBeVisible();
     expect(await shown(page)).toEqual(WEEK);
   });
 
   test("each card says its board column, and late dates are red", async ({ page }) => {
     await openWeek(page);
-    await expect(card(page, "card-1").getByText("Column: Backlog")).toBeVisible();
-    await expect(card(page, "card-4").getByText("Column: In Progress")).toBeVisible();
-    await expect(task(page, "FRIDAY").getByText("Column: Review")).toBeVisible();
+    await expect(card(page, "card-1").getByText("Backlog", { exact: true })).toBeVisible();
+    await expect(card(page, "card-4").getByText("In Progress", { exact: true })).toBeVisible();
+    await expect(task(page, "FRIDAY").getByText("Review", { exact: true })).toBeVisible();
     for (const late of [card(page, "card-1"), task(page, "LATE")]) {
       await expect(late.getByText(/^Late: /)).toHaveCSS("color", RED);
     }
-    await expect(card(page, "card-7").getByText("Due 28 Dec 2026")).not.toHaveCSS(
-      "color",
-      RED
-    );
+    // The day of the column says the date already.
+    for (const onItsDay of [card(page, "card-7"), task(page, "FRIDAY")]) {
+      await expect(onItsDay.getByText(/^(Due|Late)/)).toHaveCount(0);
+    }
     await choose(page, "Board");
-    await expect(card(page, "card-1").getByText("Column: Backlog")).toHaveCount(0);
+    await expect(card(page, "card-7").getByText("Due 28 Dec")).not.toHaveCSS("color", RED);
+    await expect(card(page, "card-1").getByText("Backlog", { exact: true })).toHaveCount(0);
   });
 
   test("the arrows show other weeks, and This week goes back", async ({ page }) => {
@@ -139,9 +154,9 @@ test.describe("the week", () => {
 
   test("a new week starts at midnight on a page that stays open", async ({ page }) => {
     await openWeek(page, "2027-01-03T23:55:00");
-    await expect(week(page, "2027-01-03").getByText("Today", { exact: true })).toBeVisible();
+    await expect(week(page, "2027-01-03").getByText("today", { exact: true })).toBeVisible();
     await page.clock.runFor("10:00");
-    await expect(week(page, "2027-01-04").getByText("Today", { exact: true })).toBeVisible();
+    await expect(week(page, "2027-01-04").getByText("today", { exact: true })).toBeVisible();
     await expect(week(page, "late").getByTestId("card-card-4")).toBeVisible();
   });
 
@@ -277,7 +292,7 @@ for (const [timezoneId, time] of [
       await openSeedBoard(page);
       await choose(page, "Week");
       await expect(
-        week(page, "2026-12-28").getByText("Today", { exact: true })
+        week(page, "2026-12-28").getByText("today", { exact: true })
       ).toBeVisible();
     });
   });

@@ -34,5 +34,10 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
     },
+    {
+      // The engine of Safari.
+      name: "webkit",
+      use: { ...devices["Desktop Safari"] },
+    },
   ],
 });

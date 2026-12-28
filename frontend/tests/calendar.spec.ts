@@ -75,7 +75,7 @@ test.describe("the events", () => {
     await expect(events(week(page, "2026-12-30"))).toHaveText(["22:00 Night baking"]);
     const last = events(week(page, "2026-12-31"));
     await expect(last).toHaveText(["Until 01:30 Night baking"]);
-    await expect(last).toHaveCSS("color", "rgb(196, 196, 196)");
+    await expect(last).toHaveCSS("color", "rgb(168, 168, 168)");
     const top = (await last.boundingBox())!;
     expect(top.y + top.height).toBeLessThan((await card(page, "card-1").boundingBox())!.y);
     await expect(events(page)).toHaveCount(4);
@@ -240,14 +240,21 @@ test.describe("the width of the week", () => {
     await expect.poll(() => stored(page)).toEqual(board);
   });
 
-  test("the date of today is not covered", async ({ page }) => {
+  test("all days start at the same height, today too", async ({ page }) => {
     await openWeek(page);
-    const today = week(page, "2026-12-30");
-    const title = (await today.getByRole("heading").boundingBox())!;
-    const badge = (await today.getByText("Today", { exact: true }).boundingBox())!;
-    expect(
-      badge.y >= title.y + title.height || badge.x >= title.x + title.width
-    ).toBeTruthy();
+    await expect(week(page, "2026-12-30").getByRole("heading")).toHaveText("Wed 30 · today");
+    // The title of each column, and the box below it that holds events and cards.
+    const tops = await page.locator('[data-testid^="week-2"]').evaluateAll((days) =>
+      days.map((day) =>
+        [day.querySelector("h3")!, day.lastElementChild!].map(
+          (part) => part.getBoundingClientRect().top
+        )
+      )
+    );
+    expect(tops).toHaveLength(7);
+    for (const top of tops) {
+      expect(top).toEqual(tops[0]);
+    }
   });
 
   test("fits a phone", async ({ page }) => {

@@ -145,7 +145,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
       <Header title="Kanban Studio" onLogout={onLogout} />
       <main className="flex flex-col gap-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-base font-semibold text-[var(--text)]">
+          <h2 className="text-base font-semibold text-[var(--text)]">
             Your boards
           </h2>
           <form onSubmit={handleCreate} className="flex w-full gap-2 sm:w-auto">
@@ -234,7 +234,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                   <>
                     <a
                       href={boardUrl(board.id)}
-                      className="min-w-0 flex-1 self-stretch break-words font-display text-base font-semibold text-[var(--text)] transition hover:underline"
+                      className="min-w-0 flex-1 self-stretch break-words text-base font-semibold text-[var(--text)] transition hover:underline"
                     >
                       {board.name}
                     </a>

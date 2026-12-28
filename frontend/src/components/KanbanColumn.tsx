@@ -38,12 +38,12 @@ export const KanbanColumn = ({
     <section
       ref={setNodeRef}
       className={clsx(
-        "flex min-w-0 flex-col rounded-2xl bg-[var(--panel)] p-3 transition",
+        "flex min-w-0 flex-col rounded-2xl bg-[var(--panel)] py-3 pl-3 pr-1 transition",
         isOver && "ring-2 ring-[var(--accent)]"
       )}
       data-testid={`column-${column.id}`}
     >
-      <div className="flex items-center gap-2 border-b border-[var(--line)] pb-2">
+      <div className="flex items-center gap-2 pr-3">
         <ColumnTitle
           key={column.title}
           title={column.title}
@@ -51,12 +51,12 @@ export const KanbanColumn = ({
         />
         <span
           title="Cards in this column"
-          className="rounded-full bg-[var(--card)] px-2 py-1 text-xs font-semibold text-[var(--text)]"
+          className="text-sm text-[var(--text-muted)]"
         >
-          {cards.length + tasks.length}
+          {cards.length + tasks.length || null}
         </span>
       </div>
-      <div className="-mx-1 mt-2 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-1">
+      <div className="relative -ml-1 mt-2 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto [scrollbar-gutter:stable] p-1">
         <SortableContext items={column.cardIds} strategy={verticalListSortingStrategy}>
           {cards.map((card) => (
             // Keyed by its text too, so an edit form closes if the AI changes the card.
@@ -75,7 +75,7 @@ export const KanbanColumn = ({
           <LinearCard key={task.identifier} task={task} today={today} />
         ))}
         {cards.length + tasks.length === 0 && (
-          <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-[var(--line)] bg-[var(--background)] px-3 py-6 text-center text-sm text-[var(--text-muted)]">
+          <div className="px-1 py-2 text-xs text-[var(--text-muted)]">
             {isSearching ? "No matches" : "Drop a card here"}
           </div>
         )}

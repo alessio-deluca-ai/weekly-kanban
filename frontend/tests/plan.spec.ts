@@ -12,7 +12,6 @@ import {
   seedBoard,
   showTasks,
   stored,
-  task,
   toggle,
 } from "./helpers";
 
@@ -109,7 +108,7 @@ test.describe("the list", () => {
     ]);
     const first = row(page, "card-1");
     await expect(first).toContainText("Align roadmap themes");
-    await expect(first).toContainText("Late: 1 Dec 2026");
+    await expect(first).toContainText("Late: 1 Dec");
     await expect(first).toContainText("Thu 31 Dec: It is late.");
     await expect(day(page, "card-1")).toHaveValue(THU);
     await expect(size(page, "card-1")).toHaveValue("small");
@@ -364,7 +363,7 @@ test.describe("Accept and Undo", () => {
     await expect(item.getByLabel(/^Day for/)).toHaveCount(0);
     await item.getByLabel(/^Size of/).selectOption("small");
     await expect(week(page, SAT).getByTestId("task-TST-1")).toBeVisible();
-    await expect(task(page, "TST-1")).toContainText("Due 2 Jan 2027");
+    await expect(week(page, SAT).getByTestId("task-TST-1")).toContainText("Invented task");
     expect(await stored(page)).toEqual(board);
   });
 });

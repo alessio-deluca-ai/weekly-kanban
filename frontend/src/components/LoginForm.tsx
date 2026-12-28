@@ -42,7 +42,7 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
       >
         <div>
           <Logo className="h-[56px] w-[56px]" />
-          <h1 className="mt-4 font-display text-xl font-semibold text-[var(--text)]">
+          <h1 className="mt-4 text-xl font-semibold text-[var(--text)]">
             Kanban Studio
           </h1>
           <p className="mt-2 text-sm text-[var(--text-muted)]">
