@@ -82,8 +82,8 @@ export const useBoard = (boardId: number, onSessionExpired: () => void) => {
     setAiChange(change);
   };
 
-  /** The server refuses if the board changed somewhere else, so nothing is lost. */
-  const undoAiChange = async ({ board, previous }: AIChange) => {
+  /** Go back to an earlier board. The server refuses if the board changed somewhere else, so nothing is lost. */
+  const undo = async ({ board, previous }: AIChange) => {
     setAiChange(null);
     try {
       await undoChange(boardId, { board, previous });
@@ -111,7 +111,7 @@ export const useBoard = (boardId: number, onSessionExpired: () => void) => {
     finishSaving,
     aiChange,
     showAiChange,
-    undoAiChange,
+    undo,
     retryLoad,
     reload: load,
   };

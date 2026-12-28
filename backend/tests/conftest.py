@@ -23,6 +23,7 @@ def no_private_settings(monkeypatch):
     monkeypatch.delenv("FREE_TIME_HOURS", raising=False)
     monkeypatch.delenv("LINEAR_API_KEY", raising=False)
     monkeypatch.delenv("LINEAR_DEMO", raising=False)
+    monkeypatch.delenv("LINEAR_OPEN_IN_APP", raising=False)
 
 
 # The demo board, which is the first one in a new database.

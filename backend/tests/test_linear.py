@@ -255,6 +255,33 @@ def test_demo_mode_needs_no_key(client, fake_linear, monkeypatch):
     assert requests == []
 
 
+@pytest.mark.parametrize(
+    ("setting", "start"), [("1", "linear://"), ("0", "https://"), ("", "https://")]
+)
+def test_links_can_open_the_linear_app(client, fake_linear, monkeypatch, setting, start):
+    fake_linear(lambda request: answer([issue(1)]))
+    monkeypatch.setenv("LINEAR_OPEN_IN_APP", setting)
+    assert read(client)["tasks"][0]["url"] == f"{start}linear.app/test/issue/TST-1"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com/linear.app/",
+        "https://linear.app.example.com/issue/TST-1",
+        "https://linear.app@localhost/",
+        "http://linear.app/test/issue/TST-1",
+        "linear://linear.app/test/issue/TST-1",
+        "linear://example.com/",
+        "javascript:alert(1)",
+    ],
+)
+def test_only_links_to_linear_open_the_app(client, fake_linear, monkeypatch, url):
+    fake_linear(lambda request: answer([issue(1, url=url)]))
+    monkeypatch.setenv("LINEAR_OPEN_IN_APP", "1")
+    assert client.get("/api/linear").status_code == 502
+
+
 def test_status_does_not_ask_linear(client, fake_linear, monkeypatch):
     requests = fake_linear(lambda request: answer([]))
     assert client.get("/api/linear/status").json() == {"isSetUp": True}

@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { BoardToolbar, SourceMessages } from "@/components/BoardToolbar";
 import { BoardView } from "@/components/BoardView";
 import { CardDetails } from "@/components/CardDetails";
 import { ChatSidebar } from "@/components/ChatSidebar";
+import { DeletedMessage, UNDO_DELETE_ID } from "@/components/DeletedMessage";
 import { Header } from "@/components/Header";
 import { BackIcon } from "@/components/icons";
 import { openButtonId } from "@/components/OpenCardButton";
@@ -21,10 +23,18 @@ import {
   type ChatMessage,
 } from "@/lib/api";
 import { formatDay } from "@/lib/dates";
-import { createId, moveCard, type CardFields } from "@/lib/kanban";
+import {
+  createId,
+  moveCard,
+  putBackCard,
+  removeCard,
+  type CardFields,
+  type DeletedCard,
+} from "@/lib/kanban";
 import { useBoard } from "@/lib/useBoard";
 import { useCalendar } from "@/lib/useCalendar";
 import { useChatOpen } from "@/lib/useChatOpen";
+import { useDeletedCard } from "@/lib/useDeletedCard";
 import { useLinearTasks } from "@/lib/useLinearTasks";
 import { usePlan } from "@/lib/usePlan";
 import { useToday } from "@/lib/useToday";
@@ -50,7 +60,7 @@ export const KanbanBoard = ({
     finishSaving,
     aiChange,
     showAiChange,
-    undoAiChange,
+    undo,
     retryLoad,
     reload,
   } = useBoard(boardId, onSessionExpired);
@@ -82,6 +92,7 @@ export const KanbanBoard = ({
   const [isWaiting, setIsLocked] = useState(false);
   const isLocked = isWaiting || plan.isAsking || plan.isAccepting;
   const [openCardId, setOpenCardId] = useState<string | null>(null);
+  const [deleted, setDeleted] = useDeletedCard();
 
   if (!board) {
     return (
@@ -146,16 +157,31 @@ export const KanbanBoard = ({
     });
   };
 
+  const focusSoon = (id: string) =>
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+
   const handleDeleteCard = (cardId: string) => {
-    changeBoard({
-      cards: Object.fromEntries(
-        Object.entries(board.cards).filter(([id]) => id !== cardId)
-      ),
-      columns: board.columns.map((column) => ({
-        ...column,
-        cardIds: column.cardIds.filter((id) => id !== cardId),
-      })),
+    const removed = removeCard(board, cardId);
+    flushSync(() => {
+      changeBoard(removed.board);
+      setDeleted(removed.deleted);
+      setOpenCardId(null);
     });
+    // At once, so it never takes the focus from where the user goes next.
+    document.getElementById(UNDO_DELETE_ID)?.focus();
+  };
+
+  const handleUndoDelete = async (card: DeletedCard) => {
+    setIsLocked(true);
+    // The server must have the board of the screen, or it refuses.
+    if (await finishSaving()) {
+      await undo({ board, previous: putBackCard(board, card) });
+      // The board is another one now, so the list is out of date.
+      plan.close();
+      focusSoon(openButtonId(card.card.id));
+    }
+    setDeleted(null);
+    setIsLocked(false);
   };
 
   const handleAsk = async (question: string, history: ChatMessage[]) => {
@@ -196,7 +222,7 @@ export const KanbanBoard = ({
 
   const handleUndo = async (change: AIChange) => {
     setIsLocked(true);
-    if (!(await undoAiChange(change)) && plan.isOpen) {
+    if (!(await undo(change)) && plan.isOpen) {
       // The board is another one now, so the list is out of date.
       plan.close();
     }
@@ -205,10 +231,10 @@ export const KanbanBoard = ({
 
   const handleCloseCard = () => {
     setOpenCardId(null);
-    // Back to the card, which may have moved and so be another element now.
-    requestAnimationFrame(
-      () => openCardId && document.getElementById(openButtonId(openCardId))?.focus()
-    );
+    if (openCardId) {
+      // Back to the card, which may have moved and so be another element now.
+      focusSoon(openButtonId(openCardId));
+    }
   };
 
   const openCard = openCardId ? board.cards[openCardId] : undefined;
@@ -222,13 +248,22 @@ export const KanbanBoard = ({
     error === "save" || error === "undo" ? (
       <p
         role="alert"
-        className="fixed inset-x-4 bottom-6 z-30 rounded-lg border border-[var(--error)] bg-[var(--card)] px-4 py-3 text-sm text-[var(--error)] shadow-[var(--shadow)] sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2"
+        className="rounded-lg border border-[var(--error)] bg-[var(--card)] px-4 py-3 text-sm text-[var(--error)] shadow-[var(--shadow)]"
       >
         {error === "save"
           ? "Your change could not be saved."
           : "The change could not be undone. The board may have changed somewhere else."}{" "}
         The board has been reloaded.
       </p>
+    ) : null;
+  // A failed save or an undo of the AI's change can bring the card back by itself.
+  const canUndoDelete = deleted && !isLocked && !board.cards[deleted.card.id];
+  const messages =
+    problem || canUndoDelete ? (
+      <div className="fixed inset-x-4 bottom-6 z-30 flex flex-col gap-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2">
+        {problem}
+        {canUndoDelete ? <DeletedMessage onUndo={() => void handleUndoDelete(deleted)} /> : null}
+      </div>
     ) : null;
 
   return (
@@ -362,16 +397,13 @@ export const KanbanBoard = ({
           isReadOnly={plan.list !== null}
           onEdit={handleEditCard}
           onMove={handleMoveCard}
-          onDelete={(cardId) => {
-            handleDeleteCard(cardId);
-            handleCloseCard();
-          }}
+          onDelete={handleDeleteCard}
           onClose={handleCloseCard}
         >
-          {problem}
+          {messages}
         </CardDetails>
       ) : (
-        problem
+        messages
       )}
     </div>
   );

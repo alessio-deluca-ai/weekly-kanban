@@ -54,6 +54,8 @@ Your open Linear tasks appear on your boards, below your own cards, in the colum
 
 The AI can only read the tasks. The line at the top of the chat always says what it sees.
 
+To open a task in the Linear desktop app instead of a browser tab, set `LINEAR_OPEN_IN_APP=1` in `.env` and start the app again. The Linear app must be installed: without it, a click does nothing or shows a message of the browser.
+
 To try it without a key, set `LINEAR_DEMO=1` in `.env`. The boards then show invented tasks, inside a dashed line:
 
 ![A board with cards and invented Linear tasks](docs/linear-tasks.png)
@@ -76,6 +78,8 @@ Google can take some hours to pass on a change to this address. "Refresh" shows 
 `LINEAR_DEMO=1` also shows an invented calendar instead of yours.
 
 ## Undo
+
+After you delete a card, "Card deleted" has an "Undo" button for 10 seconds. It puts the card back in its place, with its date and details, and keeps what else you changed on this page. If the board changed somewhere else, such as in another browser tab, it changes nothing and says so.
 
 After the AI changes a board, "Undo AI change" brings it back exactly as it was. It is offered until you change something yourself or leave the page.
 

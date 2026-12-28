@@ -140,6 +140,11 @@ def is_demo() -> bool:
     return os.environ.get("LINEAR_DEMO") == "1"
 
 
+def app_url(url: str) -> str:
+    """The same page in the Linear app. The url is already checked to be on linear.app."""
+    return "linear" + url.removeprefix("https")
+
+
 def fetch_tasks() -> list[Task]:
     """All open tasks, page by page."""
     key = api_key()
@@ -193,4 +198,6 @@ def read_tasks(user: CurrentUser, response: Response) -> LinearTasks:
         tasks = open_tasks()
     except LinearError as error:
         raise HTTPException(status_code=502, detail=str(error)) from None
+    if os.environ.get("LINEAR_OPEN_IN_APP") == "1":
+        tasks = [task.model_copy(update={"url": app_url(task.url)}) for task in tasks]
     return LinearTasks(demo=is_demo(), tasks=tasks)

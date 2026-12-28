@@ -12,7 +12,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/app/layout.tsx`: page metadata and the font (Manrope), fetched from Google at build time
 - `src/app/icon.svg`, `icon.png` (32), `apple-icon.png` (180), `favicon.ico` (16 and 32): the icons for small sizes. NextJS adds them to the page by their names
 - `src/app/globals.css`: the color scheme and the only sizes there are. Use these rather than hardcoded values
-- `src/lib/kanban.ts`: data types, `moveCard` and `createId`
+- `src/lib/kanban.ts`: data types, `moveCard`, `removeCard`, `putBackCard` and `createId`
 - `src/lib/dropTarget.ts`: picks the column or card a dragged card is dropped on
 - `src/lib/useBoardId.ts`: the open board, read from the page address (`#/boards/<id>`). Anything else means the board list
 - `src/lib/api.ts`: board and chat requests. Throws `UnauthorizedError` on a 401, and `ApiError` with a message for the user on other errors
@@ -21,7 +21,8 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/lib/weekPlaces.ts`: the type of a place (a day, Late or No date) with all that is in it
 - `src/lib/useView.ts`: Board or Week, and the week as columns or as a list, remembered for each board in `localStorage`
 - `src/lib/useChatOpen.ts`: whether the chat is open, remembered in the same way. Closed at first
-- `src/lib/useDragSensors.ts`: how a drag starts
+- `src/lib/useDeletedCard.ts`, `src/components/DeletedMessage.tsx`: the card deleted last and its Undo, for 10 seconds
+- `src/lib/useDragSensors.ts`: how a drag starts, and what is under the pointer when it ends
 - `src/lib/dates.ts`, `src/lib/useToday.ts`: days on the browser's clock, which decides if a card is late
 - `src/lib/useLinearTasks.ts`: loads the Linear tasks on opening, on switching them on and on Refresh, never by itself. Remembers the switch for each board in `localStorage`
 - `src/lib/useCalendar.ts`: the same for the calendar, for the week on the screen
@@ -71,7 +72,8 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - Linear tasks are never part of `BoardData`, so they are not saved or used as drop targets. The page tells the server only whether the switch is on, and the server gives the tasks to the AI. Chat messages from when it was on are not sent. The same goes for calendar events, where the page sends only its time zone while it is off. A card dropped on one goes to the end of the user's own cards.
 - An open edit form starts again if the text of its card changes, so old text is never saved over it.
 - The whole card is the drag handle. A mouse drag starts after 6px of movement, so a click still opens the card. A touch drag starts after a short press, so a swipe still scrolls.
-- The pointer decides where a card is dropped, not the corners of the dragged card.
+- The pointer decides where a card is dropped, not the corners of the dragged card. dnd-kit only knows the target it drew last, so `useDragSensors.ts` draws each movement at once and counts the release as a movement. Use `dropTarget(event)`, not `event.over`, which is one drawing behind.
+- Undo of a deleted card goes through `/undo`, which refuses if the server has another board than the screen. It also ends "Undo AI change", "Undo plan" and an open plan, as those would take the card away again.
 - Keyboard dragging is not set up.
 - Safari skips buttons and links on Tab unless they have a `tabIndex`, so they have one.
 

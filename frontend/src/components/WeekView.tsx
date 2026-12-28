@@ -17,7 +17,7 @@ import type { BoardData, Column } from "@/lib/kanban";
 import { matchColumn } from "@/lib/linearMatch";
 import type { Load } from "@/lib/plan";
 import { dropAnimation } from "@/lib/reducedMotion";
-import { useDragSensors } from "@/lib/useDragSensors";
+import { dropTarget, useDragSensors } from "@/lib/useDragSensors";
 import type { WeekLayout } from "@/lib/useView";
 import { LATE, NO_DATE, weekDays, weekPlace, whyBlocked } from "@/lib/week";
 import type { WeekPlace } from "@/lib/weekPlaces";
@@ -99,10 +99,10 @@ export const WeekView = ({
   const findPlace: CollisionDetection = (args) =>
     pointerWithin(args).filter(({ id }) => places.includes(id as string));
 
-  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+  const handleDragEnd = (event: DragEndEvent) => {
     setActiveCardId(null);
-    const cardId = active.id as string;
-    const place = over?.id as string | undefined;
+    const cardId = event.active.id as string;
+    const place = dropTarget(event);
     const column = board.columns.find(({ cardIds }) => cardIds.includes(cardId));
     if (!place || !column || whyBlocked(place, isLast(column))) {
       return;

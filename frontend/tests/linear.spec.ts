@@ -95,6 +95,40 @@ test.describe("Linear tasks on the board", () => {
     await expect(page).toHaveURL(/#\/boards\/1$/);
   });
 
+  test("open the Linear app, and never a tab, if the server says so", async ({ page, context }) => {
+    const url = "linear://linear.app/test/issue/TST-1";
+    await showTasks(page, () => [invented({ url })]);
+    // Sees where the page goes, and keeps the real app closed.
+    await page.addInitScript(() => {
+      const opened: string[] = [];
+      Object.assign(window, { opened });
+      const { navigation } = window as unknown as { navigation: EventTarget };
+      navigation.addEventListener("navigate", (event) => {
+        const { url } = (event as Event & { destination: { url: string } }).destination;
+        if (url.startsWith("linear:")) {
+          opened.push(url);
+          event.preventDefault();
+        }
+      });
+    });
+    await page.reload();
+    const link = task(page, "TST-1").getByRole("link");
+    await expect(link).toHaveAttribute("href", url);
+    await expect(link).not.toHaveAttribute("target");
+    await link.click();
+    await link.click({ modifiers: ["ControlOrMeta"] });
+    await link.click({ modifiers: ["Shift"] });
+    await link.click({ button: "middle" });
+    await link.press("Enter");
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened))
+      .toEqual(Array(5).fill(url));
+    // A tab would need a moment to open.
+    await page.waitForTimeout(500);
+    expect(context.pages()).toHaveLength(1);
+    await expect(page).toHaveURL(/#\/boards\/1$/);
+  });
+
   test("cannot be dragged, edited or deleted", async ({ page }) => {
     const shown = task(page, "DEMO-5");
     const { start, end } = await boxes(shown, column(page, "col-review"));
