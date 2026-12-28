@@ -22,6 +22,8 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/lib/dates.ts`, `src/lib/useToday.ts`: days on the browser's clock, which decides if a card is late
 - `src/lib/useLinearTasks.ts`: loads the Linear tasks on opening, on switching them on and on Refresh, never by itself. Remembers the switch for each board in `localStorage`
 - `src/lib/useCalendar.ts`: the same for the calendar, for the week on the screen
+- `src/lib/usePlan.ts`: the steps of "Plan my week" and what the user chose in the list. Only `accept` changes the board, and the board is locked while the list is open
+- `src/lib/plan.ts`: the sums for each day, and which proposals do not fit
 - `src/lib/linearMatch.ts`: picks the column for a Linear status, by name, then by type, then the first column
 - `src/test/board.ts`: sample board for unit tests
 - `src/components/App.tsx`: checks `/api/me`, then shows the login form, the board list or a board. Handles log out
@@ -32,6 +34,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/components/KanbanBoard.tsx`: the change handlers, the drag context, and the loading and error states
 - `src/components/WeekView.tsx`, `WeekColumn.tsx`, `WeekNavigation.tsx`: the weekly view, with its own drag context
 - `src/components/BoardToolbar.tsx`: Board or Week, Undo, the search box, the Linear and Calendar switches, Refresh button and messages
+- `src/components/PlanPanel.tsx`: the list of proposals, in place of the chat
 - `src/components/CalendarEvents.tsx`: the calendar events of one day, as text only
 - `src/components/LinearCard.tsx`: one Linear task, a link that opens it in a new tab
 - `src/components/DueDate.tsx`, `src/components/DueDateField.tsx`: show and edit a due date
@@ -70,7 +73,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `LIVE=1 npm run test:e2e`: only the tests tagged `@live`, which call the real AI and cost a little
 - `npm run test:e2e`: Playwright, files in `tests/`. Builds the image and runs it as a throwaway container on port 8001 with an empty database and invented Linear tasks, so the real board and tasks are never touched. To run two parts at the same time, give each its own `E2E_PORT` and `--output`, and use `--shard`. A new Playwright version needs `npx playwright install chromium`
 
-Tests find elements through `data-testid="column-<id>"` and `data-testid="card-<id>"`. Linear tasks have `data-testid="task-<ID>"`, week columns `data-testid="week-<late, day or none>"`, and calendar events `data-testid="event"`.
+Tests find elements through `data-testid="column-<id>"` and `data-testid="card-<id>"`. Linear tasks have `data-testid="task-<ID>"`, week columns `data-testid="week-<late, day or none>"`, calendar events `data-testid="event"`, and rows of a plan `data-testid="proposal-<id>"` and `data-testid="planned-<id>"`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

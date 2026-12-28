@@ -10,6 +10,15 @@ export const localDay = (time: Date) =>
 export const browserTimeZone = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+/** A YYYY-MM-DD day as text, such as Mon 28 Dec. */
+export const shortDay = (day: string) => {
+  const [year, month, date] = day.split("-").map(Number);
+  const time = new Date(year, month - 1, date);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    time.toLocaleDateString("en-GB", options);
+  return `${part({ weekday: "short" })} ${part({ day: "numeric", month: "short" })}`;
+};
+
 /** A YYYY-MM-DD day as text, such as 28 Dec 2026. */
 export const formatDay = (day: string) => {
   const [year, month, date] = day.split("-").map(Number);

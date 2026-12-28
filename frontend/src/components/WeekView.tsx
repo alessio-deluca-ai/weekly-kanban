@@ -13,9 +13,10 @@ import { LinearCard } from "@/components/LinearCard";
 import { WeekColumn } from "@/components/WeekColumn";
 import { WeekNavigation } from "@/components/WeekNavigation";
 import type { CalendarEvent, LinearTask } from "@/lib/api";
-import { formatDay } from "@/lib/dates";
+import { formatDay, shortDay } from "@/lib/dates";
 import type { BoardData, CardFields, Column } from "@/lib/kanban";
 import { matchColumn } from "@/lib/linearMatch";
+import type { Load } from "@/lib/plan";
 import { useDragSensors } from "@/lib/useDragSensors";
 import {
   addDays,
@@ -26,8 +27,6 @@ import {
   weekPlace,
   whyBlocked,
 } from "@/lib/week";
-
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 type WeekViewProps = {
   board: BoardData;
@@ -42,6 +41,10 @@ type WeekViewProps = {
   events: CalendarEvent[];
   /** The board is read-only while the AI works. */
   isLocked: boolean;
+  /** The free and planned time of each day while a plan is open, which also locks the
+   * cards. */
+  loads: Record<string, Load> | null;
+  onPlan: (() => void) | null;
   onEditCard: (cardId: string, fields: CardFields) => void;
   onDeleteCard: (columnId: string, cardId: string) => void;
 };
@@ -56,6 +59,8 @@ export const WeekView = ({
   onMonday,
   events,
   isLocked,
+  loads,
+  onPlan,
   onEditCard,
   onDeleteCard,
 }: WeekViewProps) => {
@@ -66,10 +71,7 @@ export const WeekView = ({
   const days = weekDays(monday);
   const places = [
     { place: LATE, title: "Late" },
-    ...days.map((day, index) => ({
-      place: day,
-      title: `${WEEKDAYS[index]} ${formatDay(day).replace(/ \d+$/, "")}`,
-    })),
+    ...days.map((day) => ({ place: day, title: shortDay(day) })),
     { place: NO_DATE, title: "No date" },
   ];
 
@@ -133,6 +135,8 @@ export const WeekView = ({
         onBefore={() => onMonday(addDays(monday, -7))}
         onAfter={() => onMonday(addDays(monday, 7))}
         onThisWeek={() => onMonday(thisMonday)}
+        isLocked={isLocked || loads !== null}
+        onPlan={days[6] < today ? null : onPlan}
       />
       <DndContext
         sensors={sensors}
@@ -160,6 +164,7 @@ export const WeekView = ({
                 title={title}
                 isToday={place === today}
                 isNarrow={isNarrow(shown)}
+                load={loads?.[place] ?? null}
                 events={events.filter(({ day }) => day === place)}
                 count={own.length + linear.length}
                 cardIds={own.map(({ card }) => card.id)}
@@ -174,7 +179,8 @@ export const WeekView = ({
                     card={card}
                     columnTitle={column.title}
                     today={isLast(column) ? null : today}
-                    canDrag={!isSearching}
+                    canDrag={!isSearching && !loads}
+                    isReadOnly={loads !== null}
                     onEdit={onEditCard}
                     onDelete={(cardId) => onDeleteCard(column.id, cardId)}
                   />

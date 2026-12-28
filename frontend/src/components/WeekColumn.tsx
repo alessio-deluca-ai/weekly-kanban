@@ -4,6 +4,7 @@ import { SortableContext } from "@dnd-kit/sortable";
 import type { ReactNode } from "react";
 import { CalendarEvents } from "@/components/CalendarEvents";
 import type { CalendarEvent } from "@/lib/api";
+import { formatMinutes, type Load } from "@/lib/plan";
 
 type WeekColumnProps = {
   /** "late", "none" or a day. */
@@ -12,6 +13,8 @@ type WeekColumnProps = {
   isToday: boolean;
   /** A strip with only its title, which still takes a drop. */
   isNarrow: boolean;
+  /** The free and planned time, while a plan is open. */
+  load: Load | null;
   events: CalendarEvent[];
   count: number;
   cardIds: string[];
@@ -29,6 +32,7 @@ export const WeekColumn = ({
   title,
   isToday,
   isNarrow,
+  load,
   events,
   count,
   cardIds,
@@ -56,7 +60,7 @@ export const WeekColumn = ({
     >
       <div
         className={clsx(
-          "flex flex-wrap items-center gap-x-2 gap-y-1 px-1",
+          "flex flex-wrap items-center gap-x-1 gap-y-1 px-1",
           isNarrow ? "sm:py-1" : "border-b-2 border-[var(--line)] pb-2"
         )}
       >
@@ -75,6 +79,21 @@ export const WeekColumn = ({
           </span>
         ) : null}
       </div>
+      {load ? (
+        <dl
+          className={clsx(
+            "grid grid-cols-[auto_1fr] gap-x-1 whitespace-nowrap border-b border-[var(--line)] px-1 py-1.5 text-xs",
+            load.planned > load.free
+              ? "font-semibold text-[var(--error)]"
+              : "text-[var(--text-muted)]"
+          )}
+        >
+          <dt>Free</dt>
+          <dd>{formatMinutes(load.free)}</dd>
+          <dt>Planned</dt>
+          <dd>{formatMinutes(load.planned)}</dd>
+        </dl>
+      ) : null}
       {blocked ? (
         <p className="px-1 pt-2 text-xs font-semibold text-[var(--error)]">{blocked}</p>
       ) : null}
