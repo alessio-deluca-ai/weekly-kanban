@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import clsx from "clsx";
 import {
   DndContext,
@@ -12,7 +12,7 @@ import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { LinearCard } from "@/components/LinearCard";
 import { WeekColumn } from "@/components/WeekColumn";
 import { WeekNavigation } from "@/components/WeekNavigation";
-import type { LinearTask } from "@/lib/api";
+import type { CalendarEvent, LinearTask } from "@/lib/api";
 import { formatDay } from "@/lib/dates";
 import type { BoardData, CardFields, Column } from "@/lib/kanban";
 import { matchColumn } from "@/lib/linearMatch";
@@ -36,6 +36,10 @@ type WeekViewProps = {
   isFound: (item: { title: string }) => boolean;
   isSearching: boolean;
   today: string;
+  /** The Monday of the week to show. */
+  monday: string;
+  onMonday: (monday: string) => void;
+  events: CalendarEvent[];
   /** The board is read-only while the AI works. */
   isLocked: boolean;
   onEditCard: (cardId: string, fields: CardFields) => void;
@@ -48,17 +52,17 @@ export const WeekView = ({
   isFound,
   isSearching,
   today,
+  monday,
+  onMonday,
+  events,
   isLocked,
   onEditCard,
   onDeleteCard,
 }: WeekViewProps) => {
-  // No choice means the week of today, also after midnight on Sunday.
-  const [chosenMonday, setChosenMonday] = useState<string | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const sensors = useDragSensors();
 
   const thisMonday = mondayOf(today);
-  const monday = chosenMonday ?? thisMonday;
   const days = weekDays(monday);
   const places = [
     { place: LATE, title: "Late" },
@@ -104,17 +108,31 @@ export const WeekView = ({
     }
   };
 
-  const showWeek = (next: string) =>
-    setChosenMonday(next === thisMonday ? null : next);
+  const columns = places.map(({ place, title }) => ({
+    place,
+    title,
+    own: cards.filter(
+      ({ card, column }) => weekPlace(card.dueDate, isLast(column), today) === place
+    ),
+    linear: linearCards.filter(
+      ({ task, column }) => weekPlace(task.dueDate, isLast(column), today) === place
+    ),
+  }));
+  // Late and No date only take room if they have cards.
+  const isNarrow = ({ place, own, linear }: (typeof columns)[number]) =>
+    (place === LATE || place === NO_DATE) && own.length + linear.length === 0;
+  const widths = columns
+    .map((column) => (isNarrow(column) ? "2.75rem" : "minmax(auto,1fr)"))
+    .join(" ");
 
   return (
     <>
       <WeekNavigation
         title={`${formatDay(days[0])} to ${formatDay(days[6])}`}
         isThisWeek={monday === thisMonday}
-        onBefore={() => showWeek(addDays(monday, -7))}
-        onAfter={() => showWeek(addDays(monday, 7))}
-        onThisWeek={() => setChosenMonday(null)}
+        onBefore={() => onMonday(addDays(monday, -7))}
+        onAfter={() => onMonday(addDays(monday, 7))}
+        onThisWeek={() => onMonday(thisMonday)}
       />
       <DndContext
         sensors={sensors}
@@ -126,27 +144,23 @@ export const WeekView = ({
         <section
           aria-label="Week"
           inert={isLocked}
+          style={{ "--week-columns": widths } as CSSProperties}
           className={clsx(
-            "grid flex-1 gap-3 p-4 transition-opacity",
-            "sm:min-h-0 sm:auto-cols-[minmax(208px,1fr)] sm:grid-flow-col sm:grid-rows-[minmax(0,1fr)] sm:overflow-x-auto",
+            "grid flex-1 gap-2 p-4 transition-opacity",
+            "sm:min-h-0 sm:grid-cols-[var(--week-columns)] sm:grid-rows-[minmax(0,1fr)] sm:overflow-x-auto",
             isLocked && "opacity-75"
           )}
         >
-          {places.map(({ place, title }) => {
-            const own = cards.filter(
-              ({ card, column }) =>
-                weekPlace(card.dueDate, isLast(column), today) === place
-            );
-            const linear = linearCards.filter(
-              ({ task, column }) =>
-                weekPlace(task.dueDate, isLast(column), today) === place
-            );
+          {columns.map((shown) => {
+            const { place, title, own, linear } = shown;
             return (
               <WeekColumn
                 key={place}
                 place={place}
                 title={title}
                 isToday={place === today}
+                isNarrow={isNarrow(shown)}
+                events={events.filter(({ day }) => day === place)}
                 count={own.length + linear.length}
                 cardIds={own.map(({ card }) => card.id)}
                 blocked={

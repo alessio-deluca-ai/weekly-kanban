@@ -17,8 +17,10 @@ def database(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def no_linear_settings(monkeypatch):
-    """No test can read the user's real tasks."""
+def no_private_settings(monkeypatch):
+    """No test can read the user's real tasks or calendar."""
+    monkeypatch.delenv("GOOGLE_CALENDAR_ICS_URL", raising=False)
+    monkeypatch.delenv("FREE_TIME_HOURS", raising=False)
     monkeypatch.delenv("LINEAR_API_KEY", raising=False)
     monkeypatch.delenv("LINEAR_DEMO", raising=False)
 

@@ -26,10 +26,12 @@ import { findDropTarget } from "@/lib/dropTarget";
 import { createId, moveCard, type CardFields } from "@/lib/kanban";
 import { matchColumn } from "@/lib/linearMatch";
 import { useBoard } from "@/lib/useBoard";
+import { useCalendar } from "@/lib/useCalendar";
 import { useDragSensors } from "@/lib/useDragSensors";
 import { useLinearTasks } from "@/lib/useLinearTasks";
 import { useToday } from "@/lib/useToday";
 import { useView } from "@/lib/useView";
+import { mondayOf } from "@/lib/week";
 
 type KanbanBoardProps = {
   boardId: number;
@@ -56,6 +58,13 @@ export const KanbanBoard = ({
   const linear = useLinearTasks(boardId, onSessionExpired);
   const today = useToday();
   const [view, setView] = useView(boardId);
+  // No choice means the week of today, also after midnight on Sunday.
+  const [chosenMonday, setChosenMonday] = useState<string | null>(null);
+  const thisMonday = mondayOf(today);
+  const monday = chosenMonday ?? thisMonday;
+  const calendar = useCalendar(boardId, monday, onSessionExpired);
+  // The chat also asks for a calendar with a problem, which may be over by now.
+  const sees = { linear: linear.isOn, calendar: calendar.isOn };
   const [search, setSearch] = useState("");
   const [isChatOpen, setIsChatOpen] = useState(() => window.innerWidth >= 1280);
   // The board is read-only while the AI works or a change is undone, so neither
@@ -171,12 +180,15 @@ export const KanbanBoard = ({
         question,
         history,
         today,
-        linear.isOn
+        sees
       );
       if (answer.board && answer.previous) {
         showAiChange({ board: answer.board, previous: answer.previous });
       }
-      return answer.reply;
+      if (calendar.isOn && Boolean(answer.calendarProblem) !== Boolean(calendar.problem)) {
+        calendar.refresh();
+      }
+      return answer;
     } catch (cause) {
       if (cause instanceof UnauthorizedError) {
         onSessionExpired();
@@ -247,6 +259,7 @@ export const KanbanBoard = ({
           search={search}
           onSearch={setSearch}
           linear={linear}
+          calendar={calendar}
           onUndo={aiChange && !isLocked ? () => void handleUndo(aiChange) : null}
         />
         {view === "week" ? (
@@ -256,6 +269,9 @@ export const KanbanBoard = ({
             isFound={isFound}
             isSearching={query !== ""}
             today={today}
+            monday={monday}
+            onMonday={(next) => setChosenMonday(next === thisMonday ? null : next)}
+            events={calendar.events}
             isLocked={isLocked}
             onEditCard={handleEditCard}
             onDeleteCard={handleDeleteCard}
@@ -313,7 +329,8 @@ export const KanbanBoard = ({
 
       <ChatSidebar
         isOpen={isChatOpen}
-        seesLinear={linear.isOn}
+        sees={sees}
+        calendarProblem={calendar.isOn ? calendar.problem : ""}
         onClose={() => setIsChatOpen(false)}
         onAsk={handleAsk}
       />

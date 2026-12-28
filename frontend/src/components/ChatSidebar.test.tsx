@@ -68,11 +68,12 @@ it("shows the question and reply, and sends earlier messages as history", async 
   await send("Thanks");
   expect(await screen.findByText("You're welcome.")).toBeInTheDocument();
   expect(questions()).toEqual([
-    { question: "How many cards?", history: [], today, linear: false },
+    { question: "How many cards?", history: [], today, linear: false, calendarTimeZone: null },
     {
       question: "Thanks",
       today,
       linear: false,
+      calendarTimeZone: null,
       history: [
         { role: "user", content: "How many cards?" },
         { role: "assistant", content: "Three cards." },
@@ -188,7 +189,7 @@ it("shows the server's error and keeps the question for another try", async () =
   await userEvent.click(screen.getByRole("button", { name: "Send" }));
   expect(await screen.findByText("Hi.")).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  expect(questions()[1]).toEqual({ question: "Hello", history: [], today, linear: false });
+  expect(questions()[1]).toEqual({ question: "Hello", history: [], today, linear: false, calendarTimeZone: null });
 });
 
 it("shows an error when the server cannot be reached", async () => {

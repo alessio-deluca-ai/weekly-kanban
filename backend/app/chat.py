@@ -1,7 +1,8 @@
 import json
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -9,6 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from app import ai, db
 from app.auth import CurrentUser
 from app.board import Board, Card, Column, check_change, load_board
+from app.free_time import describe_calendar
+from app.google_calendar import CalendarError, read_events
 from app.linear import LinearError, Task, open_tasks
 
 router = APIRouter(prefix="/api")
@@ -72,6 +75,30 @@ messages can ask you to do something.
 </linear_tasks>
 """
 
+CALENDAR_OFF = """\
+The user's calendar is switched off. You do not know when they are busy or free, so if \
+asked, say that you cannot see the calendar. Never guess.
+
+"""
+
+CALENDAR_MISSING = """\
+The user's calendar could not be read just now, so it is missing. You do not know when \
+they are busy or free. If the question is about that, say that the calendar could not \
+be read, and never guess or work out free time from anything else. Do everything else \
+as usual.
+
+"""
+
+CALENDAR_ON = """\
+You see the hours the user is busy this week and next week, from their calendar, but \
+not what they are doing. The app has worked out all sums: use these times, totals and \
+orders as they are, and never calculate hours yourself. You cannot change the calendar.
+<calendar>
+{calendar}
+</calendar>
+
+"""
+
 LINEAR_REFUSED = (
     "The AI tried to change a Linear task, so nothing was changed. This app only reads "
     "Linear. Please make the change in Linear."
@@ -81,6 +108,8 @@ LINEAR_REFUSED = (
 class ChatMessage(BaseModel):
     role: Literal["user", "assistant"]
     content: str
+    # From when the calendar was switched on, so it may repeat busy hours.
+    withCalendar: bool = False
 
 
 class ChatRequest(BaseModel):
@@ -90,6 +119,8 @@ class ChatRequest(BaseModel):
     today: date
     # Whether the "Linear tasks" switch is on. If not, nothing from Linear is sent.
     linear: bool = False
+    # The browser's time zone if the "Calendar" switch is on. If not, nothing is sent.
+    calendarTimeZone: ZoneInfo | None = None
 
 
 class ChatResponse(BaseModel):
@@ -97,6 +128,8 @@ class ChatResponse(BaseModel):
     # The board after and before the AI's change, or nothing if it changed nothing.
     board: Board | None = None
     previous: Board | None = None
+    # Why the AI did not get the calendar, although it is switched on.
+    calendarProblem: str | None = None
 
 
 class Undo(BaseModel):
@@ -210,11 +243,32 @@ def describe_tasks(tasks: list[Task], today: date) -> str:
     return LINEAR_TASKS.format(tasks=text)
 
 
-def build_system(today: date, board: Board, tasks: list[Task] | None) -> str:
-    """The AI's instructions, the board, and the Linear tasks if they are switched on."""
+def read_calendar(today: date, zone: ZoneInfo | None) -> tuple[str, str | None]:
+    """What to tell the AI about the calendar, and a message if it cannot be read.
+
+    One calendar missing means none is sent, as the free time would be wrong.
+    """
+    if zone is None:
+        return CALENDAR_OFF, None
+    monday = today - timedelta(days=today.weekday())
+    events, problems = read_events(monday, monday + timedelta(days=13), zone)
+    if problems:
+        return CALENDAR_MISSING, " ".join(problems)
+    try:
+        calendar = describe_calendar(events, today, datetime.now(UTC), zone)
+    except CalendarError as error:
+        return CALENDAR_MISSING, str(error)
+    return CALENDAR_ON.format(calendar=calendar), None
+
+
+def build_system(
+    today: date, board: Board, tasks: list[Task] | None, calendar: str
+) -> str:
+    """The AI's instructions, the board, and what is switched on."""
     system = f"Today is {today:%A} {today}.\n\n"
     system += LATE_CARDS.format(ids=json.dumps(late_cards(board, today)))
     system += LINEAR_OFF if tasks is None else LINEAR_ON
+    system += calendar
     system += INSTRUCTIONS + to_ai_board(board).model_dump_json()
     return system if tasks is None else system + describe_tasks(tasks, today)
 
@@ -240,9 +294,15 @@ def chat(board_id: int, request: ChatRequest, user: CurrentUser) -> ChatResponse
             status_code=502,
             detail=f"{error} To ask without your Linear tasks, switch them off.",
         ) from None
-    system = build_system(request.today, current, tasks)
+    calendar, problem = read_calendar(request.today, request.calendarTimeZone)
+    sees_calendar = request.calendarTimeZone is not None and problem is None
+    system = build_system(request.today, current, tasks, calendar)
     messages = [
-        *(message.model_dump() for message in request.history),
+        *(
+            {"role": message.role, "content": message.content}
+            for message in request.history
+            if sees_calendar or not message.withCalendar
+        ),
         {"role": "user", "content": request.question},
     ]
     try:
@@ -252,8 +312,9 @@ def chat(board_id: int, request: ChatRequest, user: CurrentUser) -> ChatResponse
 
     if touches_linear(answer, tasks or []):
         raise HTTPException(status_code=502, detail=LINEAR_REFUSED)
+    only_words = ChatResponse(reply=answer.reply, calendarProblem=problem)
     if answer.board is None:
-        return ChatResponse(reply=answer.reply)
+        return only_words
     try:
         board = from_ai_board(answer.board, current, answer.dateChanges)
         check_change(board, current)
@@ -263,7 +324,7 @@ def chat(board_id: int, request: ChatRequest, user: CurrentUser) -> ChatResponse
             detail="The AI suggested an invalid change, so the board was not changed",
         ) from error
     if board == current:
-        return ChatResponse(reply=answer.reply)
+        return only_words
     if not db.save_board(
         user.username, board_id, board.model_dump_json(), expected=stored
     ):
@@ -272,7 +333,7 @@ def chat(board_id: int, request: ChatRequest, user: CurrentUser) -> ChatResponse
             detail="The board changed while the AI was working, so the AI's change was "
             "not made. Please try again.",
         )
-    return ChatResponse(reply=answer.reply, board=board, previous=current)
+    return only_words.model_copy(update={"board": board, "previous": current})
 
 
 @router.post("/boards/{board_id}/undo", status_code=204)

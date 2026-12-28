@@ -1,3 +1,4 @@
+import { browserTimeZone } from "@/lib/dates";
 import type { BoardData } from "@/lib/kanban";
 
 export type BoardSummary = {
@@ -10,6 +11,8 @@ export type NamedBoard = BoardSummary & { board: BoardData };
 export type ChatMessage = {
   role: "user" | "assistant";
   content: string;
+  /** From when the calendar was switched on. The server leaves it out if it must. */
+  withCalendar?: true;
 };
 
 export type ChatReply = {
@@ -17,6 +20,8 @@ export type ChatReply = {
   /** The board after and before the AI's change, or null if it changed nothing. */
   board: BoardData | null;
   previous: BoardData | null;
+  /** Why the AI did not get the calendar, although it is switched on. */
+  calendarProblem: string | null;
 };
 
 /** The board after a change by the AI, and before it. */
@@ -36,6 +41,25 @@ export type LinearTasks = {
   demo: boolean;
   tasks: LinearTask[];
 };
+
+export type CalendarEvent = {
+  /** A day as YYYY-MM-DD, on the clock of this browser. */
+  day: string;
+  /** Such as "14:30", "All day" or "Until 01:30". */
+  time: string;
+  title: string;
+};
+
+export type CalendarWeek = {
+  demo: boolean;
+  /** In time order. An event is there once for each day it covers. */
+  events: CalendarEvent[];
+  /** What is wrong, if anything. */
+  problems: string[];
+};
+
+/** What the AI may see besides the cards. The server reads both itself. */
+export type AISight = { linear: boolean; calendar: boolean };
 
 export class UnauthorizedError extends Error {}
 
@@ -94,6 +118,15 @@ export const getLinearStatus = async (): Promise<{ isSetUp: boolean }> =>
 export const getLinearTasks = async (): Promise<LinearTasks> =>
   (await request("/api/linear", { cache: "no-store" })).json();
 
+/** Whether there is a calendar address or demo mode. */
+export const getCalendarStatus = async (): Promise<{ isSetUp: boolean }> =>
+  (await request("/api/calendar/status")).json();
+
+export const getCalendarWeek = async (monday: string): Promise<CalendarWeek> => {
+  const query = new URLSearchParams({ monday, timeZone: browserTimeZone() });
+  return (await request(`/api/calendar?${query}`, { cache: "no-store" })).json();
+};
+
 export const getBoard = async (id: number): Promise<NamedBoard> =>
   (await request(boardPath(id))).json();
 
@@ -106,15 +139,15 @@ export const sendChat = async (
   question: string,
   history: ChatMessage[],
   today: string,
-  /** Whether the AI may see the Linear tasks. The server reads them itself. */
-  linear: boolean
+  sees: AISight
 ): Promise<ChatReply> =>
   (
     await sendJson(`${boardPath(id)}/chat`, "POST", {
       question,
       history,
       today,
-      linear,
+      linear: sees.linear,
+      calendarTimeZone: sees.calendar ? browserTimeZone() : null,
     })
   ).json();
 

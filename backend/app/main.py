@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import auth, board, chat, db, linear
+from app import auth, board, chat, db, google_calendar, linear
 
 STATIC_DIR = Path(__file__).parents[2] / "frontend" / "out"
 
@@ -28,6 +28,7 @@ app.include_router(auth.router)
 app.include_router(board.router)
 app.include_router(chat.router)
 app.include_router(linear.router)
+app.include_router(google_calendar.router)
 
 
 @app.exception_handler(OverflowError)

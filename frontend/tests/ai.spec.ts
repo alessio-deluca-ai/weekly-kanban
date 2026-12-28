@@ -19,6 +19,13 @@ const undo = (page: Page) => page.getByRole("button", { name: "Undo AI change" }
 const panel = (page: Page) => page.getByRole("complementary", { name: "AI assistant" });
 
 test.describe("what the AI sees", () => {
+  // calendar.spec.ts has the tests with a calendar.
+  test.beforeEach(({ page }) =>
+    page.route("**/api/calendar/status", (route) =>
+      route.fulfill({ json: { isSetUp: false } })
+    )
+  );
+
   test("the panel and the question follow the Linear switch", async ({ page }) => {
     await openSeedBoard(page);
     await expect(tasks(page)).toHaveCount(12);
