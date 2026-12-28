@@ -57,6 +57,7 @@ const RenameForm = ({ name, onSave, onCancel }: RenameFormProps) => {
       />
       <div className="flex gap-2">
         <button
+          tabIndex={0}
           type="submit"
           disabled={!draft.trim()}
           className={mainButtonClass}
@@ -64,6 +65,7 @@ const RenameForm = ({ name, onSave, onCancel }: RenameFormProps) => {
           Save
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={onCancel}
           className={quietButtonClass}
@@ -143,7 +145,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
   return (
     <div className="flex min-h-dvh flex-col">
       <Header title="Kanban Studio" onLogout={onLogout} />
-      <main className="flex flex-col gap-4 p-4">
+      <main className="flex flex-col gap-4 px-4 pb-6 pt-2 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-[var(--text)]">
             Your boards
@@ -158,6 +160,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
               className={`${inputClass} sm:w-[256px]`}
             />
             <button
+              tabIndex={0}
               type="submit"
               disabled={isBusy || !name.trim()}
               className={mainButtonClass}
@@ -176,6 +179,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
         {boards === null ? (
           error ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => run(load)}
               className={`self-start ${mainButtonClass}`}
@@ -196,7 +200,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
             {boards.map((board) => (
               <li
                 key={board.id}
-                className="flex min-h-[96px] items-start gap-1 rounded-lg border border-[var(--line)] bg-[var(--card)] p-3 shadow-[var(--shadow-card)] transition hover:shadow-[var(--shadow-card-hover)]"
+                className="flex min-h-[96px] items-start gap-1 rounded-lg border border-[var(--line)] bg-[var(--card)] p-3"
               >
                 {open?.id === board.id && open.action === "rename" ? (
                   <RenameForm
@@ -214,6 +218,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                     </p>
                     <div className="flex gap-2">
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => change(() => deleteBoard(board.id))}
                         className={dangerButtonClass}
@@ -221,6 +226,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                         Delete board
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => setOpen(null)}
                         autoFocus
@@ -233,6 +239,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                 ) : (
                   <>
                     <a
+                      tabIndex={0}
                       href={boardUrl(board.id)}
                       className="min-w-0 flex-1 self-stretch break-words text-base font-semibold text-[var(--text)] transition hover:underline"
                     >
@@ -240,6 +247,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                     </a>
                     <div className="-mr-2 -mt-2 flex shrink-0 max-sm:gap-2">
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => setOpen({ id: board.id, action: "rename" })}
                         disabled={isBusy}
@@ -250,6 +258,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                         <PencilIcon />
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => setOpen({ id: board.id, action: "delete" })}
                         disabled={isBusy}

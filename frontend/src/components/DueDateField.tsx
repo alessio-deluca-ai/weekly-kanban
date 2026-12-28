@@ -20,6 +20,7 @@ export const DueDateField = ({ value, onChange }: DueDateFieldProps) => (
     </label>
     {value ? (
       <button
+        tabIndex={0}
         type="button"
         onClick={() => onChange("")}
         className={quietButtonClass}

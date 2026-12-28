@@ -4,22 +4,27 @@
   color-scheme: dark;
   --background: #121212;
   --panel: #181818;
-  --card: #242424;
-  /* The selected tab, and what is under the mouse. */
-  --hover: #343434;
+  --card: #1f1f1f;
+  /* A card under the mouse. */
+  --card-hover: #262626;
+  /* A button under the mouse. */
+  --hover: #2e2e2e;
   --line: #212121;
-  /* The edge of the user's own cards. */
-  --card-line: #303030;
-  /* The dashes of a Linear card. */
-  --linear-line: #c4c4c4;
-  /* An edge under the mouse, the line of an event, and the edge of a label. */
-  --quiet-line: #4a4a4a;
+  /* Between the days of the week and between Linear tasks. */
+  --row-line: #2a2a2a;
+  /* The dashes around the Linear tasks. */
+  --linear-line: #8a8a8a;
+  /* The edge of a quiet button. */
+  --quiet-line: #3a3a3a;
   --scrollbar: #3a3a3a;
   /* Only for the edge of a field: 3 to 1 on every background. */
   --field-line: #707070;
   --text: #f2f2f2;
-  --text-muted: #a8a8a8;
-  /* Only for the main button, the name of today, checkboxes and the focus ring. */
+  --text-muted: #9a9a9a;
+  /* What can be clicked in the top bar. */
+  --text-soft: #bdbdbd;
+  /* Only for the main button, the name of today, the line under the open view, where a
+     card will land, and the focus ring. */
   --accent: #c6f432;
   /* Text on lime and on red. */
   --on-accent: #121212;
@@ -79,6 +84,15 @@
   scrollbar-color: var(--scrollbar) transparent;
 }
 
+/* Scrolls without a bar, so nothing takes space or moves. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* For a Safari that does not know scrollbar-color. */
 @supports not (scrollbar-color: auto) {
   ::-webkit-scrollbar {
@@ -97,6 +111,16 @@ body {
   color: var(--text);
   font-family: var(--font-body), "Segoe UI", sans-serif;
   margin: 0;
+}
+
+/* Its own arrow, as Safari gives a native menu a fixed, small height. The arrow is the
+   color --text-muted, which a picture cannot read. */
+.menu {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239a9a9a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 8px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
 }
 
 :focus-visible {

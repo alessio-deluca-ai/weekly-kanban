@@ -1,85 +1,32 @@
-import clsx from "clsx";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
-/** The box of a card. Only its edge depends on whose card it is. */
-export const cardClass = (isSlim: boolean) =>
-  clsx("group relative rounded-lg border bg-[var(--card)]", isSlim ? "p-2" : "p-3");
-
-const FULL_ON_FOCUS =
-  "group-focus-visible:line-clamp-none group-has-[:focus-visible]:line-clamp-none";
+/** A button or link over its whole card, which shows the focus ring instead of it. */
+export const coverClass = "block w-full text-left outline-none! after:absolute after:inset-0";
+export const ringClass =
+  "relative outline-offset-2 outline-[var(--accent)] has-[:focus-visible]:outline-2";
 
 type CardTextProps = {
-  title: string;
-  details?: string;
-  /** The board column, shown where the card is not in it. */
-  columnTitle?: string;
-  /** The link of a Linear task. */
-  label?: ReactNode;
-  /** Only what is urgent. */
-  priority?: string;
-  dueDate?: ReactNode;
-  isFull?: boolean;
-  /** Whether there are buttons in the corner, which must not cover the full text. */
-  hasButtons?: boolean;
+  title: ReactNode;
+  /** The grey line, without the parts that are empty. */
+  parts: ReactNode[];
 };
 
-/** The text of the user's own cards and of Linear tasks, so they look the same. */
-export const CardText = ({
-  title,
-  details,
-  columnTitle,
-  label,
-  priority,
-  dueDate,
-  isFull = false,
-  hasButtons = false,
-}: CardTextProps) => {
-  const isEmpty = !(label || priority || columnTitle || dueDate);
+/** A title and one grey line, the same for the user's cards and for Linear tasks. */
+export const CardText = ({ title, parts }: CardTextProps) => {
+  const shown = parts.filter(Boolean);
   return (
     <>
-      <h4
-        className={clsx(
-          "break-words text-sm font-semibold text-[var(--text)]",
-          !isFull && [columnTitle ? "line-clamp-3" : "line-clamp-2", FULL_ON_FOCUS]
-        )}
-      >
-        {title}
-      </h4>
-      {details ? (
-        <p
-          className={clsx(
-            "mt-1 break-words text-xs text-[var(--text-muted)]",
-            !isFull && ["line-clamp-2", FULL_ON_FOCUS]
-          )}
-        >
-          {details}
+      <h4 className="text-sm font-normal text-[var(--text)]">{title}</h4>
+      {shown.length > 0 ? (
+        <p className="mt-1 truncate text-xs text-[var(--text-muted)]">
+          {shown.map((part, index) => (
+            <Fragment key={index}>
+              {index > 0 ? " · " : null}
+              {part}
+            </Fragment>
+          ))}
         </p>
       ) : null}
-      {isEmpty && !hasButtons ? null : (
-        <div
-          className={clsx(
-            "mt-2 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-muted)]",
-            isEmpty && !isFull
-              ? "hidden group-focus-visible:flex group-has-[:focus-visible]:flex touch:flex"
-              : "flex"
-          )}
-        >
-          {label}
-          {priority ? <span className="text-[var(--text)]">{priority}</span> : null}
-          {columnTitle ? <span className="min-w-0 break-words">{columnTitle}</span> : null}
-          {dueDate}
-          {hasButtons ? (
-            // Room for the buttons where they show together with the full text.
-            <span
-              className={clsx(
-                "ml-auto h-4 w-[72px]",
-                !isFull &&
-                  "hidden group-focus-visible:block group-has-[:focus-visible]:block touch:block"
-              )}
-            />
-          ) : null}
-        </div>
-      )}
     </>
   );
 };

@@ -8,37 +8,35 @@ type HeaderProps = {
   onLogout: () => void;
   /** Shown before the title. */
   back?: ReactNode;
-  /** Shown before the log out button. */
+  /** Shown after the title. */
+  tabs?: ReactNode;
+  /** Shown on the right, before the log out button. */
   actions?: ReactNode;
-  /** Shown after the title, or below it if there is no room. */
-  children?: ReactNode;
 };
 
-export const Header = ({ title, onLogout, back, actions, children }: HeaderProps) => (
-  <header className="@container px-4 py-3">
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="flex min-w-0 flex-1 items-center gap-3 max-sm:min-w-[180px] @min-[1080px]:max-w-[320px] @min-[1080px]:flex-none">
-        {back}
-        <Logo className="h-8 w-8" />
-        <h1 className="truncate text-lg font-semibold text-[var(--text)]">{title}</h1>
-      </div>
-      {children ? (
-        <div className="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-2 @min-[1080px]:order-none @min-[1080px]:w-auto @min-[1080px]:flex-1">
-          {children}
-        </div>
-      ) : null}
-      <div className="ml-auto flex shrink-0 items-center gap-2">
-        {actions}
-        <button
-          type="button"
-          onClick={onLogout}
-          aria-label="Log out"
-          title="Log out"
-          className={`${iconButtonClass} hover:text-[var(--text)]`}
-        >
-          <LogOutIcon />
-        </button>
-      </div>
+/** One line, more on a phone. The title gets shorter first, then the rest goes on to a second line. */
+export const Header = ({ title, onLogout, back, tabs, actions }: HeaderProps) => (
+  <header className="flex min-h-[64px] shrink-0 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:px-8 xl:gap-x-6">
+    <div className="flex min-w-[128px] max-w-max flex-1 items-center gap-2">
+      {back}
+      <Logo className="h-6 w-6" />
+      <h1 title={title} className="truncate text-lg font-semibold text-[var(--text)]">
+        {title}
+      </h1>
     </div>
+    {tabs}
+    <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 max-sm:order-last max-sm:w-full xl:gap-x-6">
+      {actions}
+    </div>
+    <button
+      type="button"
+      tabIndex={0}
+      onClick={onLogout}
+      aria-label="Log out"
+      title="Log out"
+      className={`${iconButtonClass} -mr-2 max-sm:ml-auto hover:text-[var(--text)]`}
+    >
+      <LogOutIcon />
+    </button>
   </header>
 );

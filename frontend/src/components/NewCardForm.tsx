@@ -33,11 +33,11 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
   };
 
   return (
-    <div className="mt-2 pr-2">
+    <div className="mt-2">
       {isOpen ? (
         <form
           onSubmit={handleSubmit}
-          className="space-y-3 border-t border-[var(--line)] pt-3"
+          className="space-y-3 rounded-lg bg-[var(--card)] p-3"
         >
           <input
             value={formState.title}
@@ -66,12 +66,14 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
           />
           <div className="flex items-center gap-2">
             <button
+              tabIndex={0}
               type="submit"
               className={strongButtonClass}
             >
               Add card
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={close}
               className={quietButtonClass}
@@ -83,8 +85,9 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
       ) : (
         <button
           type="button"
+          tabIndex={0}
           onClick={() => setIsOpen(true)}
-          className="flex w-full items-center gap-2 rounded-lg p-2 text-sm text-[var(--text-muted)] transition hover:bg-[var(--hover)] hover:text-[var(--text)]"
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-[var(--text-muted)] transition hover:bg-[var(--hover)] hover:text-[var(--text)]"
         >
           <PlusIcon />
           Add a card

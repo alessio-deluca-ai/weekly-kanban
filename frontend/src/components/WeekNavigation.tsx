@@ -1,4 +1,4 @@
-import { quietButtonClass } from "@/components/styles";
+import { iconButtonClass, textButtonClass } from "@/components/styles";
 
 type WeekNavigationProps = {
   title: string;
@@ -18,33 +18,36 @@ export const WeekNavigation = ({
   onThisWeek,
   isLocked,
 }: WeekNavigationProps) => (
-  <div className="flex flex-wrap items-center gap-1 px-2">
+  <div className="flex items-center gap-1 text-sm max-[1359px]:order-last max-[1359px]:w-full">
     <button
       type="button"
+      tabIndex={0}
       onClick={onBefore}
       disabled={isLocked}
       aria-label="Week before"
       title="Week before"
-      className={quietButtonClass}
+      className={`${iconButtonClass} -ml-2`}
     >
       &larr;
     </button>
     <button
       type="button"
+      tabIndex={0}
       onClick={onAfter}
       disabled={isLocked}
       aria-label="Week after"
       title="Week after"
-      className={quietButtonClass}
+      className={iconButtonClass}
     >
       &rarr;
     </button>
-    <h2 className="mx-2 text-sm text-[var(--text)]">{title}</h2>
+    <h2 className="mr-3 whitespace-nowrap text-[var(--text)]">{title}</h2>
     <button
       type="button"
+      tabIndex={0}
       onClick={onThisWeek}
       disabled={isThisWeek || isLocked}
-      className={quietButtonClass}
+      className={textButtonClass}
     >
       This week
     </button>

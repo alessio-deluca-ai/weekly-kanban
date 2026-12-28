@@ -19,6 +19,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/lib/useBoard.ts`: loads one board and saves its changes, one save at a time. A failed save reloads the board. Also keeps the last change by the AI for Undo, until anything else changes the board
 - `src/lib/week.ts`: the days of a week, and which week column a card belongs in or may be dropped on
 - `src/lib/useView.ts`: Board or Week, remembered for each board in `localStorage`
+- `src/lib/useChatOpen.ts`: whether the chat is open, remembered in the same way. Closed at first
 - `src/lib/useDragSensors.ts`: how a drag starts
 - `src/lib/dates.ts`, `src/lib/useToday.ts`: days on the browser's clock, which decides if a card is late
 - `src/lib/useLinearTasks.ts`: loads the Linear tasks on opening, on switching them on and on Refresh, never by itself. Remembers the switch for each board in `localStorage`
@@ -33,21 +34,22 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/components/BoardList.tsx`: lists, creates, renames and deletes boards. Deleting asks first
 - `src/components/Header.tsx`: the top bar of both pages
 - `src/components/Logo.tsx`: `public/logo.png`, cropped to its circle
-- `src/components/KanbanBoard.tsx`: the change handlers, the drag context, and the loading and error states
-- `src/components/WeekView.tsx`, `WeekColumn.tsx`, `WeekNavigation.tsx`: the weekly view, with its own drag context
-- `src/components/BoardToolbar.tsx`: Board or Week, Undo, the search box, the Linear and Calendar switches, Refresh button and messages
-- `src/components/PlanPanel.tsx`: the list of proposals, in place of the chat
-- `src/components/CalendarEvents.tsx`: the calendar events of one day, as text only
+- `src/components/KanbanBoard.tsx`: the change handlers, the top bar, the open card, and the loading and error states
+- `src/components/BoardView.tsx`: the columns, with their drag context
+- `src/components/WeekView.tsx`: the week as a list, with its own drag context. `WeekRow.tsx` is a day or Late, `WeekLine.tsx` one line of it, and `NoDateColumn.tsx` what is next to the list
+- `src/components/CardDetails.tsx`: all of one card in a modal `<dialog>`: text, date, column menu, Edit and Delete
+- `src/components/ViewTabs.tsx`, `WeekNavigation.tsx`, `BoardToolbar.tsx`, `SearchBox.tsx`: the parts of the top bar. `BoardToolbar.tsx` also has the messages about Linear and the calendar
+- `src/components/PlanPanel.tsx`: the list of proposals, in place of No date. Over the page on a narrow screen
 - `src/components/styles.ts`: the looks of fields and buttons
-- `src/components/CardText.tsx`: the box and the text of a card, shared by the user's own cards and Linear tasks
-- `src/lib/useFullText.ts`: a tap on a card shows its full text
-- `src/components/LinearCard.tsx`: one Linear task. Its label is a link that opens it in a new tab
+- `src/components/CardText.tsx`: the title and the grey line of a card, shared by the user's own cards and Linear tasks
+- `src/components/OpenCardButton.tsx`, `LinearLink.tsx`: the title as a button or a link that covers its whole card
+- `src/components/LinearGroup.tsx`: the Linear tasks of one column, with one dashed line around them
 - `src/components/DueDate.tsx`, `src/components/DueDateField.tsx`: show and edit a due date
 - `src/components/ChatSidebar.tsx`: AI chat. Keeps the messages, which are lost on refresh
 - `src/components/KanbanColumn.tsx`: drop target, title, card list, add form
 - `src/components/ColumnTitle.tsx`: editable title, saved on blur or Enter
-- `src/components/KanbanCard.tsx`: draggable card with edit and delete icon buttons
-- `src/components/EditCardForm.tsx`: title, details and due date fields shown on the card while editing
+- `src/components/KanbanCard.tsx`: draggable card. A click opens its details
+- `src/components/EditCardForm.tsx`: title, details and due date fields, in the details panel
 - `src/components/icons.tsx`: inline SVG icons. An icon-only button needs an `aria-label` and a `title`
 - `src/components/KanbanCardPreview.tsx`: the card shown under the pointer while dragging
 - `src/components/NewCardForm.tsx`: expandable form for adding a card
@@ -59,15 +61,17 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 ## Behavior to know
 
 - Every change saves the whole board.
-- Columns share the full width and the page does not scroll: a long column scrolls by itself, and the board scrolls sideways when columns reach their minimum width. On a phone the columns stack and the page scrolls.
+- Columns share the full width and the page does not scroll: the board scrolls under the top bar, without a scrollbar, and the column names stay in view. All columns are as tall as the longest, so each takes a dropped card anywhere. The board scrolls sideways when columns reach their minimum width. On a phone the columns stack and the page scrolls.
 - While the AI is answering, the board is read-only (`inert`). Pending saves finish before the question is sent.
-- A card cannot be dragged while it is being edited, or while there is text in the search box.
+- A card cannot be dragged while there is text in the search box.
+- A date in the details panel is saved at once. An emptied field changes nothing, only "Remove date" does. The column menu moves the card to the end of the user's own cards.
+- Escape in the edit form goes back to the details, and a second one closes the panel. The focus then goes back to the card.
 - Linear tasks are never part of `BoardData`, so they are not saved or used as drop targets. The page tells the server only whether the switch is on, and the server gives the tasks to the AI. Chat messages from when it was on are not sent. The same goes for calendar events, where the page sends only its time zone while it is off. A card dropped on one goes to the end of the user's own cards.
-- An open edit form closes if the AI changes that card's text, so old text is never saved over it.
-- The whole card is the drag handle. A mouse drag starts after 6px of movement, so buttons on the card still work. A touch drag starts after a short press, so a swipe still scrolls.
+- An open edit form starts again if the text of its card changes, so old text is never saved over it.
+- The whole card is the drag handle. A mouse drag starts after 6px of movement, so a click still opens the card. A touch drag starts after a short press, so a swipe still scrolls.
 - The pointer decides where a card is dropped, not the corners of the dragged card.
 - Keyboard dragging is not set up.
-- Safari skips buttons and links on Tab unless they have a `tabIndex`, so those on a card have one.
+- Safari skips buttons and links on Tab unless they have a `tabIndex`, so they have one.
 
 ## Commands
 
@@ -79,7 +83,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `LIVE=1 npm run test:e2e`: only the tests tagged `@live`, which call the real AI and cost a little
 - `npm run test:e2e`: Playwright, files in `tests/`, in Chromium and in WebKit, the engine of Safari. `--project=webkit` runs only one. Builds the image and runs it as a throwaway container on port 8001 with an empty database and invented Linear tasks, so the real board and tasks are never touched. To run two parts at the same time, give each its own `E2E_PORT` and `--output`, and use `--shard`. A new Playwright version needs `npx playwright install chromium webkit`
 
-Tests find elements through `data-testid="column-<id>"` and `data-testid="card-<id>"`. Linear tasks have `data-testid="task-<ID>"`, week columns `data-testid="week-<late, day or none>"`, calendar events `data-testid="event"`, and rows of a plan `data-testid="proposal-<id>"` and `data-testid="planned-<id>"`.
+Tests find elements through `data-testid="column-<id>"` and `data-testid="card-<id>"`. Linear tasks have `data-testid="task-<ID>"`, the rows of the week and No date `data-testid="week-<late, day or none>"`, calendar events `data-testid="event"`, and rows of a plan `data-testid="proposal-<id>"` and `data-testid="planned-<id>"`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

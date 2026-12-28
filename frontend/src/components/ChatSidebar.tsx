@@ -67,6 +67,7 @@ export const ChatSidebar = ({
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [error, setError] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
+  const sendRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (logRef.current) {
@@ -79,6 +80,10 @@ export const ChatSidebar = ({
     const question = draft.trim();
     if (!question || pendingQuestion !== null) {
       return;
+    }
+    // Send is disabled now. In Safari, Tab is stuck on a button that is.
+    if (document.activeElement === sendRef.current) {
+      logRef.current?.focus();
     }
     setDraft("");
     setError("");
@@ -120,9 +125,9 @@ export const ChatSidebar = ({
   return (
     <aside
       aria-label="AI assistant"
-      className="fixed inset-y-0 right-0 z-20 flex w-full flex-col border-l border-[var(--line)] bg-[var(--panel)] shadow-[var(--shadow)] sm:w-[320px]"
+      className="fixed inset-0 z-20 flex flex-col bg-[var(--panel)] sm:absolute sm:left-auto sm:w-[380px] sm:border-l sm:border-t sm:border-[var(--row-line)] sm:shadow-[var(--shadow)]"
     >
-      <div className="flex min-h-[64px] items-center justify-between border-b border-[var(--line)] px-4 py-3">
+      <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
         <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
           <span className="text-[var(--text)]">
             <ChatIcon />
@@ -130,6 +135,7 @@ export const ChatSidebar = ({
           AI assistant
         </h2>
         <button
+          tabIndex={0}
           type="button"
           onClick={onClose}
           aria-label="Hide AI assistant"
@@ -151,6 +157,7 @@ export const ChatSidebar = ({
       <div
         ref={logRef}
         role="log"
+        tabIndex={-1}
         aria-label="Messages"
         className="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4"
       >
@@ -209,6 +216,8 @@ export const ChatSidebar = ({
           className={`${fieldClass} w-full resize-none`}
         />
         <button
+          ref={sendRef}
+          tabIndex={0}
           type="submit"
           disabled={pendingQuestion !== null || !draft.trim()}
           className={`${isMain ? mainButtonClass : greyButtonClass} w-full`}

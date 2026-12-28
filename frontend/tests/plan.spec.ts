@@ -6,7 +6,9 @@ import {
   ask,
   calendar,
   card,
+  editCard,
   invented,
+  openCard,
   openSeedBoard,
   RED,
   seedBoard,
@@ -101,7 +103,8 @@ const hours = (page: Page, place: string) =>
   week(page, place).locator("dd").allTextContents();
 
 test.describe("the list", () => {
-  test("shows the card, day, reason and size, in place of the chat", async ({ page }) => {
+  test("shows the card, day, reason and size, in place of No date and the chat", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("chat-1", "open"));
     const { asked } = await openList(page);
     expect(asked).toEqual([
       { monday: "2026-12-28", today: WED, timeZone: "Europe/Rome", linear: true, calendar: true },
@@ -118,8 +121,10 @@ test.describe("the list", () => {
     );
     await expect(page.getByRole("button", { name: "Accept all" })).toHaveCount(0);
     await expect(page.getByRole("complementary", { name: "AI assistant" })).toHaveCount(0);
+    await expect(week(page, "none")).toHaveCount(0);
     await panel(page).getByRole("button", { name: "Close the plan" }).click();
     await expect(page.getByRole("complementary", { name: "AI assistant" })).toBeVisible();
+    await expect(week(page, "none")).toBeVisible();
   });
 
   test("offers only days from today on, and Not this week has no Accept", async ({ page }) => {
@@ -155,14 +160,20 @@ test.describe("the list", () => {
 
   test("locks the board and the switches while it is open", async ({ page }) => {
     await openList(page);
-    await expect(card(page, "card-2").getByRole("button")).toHaveCount(0);
+    const details = await openCard(page, "card-4");
+    await expect(details.getByText("In Progress")).toBeVisible();
+    await expect(details.getByRole("button", { name: /Edit|Delete|Remove/ })).toHaveCount(0);
+    await expect(details.locator("input, select")).toHaveCount(0);
+    await page.keyboard.press("Escape");
     for (const name of ["Week before", "Week after", "Refresh", "Board"]) {
       await expect(page.getByRole("button", { name, exact: true })).toBeDisabled();
     }
     await expect(toggle(page)).toBeDisabled();
     await expect(calendar(page)).toBeDisabled();
     await panel(page).getByRole("button", { name: "Close the plan" }).click();
-    await expect(card(page, "card-2").getByRole("button", { name: /^Edit/ })).toBeVisible();
+    await openCard(page, "card-2");
+    await expect(details.getByRole("button", { name: "Edit" })).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(toggle(page)).toBeEnabled();
   });
 
@@ -322,9 +333,7 @@ test.describe("Accept and Undo", () => {
     await accept(page, "card-3").click();
     await expect(undo(page)).toBeVisible();
     await panel(page).getByRole("button", { name: "Close the plan" }).click();
-    await card(page, "card-2").getByRole("button", { name: /^Edit/ }).click();
-    await card(page, "card-2").getByLabel("Title").fill("By hand");
-    await card(page, "card-2").getByRole("button", { name: "Save" }).click();
+    await editCard(page, "card-2", { Title: "By hand" });
     await expect(undo(page)).toHaveCount(0);
   });
 
@@ -352,6 +361,7 @@ test.describe("Accept and Undo", () => {
       "The board changed somewhere else, so the date was not changed."
     );
     await expect(row(page, "card-1")).toHaveCount(0);
+    await panel(page).getByRole("button", { name: "Close the plan" }).click();
     await expect(card(page, "card-2")).toContainText("From another tab");
     expect(await stored(page)).toEqual(board);
   });
@@ -445,7 +455,9 @@ test.describe("when something is missing", () => {
     await openWeek(page);
     await start(page).click();
     await expect(panel(page).getByRole("alert")).toHaveText("ANTHROPIC_API_KEY is not set");
-    await expect(card(page, "card-2").getByRole("button", { name: /^Edit/ })).toBeVisible();
+    await panel(page).getByRole("button", { name: "Close the plan" }).click();
+    await editCard(page, "card-2", { Title: "Still usable" });
+    await expect(card(page, "card-2")).toContainText("Still usable");
   });
 
   test("a week that is over cannot be planned, a later one can", async ({ page }) => {

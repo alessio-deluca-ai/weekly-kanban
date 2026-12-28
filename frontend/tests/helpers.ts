@@ -30,7 +30,11 @@ export const saveThenReload = async (page: Page, change: () => Promise<void>) =>
   await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
 };
 
+/** Wait for the messages about Linear and the calendar, which move the cards down. */
+const settled = (page: Page) => page.waitForLoadState("networkidle");
+
 export const drag = async (page: Page, from: Locator, to: Locator) => {
+  await settled(page);
   const start = await from.boundingBox();
   const end = await to.boundingBox();
   if (!start || !end) {
@@ -59,13 +63,46 @@ export const task = (page: Page, id: string) => page.getByTestId(`task-${id}`);
 export const tasks = (scope: Page | Locator) => scope.locator('[data-testid^="task-"]');
 export const toggle = (page: Page) => page.getByRole("switch", { name: "Linear tasks" });
 export const calendar = (page: Page) => page.getByRole("switch", { name: "Calendar" });
-export const search = (page: Page) => page.getByLabel("Search cards");
+export const search = async (page: Page, text: string) => {
+  const field = page.getByLabel("Search cards");
+  if (!(await field.isVisible())) {
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+  }
+  await field.fill(text);
+};
+
+/** Open the details of a card. */
+export const openCard = async (page: Page, id: string) => {
+  await card(page, id).click();
+  const panel = page.getByRole("dialog", { name: "Card details" });
+  await expect(panel).toBeVisible();
+  return panel;
+};
+
+export const editCard = async (page: Page, id: string, fields: Record<string, string>) => {
+  const panel = await openCard(page, id);
+  await panel.getByRole("button", { name: "Edit" }).click();
+  for (const [label, value] of Object.entries(fields)) {
+    await panel.getByLabel(label, { exact: true }).fill(value);
+  }
+  await panel.getByRole("button", { name: "Save" }).click();
+  await panel.getByRole("button", { name: "Close" }).click();
+};
+
+export const deleteCard = async (page: Page, id: string) => {
+  const panel = await openCard(page, id);
+  await panel.getByRole("button", { name: "Delete" }).click();
+};
+
+export const openChat = (page: Page) =>
+  page.getByRole("button", { name: "Ask the AI" }).click();
 
 export const stored = async (page: Page): Promise<BoardData> =>
   (await (await page.request.get("/api/boards/1")).json()).board;
 
 /** Where two items are, once both are in view. */
 export const boxes = async (from: Locator, to: Locator) => {
+  await settled(from.page());
   await to.scrollIntoViewIfNeeded();
   await from.scrollIntoViewIfNeeded();
   const [start, end] = [await from.boundingBox(), await to.boundingBox()];
@@ -118,6 +155,10 @@ export const aiChanges = (
   });
 
 export const ask = async (page: Page, question: string) => {
-  await page.getByLabel("Message", { exact: true }).fill(question);
+  const message = page.getByLabel("Message", { exact: true });
+  if (!(await message.isVisible())) {
+    await openChat(page);
+  }
+  await message.fill(question);
   await page.getByRole("button", { name: "Send" }).click();
 };

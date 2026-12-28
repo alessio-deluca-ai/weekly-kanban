@@ -76,6 +76,7 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
           </p>
         ) : null}
         <button
+          tabIndex={0}
           type="submit"
           className={`${mainButtonClass} w-full`}
         >

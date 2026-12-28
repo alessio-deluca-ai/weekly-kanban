@@ -1,12 +1,11 @@
-import clsx from "clsx";
-import { useDroppable } from "@dnd-kit/core";
+import { useDndContext, useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import type { LinearTask } from "@/lib/api";
-import type { Card, CardFields, Column } from "@/lib/kanban";
 import { ColumnTitle } from "@/components/ColumnTitle";
 import { KanbanCard } from "@/components/KanbanCard";
-import { LinearCard } from "@/components/LinearCard";
+import { LinearGroup } from "@/components/LinearGroup";
 import { NewCardForm } from "@/components/NewCardForm";
+import type { LinearTask } from "@/lib/api";
+import type { Card, CardFields, Column } from "@/lib/kanban";
 
 type KanbanColumnProps = {
   column: Column;
@@ -17,10 +16,10 @@ type KanbanColumnProps = {
   isSearching: boolean;
   onRename: (columnId: string, title: string) => void;
   onAddCard: (columnId: string, fields: CardFields) => void;
-  onEditCard: (cardId: string, fields: CardFields) => void;
-  onDeleteCard: (columnId: string, cardId: string) => void;
+  onOpenCard: (cardId: string) => void;
 };
 
+/** A column without a box. All of its height takes a dropped card. */
 export const KanbanColumn = ({
   column,
   cards,
@@ -29,60 +28,57 @@ export const KanbanColumn = ({
   isSearching,
   onRename,
   onAddCard,
-  onEditCard,
-  onDeleteCard,
+  onOpenCard,
 }: KanbanColumnProps) => {
-  const { setNodeRef, isOver } = useDroppable({ id: column.id });
+  const { setNodeRef } = useDroppable({ id: column.id });
+  const { active, over } = useDndContext();
+  // In its own column the cards make room. Elsewhere a line shows the place.
+  const landing =
+    active && !column.cardIds.includes(active.id as string) ? over?.id : undefined;
 
   return (
     <section
       ref={setNodeRef}
-      className={clsx(
-        "flex min-w-0 flex-col rounded-2xl bg-[var(--panel)] py-3 pl-3 pr-1 transition",
-        isOver && "ring-2 ring-[var(--accent)]"
-      )}
+      className="flex min-w-0 flex-col"
       data-testid={`column-${column.id}`}
     >
-      <div className="flex items-center gap-2 pr-3">
+      <div className="sticky top-0 z-10 flex items-baseline gap-1 bg-[var(--background)] pb-3">
         <ColumnTitle
           key={column.title}
           title={column.title}
           onRename={(title) => onRename(column.id, title)}
         />
-        <span
-          title="Cards in this column"
-          className="text-sm text-[var(--text-muted)]"
-        >
+        <span title="Cards in this column" className="text-sm text-[var(--text-muted)]">
           {cards.length + tasks.length || null}
         </span>
       </div>
-      <div className="relative -ml-1 mt-2 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto [scrollbar-gutter:stable] p-1">
+      <div className="relative flex flex-col gap-2">
         <SortableContext items={column.cardIds} strategy={verticalListSortingStrategy}>
           {cards.map((card) => (
-            // Keyed by its text too, so an edit form closes if the AI changes the card.
             <KanbanCard
-              key={`${card.id}:${card.title}:${card.details}:${card.dueDate}`}
+              key={card.id}
               card={card}
               today={today}
               canDrag={!isSearching}
-              onEdit={onEditCard}
-              onDelete={(cardId) => onDeleteCard(column.id, cardId)}
+              isLanding={landing === card.id}
+              onOpen={onOpenCard}
             />
           ))}
         </SortableContext>
-        {/* Outside the sortable list, so they are never part of the order of the cards. */}
-        {tasks.map((task) => (
-          <LinearCard key={task.identifier} task={task} today={today} />
-        ))}
-        {cards.length + tasks.length === 0 && (
-          <div className="px-1 py-2 text-xs text-[var(--text-muted)]">
-            {isSearching ? "No matches" : "Drop a card here"}
-          </div>
-        )}
+        {landing === column.id ? (
+          <div className="absolute inset-x-0 -bottom-1 h-[2px] translate-y-1/2 bg-[var(--accent)]" />
+        ) : null}
       </div>
-      <NewCardForm
-        onAdd={(fields) => onAddCard(column.id, fields)}
-      />
+      {/* Outside the sortable list, so they are never part of the order of the cards. */}
+      {tasks.length > 0 ? (
+        <div className={cards.length > 0 ? "mt-4" : undefined}>
+          <LinearGroup tasks={tasks} today={today} />
+        </div>
+      ) : null}
+      {isSearching && cards.length + tasks.length === 0 ? (
+        <p className="text-xs text-[var(--text-muted)]">No matches</p>
+      ) : null}
+      <NewCardForm onAdd={(fields) => onAddCard(column.id, fields)} />
     </section>
   );
 };

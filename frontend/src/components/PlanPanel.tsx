@@ -140,6 +140,7 @@ const ProposalRow = ({
       {isTooFull && state === "open" ? (
         dayWithRoom ? (
           <button
+            tabIndex={0}
             type="button"
             disabled={isAccepting}
             onClick={() => onChange({ day: dayWithRoom })}
@@ -157,6 +158,7 @@ const ProposalRow = ({
         <div className="flex gap-2">
           {day ? (
             <button
+              tabIndex={0}
               type="button"
               disabled={isRefused || isAccepting}
               onClick={() => onAccept(day)}
@@ -166,6 +168,7 @@ const ProposalRow = ({
             </button>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={isRefused}
             disabled={isAccepting}
@@ -199,19 +202,21 @@ const PlannedRow = ({ item, onSize }: PlannedRowProps) => (
 
 const WHY = { off: "switched off", unreadable: "not readable now" };
 
-/** The proposals of the AI for a week, in place of the chat. */
+/** The proposals of the AI for a week, in place of the cards without a date. On a narrow
+ * screen it is over the page. */
 export const PlanPanel = ({ plan, board, today }: PlanPanelProps) => {
   const { step, list } = plan;
   return (
     <aside
       aria-label="Plan my week"
-      className="fixed inset-y-0 right-0 z-20 flex w-full flex-col border-l border-[var(--line)] bg-[var(--panel)] shadow-[var(--shadow)] sm:w-[320px]"
+      className="no-scrollbar fixed inset-0 z-20 flex flex-col bg-[var(--panel)] sm:absolute sm:left-auto sm:w-[380px] sm:border-l sm:border-t sm:border-[var(--row-line)] xl:static xl:min-h-0 xl:border-0 xl:bg-transparent"
     >
-      <div className="flex min-h-[64px] items-center justify-between border-b border-[var(--line)] px-4 py-3">
+      <div className="flex items-center justify-between px-4 py-2 xl:px-0 xl:pt-0">
         <h2 className="text-base font-semibold text-[var(--text)]">
           Plan my week
         </h2>
         <button
+          tabIndex={0}
           type="button"
           onClick={plan.close}
           disabled={plan.isAsking || plan.isAccepting}
@@ -222,7 +227,7 @@ export const PlanPanel = ({ plan, board, today }: PlanPanelProps) => {
           <CloseIcon />
         </button>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4 text-sm text-[var(--text-muted)]">
+      <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-6 text-sm xl:px-0 text-[var(--text-muted)]">
         {step.name === "asking" ? <p role="status">The AI is planning your week...</p> : null}
         {step.name === "message" ? (
           <p
@@ -244,10 +249,10 @@ export const PlanPanel = ({ plan, board, today }: PlanPanelProps) => {
             </div>
             <p>The AI was not asked yet. Without this, the sums leave something out.</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={plan.goOnWithout} className={outlineButtonClass}>
+              <button tabIndex={0} type="button" onClick={plan.goOnWithout} className={outlineButtonClass}>
                 Go on without it
               </button>
-              <button type="button" onClick={plan.close} className={outlineButtonClass}>
+              <button tabIndex={0} type="button" onClick={plan.close} className={outlineButtonClass}>
                 Stop
               </button>
             </div>

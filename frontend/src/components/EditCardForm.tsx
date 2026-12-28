@@ -45,12 +45,14 @@ export const EditCardForm = ({ card, onSave, onCancel }: EditCardFormProps) => {
       <DueDateField value={dueDate} onChange={setDueDate} />
       <div className="flex flex-wrap items-center gap-2">
         <button
+          tabIndex={0}
           type="submit"
           className={strongButtonClass}
         >
           Save
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={onCancel}
           className={quietButtonClass}

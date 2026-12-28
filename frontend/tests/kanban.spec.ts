@@ -1,6 +1,16 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { BoardData } from "../src/lib/kanban";
-import { card, column, drag, openSeedBoard, saveThenReload, seedBoard } from "./helpers";
+import {
+  card,
+  column,
+  deleteCard,
+  drag,
+  editCard,
+  openCard,
+  openSeedBoard,
+  saveThenReload,
+  seedBoard,
+} from "./helpers";
 
 test.beforeEach(({ page }) => openSeedBoard(page));
 
@@ -19,18 +29,16 @@ test("adds a card", async ({ page }) => {
     await backlog.getByRole("button", { name: "Add card", exact: true }).click();
   });
   await expect(backlog.getByText("Playwright card")).toBeVisible();
-  await expect(backlog.getByText("Added via e2e.")).toBeVisible();
+  await backlog.getByRole("button", { name: "Playwright card" }).click();
+  await expect(page.getByRole("dialog").getByText("Added via e2e.")).toBeVisible();
 });
 
 test("edits a card", async ({ page }) => {
   await saveThenReload(page, async () => {
-    await card(page, "card-1").getByRole("button", { name: /^edit/i }).click();
-    await card(page, "card-1").getByLabel("Title").fill("Edited title");
-    await card(page, "card-1").getByLabel("Details").fill("Edited details");
-    await card(page, "card-1").getByRole("button", { name: "Save" }).click();
+    await editCard(page, "card-1", { Title: "Edited title", Details: "Edited details" });
   });
   await expect(card(page, "card-1").getByText("Edited title")).toBeVisible();
-  await expect(card(page, "card-1").getByText("Edited details")).toBeVisible();
+  await expect((await openCard(page, "card-1")).getByText("Edited details")).toBeVisible();
 });
 
 test("moves a card between columns", async ({ page }) => {
@@ -108,7 +116,7 @@ test.describe("on a touch screen", () => {
   });
 });
 
-test("columns fill a wide screen, and a long one scrolls by itself", async ({
+test("columns fill a wide screen, and a long one scrolls under its name", async ({
   page,
 }) => {
   const board = structuredClone(seedBoard);
@@ -120,23 +128,31 @@ test("columns fill a wide screen, and a long one scrolls by itself", async ({
   expect((await page.request.put("/api/boards/1", { data: board })).ok()).toBeTruthy();
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.reload();
-  await page.getByRole("button", { name: "Hide AI assistant" }).click();
+  await expect(card(page, "card-extra-1")).toBeVisible();
 
   const first = await column(page, "col-backlog").boundingBox();
   const last = await column(page, "col-done").boundingBox();
-  expect(first?.x).toBe(16);
-  expect(last && last.x + last.width).toBe(1920 - 16);
+  expect(first?.x).toBe(32);
+  expect(last && last.x + last.width).toBe(1920 - 32);
   expect(
     await page.evaluate(() => document.documentElement.scrollHeight)
   ).toBe(1080);
 
-  await expect(
-    column(page, "col-backlog").getByRole("button", { name: "Add a card" })
-  ).toBeInViewport();
   const bottom = card(page, "card-extra-30");
   await expect(bottom).not.toBeInViewport();
-  await bottom.scrollIntoViewIfNeeded();
-  await drag(page, bottom, column(page, "col-review"));
+  await column(page, "col-backlog").getByRole("button", { name: "Add a card" }).scrollIntoViewIfNeeded();
+  await expect(bottom).toBeInViewport({ ratio: 1 });
+  for (const id of ["col-backlog", "col-review"]) {
+    await expect(column(page, id).getByLabel("Column title")).toBeInViewport({ ratio: 1 });
+  }
+  // The other columns are as tall as the long one, so they take a card down here too.
+  const from = (await bottom.boundingBox())!;
+  const to = (await column(page, "col-review").boundingBox())!;
+  await page.mouse.move(from.x + 40, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, from.y, { steps: 12 });
+  await page.waitForTimeout(50);
+  await page.mouse.up();
   await expect(
     column(page, "col-review").getByTestId("card-card-extra-30")
   ).toBeVisible();
@@ -157,7 +173,13 @@ test("a card can be dragged to a column that is off screen", async ({ page }) =>
   await page.mouse.down();
   // Holding a card at the edge scrolls the board sideways.
   await page.mouse.move(790, 300, { steps: 12 });
-  await expect(done).toBeInViewport({ ratio: 0.9 });
+  // The column is taller than the window, so only its left and right edges can be in view.
+  await expect
+    .poll(async () => {
+      const box = (await done.boundingBox())!;
+      return box.x >= 0 && box.x + box.width <= 800;
+    })
+    .toBe(true);
   const end = await done.boundingBox();
   if (!end) {
     throw new Error("Unable to resolve drag coordinates.");
@@ -316,27 +338,53 @@ test("renames a column", async ({ page }) => {
 });
 
 test("deletes a card", async ({ page }) => {
-  await saveThenReload(page, () =>
-    card(page, "card-1").getByRole("button", { name: /^delete/i }).click()
-  );
+  await saveThenReload(page, () => deleteCard(page, "card-1"));
   await expect(card(page, "card-2")).toBeVisible();
   await expect(card(page, "card-1")).toHaveCount(0);
 });
 
 test("dragging in the edit fields does not move the card", async ({ page }) => {
-  const editing = card(page, "card-1");
-  await editing.getByRole("button", { name: /^edit/i }).click();
+  const panel = await openCard(page, "card-1");
+  await panel.getByRole("button", { name: "Edit" }).click();
+  const isInPlace = () =>
+    expect(column(page, "col-backlog").getByTestId("card-card-1")).toBeVisible();
   for (const label of ["Title", "Details"]) {
-    await drag(page, editing.getByLabel(label), column(page, "col-review"));
-    await expect(editing.getByLabel(label)).toBeVisible();
-    await expect(
-      column(page, "col-backlog").getByTestId("card-card-1")
-    ).toBeVisible();
+    await drag(page, panel.getByLabel(label), column(page, "col-review"));
+    await expect(panel.getByLabel(label)).toBeVisible();
+    await isInPlace();
   }
 
-  await editing.getByRole("button", { name: "Cancel" }).click();
-  await drag(page, editing, column(page, "col-review"));
+  await panel.getByRole("button", { name: "Cancel" }).click();
+  await panel.getByRole("button", { name: "Close" }).click();
+  await drag(page, card(page, "card-1"), column(page, "col-review"));
   await expect(
     column(page, "col-review").getByTestId("card-card-1")
   ).toBeVisible();
+  // A drop is not a click.
+  await expect(panel).toHaveCount(0);
+});
+
+test("a line shows where a card will land, only while it is dragged", async ({ page }) => {
+  const review = column(page, "col-review");
+  const lines = () =>
+    review.evaluate((column) =>
+      [...column.querySelectorAll("*")].filter((item) =>
+        [getComputedStyle(item), getComputedStyle(item, "::before")].some(
+          ({ backgroundColor, height }) =>
+            backgroundColor === "rgb(198, 244, 50)" && height === "2px"
+        )
+      ).length
+    );
+  await expect(card(page, "card-1")).toBeVisible();
+  expect(await lines()).toBe(0);
+  const start = (await card(page, "card-1").boundingBox())!;
+  const end = (await card(page, "card-6").boundingBox())!;
+  await page.mouse.move(start.x + 40, start.y + 20);
+  await page.mouse.down();
+  for (const y of [end.y + 5, end.y + end.height + 100]) {
+    await page.mouse.move(end.x + 40, y, { steps: 8 });
+    await expect.poll(lines).toBe(1);
+  }
+  await page.mouse.up();
+  await expect.poll(lines).toBe(0);
 });

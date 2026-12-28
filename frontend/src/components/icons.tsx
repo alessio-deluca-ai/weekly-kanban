@@ -75,10 +75,3 @@ export const LogOutIcon = () => (
     <path d="m16 17 5-5-5-5M21 12H9" />
   </Icon>
 );
-
-/** Small, for the end of a line of text. */
-export const OpenIcon = () => (
-  <Icon className="h-3 w-3">
-    <path d="M7 17 17 7M8 7h9v9" />
-  </Icon>
-);

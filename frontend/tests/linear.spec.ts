@@ -1,11 +1,15 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
+  ask,
   boxes,
   calendar,
   card,
   column,
+  deleteCard,
   dragOnto,
+  editCard,
   invented,
+  openCard,
   openSeedBoard,
   RED,
   saveThenReload,
@@ -49,8 +53,17 @@ test.describe("Linear tasks on the board", () => {
     await expect(shown).toContainText("Linear DEMO-5");
     await expect(shown).toContainText("Order flour for the next month");
     await expect(shown.getByText(/^Due \d+ \w+$/)).toBeVisible();
-    await expect(shown).toHaveCSS("border-top-style", "dashed");
-    await expect(card(page, "card-1")).toHaveCSS("border-top-style", "solid");
+    // One dashed line around all of them, and none around each.
+    const groups = page.getByRole("region", { name: "Linear", exact: true });
+    await expect(groups).toHaveCount(3);
+    await expect(tasks(groups)).toHaveCount(12);
+    for (const group of await groups.all()) {
+      await expect(group).toHaveCSS("border-top-style", "dashed");
+    }
+    const around = (item: Locator) =>
+      item.evaluate((element) => getComputedStyle(element).borderTopStyle);
+    expect(await around(shown)).not.toBe("dashed");
+    expect(await around(card(page, "card-1"))).not.toBe("dashed");
   });
 
   test("move when a column gets another name, and never disappear", async ({ page }) => {
@@ -75,8 +88,8 @@ test.describe("Linear tasks on the board", () => {
       route.fulfill({ contentType: "text/html", body: "Linear" })
     );
     const opened = context.waitForEvent("page", { timeout: 5_000 });
-    const link = task(page, "DEMO-5").getByRole("link", { name: "Linear DEMO-5" });
-    await expect(link).toHaveAttribute("title", "Opens in Linear. It can't be moved here.");
+    const link = task(page, "DEMO-5").getByRole("link", { name: "Order flour for the next month" });
+    await expect(link).toHaveAttribute("title", /Opens in Linear\. It can't be moved here\.$/);
     await link.click();
     await expect(await opened).toHaveURL("https://linear.app/demo/issue/DEMO-5");
     await expect(page).toHaveURL(/#\/boards\/1$/);
@@ -124,14 +137,8 @@ test.describe("Linear tasks on the board", () => {
       await backlog.getByPlaceholder("Card title").fill("Mine");
       await backlog.getByRole("button", { name: "Add card", exact: true }).click();
     });
-    await change(async () => {
-      await card(page, "card-1").getByRole("button", { name: /^edit/i }).click();
-      await card(page, "card-1").getByLabel("Title").fill("Edited");
-      await card(page, "card-1").getByRole("button", { name: "Save" }).click();
-    });
-    await change(() =>
-      card(page, "card-2").getByRole("button", { name: /^delete/i }).click()
-    );
+    await change(() => editCard(page, "card-1", { Title: "Edited" }));
+    await change(() => deleteCard(page, "card-2"));
 
     expect(saved).toHaveLength(4);
     const board = await stored(page);
@@ -238,9 +245,7 @@ test.describe("Linear tasks on the board", () => {
       );
       await page.reload();
       await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
-      await saveThenReload(page, () =>
-        card(page, "card-1").getByRole("button", { name: /^delete/i }).click()
-      );
+      await saveThenReload(page, () => deleteCard(page, "card-1"));
       await expect(card(page, "card-2")).toBeVisible();
       await expect(card(page, "card-1")).toHaveCount(0);
     });
@@ -286,7 +291,7 @@ test("search filters both kinds of card, and dragging is off meanwhile", async (
   const cards = page.locator('[data-testid^="card-"]');
 
   // "Design card layout" is mine, "Draw the new window display" is a Linear task.
-  await search(page).fill("LAY");
+  await search(page, "LAY");
   await expect(cards).toHaveCount(1);
   await expect(card(page, "card-5")).toBeVisible();
   await expect(tasks(page)).toHaveCount(1);
@@ -299,12 +304,10 @@ test("search filters both kinds of card, and dragging is off meanwhile", async (
 
   // An edit keeps the hidden cards on the board.
   const saved = waitForSave(page);
-  await card(page, "card-5").getByRole("button", { name: /^edit/i }).click();
-  await card(page, "card-5").getByLabel("Title").fill("New layout");
-  await card(page, "card-5").getByRole("button", { name: "Save" }).click();
+  await editCard(page, "card-5", { Title: "New layout" });
   await saved;
 
-  await search(page).fill("");
+  await search(page, "");
   await expect(cards).toHaveCount(8);
   await expect(tasks(page)).toHaveCount(12);
   await dragOnto(page, card(page, "card-5"), card(page, "card-3"));
@@ -314,25 +317,26 @@ test("search filters both kinds of card, and dragging is off meanwhile", async (
 test("a due date can be set, changed and removed", async ({ page }) => {
   await openSeedBoard(page);
   const mine = card(page, "card-1");
+  const form = page.getByRole("dialog");
   const edit = async (action: () => Promise<void>) =>
     saveThenReload(page, async () => {
-      await mine.getByRole("button", { name: /^edit/i }).click();
+      await (await openCard(page, "card-1")).getByRole("button", { name: "Edit" }).click();
       await action();
-      await mine.getByRole("button", { name: "Save" }).click();
+      await form.getByRole("button", { name: "Save" }).click();
     });
   await expect(mine.getByText(/^(Due|Late)/)).toHaveCount(0);
-  await edit(() => mine.getByLabel("Due date").fill("2099-01-05"));
+  await edit(() => form.getByLabel("Due date").fill("2099-01-05"));
   await expect(mine.getByText("Due 5 Jan 2099")).toBeVisible();
-  await edit(() => mine.getByLabel("Due date").fill("2020-01-05"));
+  await edit(() => form.getByLabel("Due date").fill("2020-01-05"));
   await expect(mine.getByText("Late: 5 Jan 2020")).toHaveCSS("color", RED);
 
   // An edit of the title keeps the date, and so does a move.
-  await edit(() => mine.getByLabel("Title").fill("Edited"));
+  await edit(() => form.getByLabel("Title").fill("Edited"));
   await expect(mine.getByText("Late: 5 Jan 2020")).toBeVisible();
   await saveThenReload(page, () => dragOnto(page, mine, card(page, "card-3")));
   await expect(column(page, "col-discovery").getByText("Late: 5 Jan 2020")).toBeVisible();
 
-  await edit(() => mine.getByRole("button", { name: "Remove date" }).click());
+  await edit(() => form.getByRole("button", { name: "Remove date" }).click());
   await expect(mine.getByText(/^(Due|Late)/)).toHaveCount(0);
   expect((await stored(page)).cards["card-1"]).not.toHaveProperty("dueDate");
 });
@@ -413,10 +417,7 @@ test("the real AI moves a card and keeps its due date @live", async ({ page }) =
   await page.reload();
   await expect(card(page, "card-3").getByText("Due 1 Feb")).toBeVisible();
 
-  await page
-    .getByLabel("Message", { exact: true })
-    .fill('Move "Prototype analytics view" to the bottom of Review.');
-  await page.getByRole("button", { name: "Send" }).click();
+  await ask(page, 'Move "Prototype analytics view" to the bottom of Review.');
   const moved = column(page, "col-review").getByTestId("card-card-3");
   await expect(moved).toBeVisible({ timeout: 55_000 });
   await page.reload();
