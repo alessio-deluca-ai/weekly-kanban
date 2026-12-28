@@ -9,7 +9,6 @@ import {
   TouchSensor,
   useSensor,
   useSensors,
-  closestCorners,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
@@ -24,6 +23,7 @@ import {
   UnauthorizedError,
   type ChatMessage,
 } from "@/lib/api";
+import { findDropTarget } from "@/lib/dropTarget";
 import { createId, moveCard } from "@/lib/kanban";
 import { useBoard } from "@/lib/useBoard";
 
@@ -217,7 +217,7 @@ export const KanbanBoard = ({
       <main className="flex min-h-0 flex-1 flex-col">
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCorners}
+          collisionDetection={findDropTarget(board.columns)}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >

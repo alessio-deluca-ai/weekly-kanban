@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { BoardData } from "../src/lib/kanban";
 import { card, column, drag, openSeedBoard, saveThenReload, seedBoard } from "./helpers";
 
 test.beforeEach(({ page }) => openSeedBoard(page));
@@ -143,6 +144,143 @@ test("a card can be dragged to a column that is off screen", async ({ page }) =>
   await page.mouse.move(end.x + end.width / 2, 300, { steps: 5 });
   await page.mouse.up();
   await expect(done.getByTestId("card-card-1")).toBeVisible();
+});
+
+test.describe("in a tall window", () => {
+  test.use({ viewport: { width: 1440, height: 1200 } });
+
+  type Order = Record<string, string[]>;
+
+  const cardOrder = (page: Page): Promise<Order> =>
+    page.locator('[data-testid^="column-"]').evaluateAll((columns) =>
+      Object.fromEntries(
+        columns.map((element) => [
+          element.getAttribute("data-testid")!.replace("column-", ""),
+          [...element.querySelectorAll('[data-testid^="card-"]')].map((item) =>
+            item.getAttribute("data-testid")!.replace("card-", "")
+          ),
+        ])
+      )
+    );
+
+  /** Open the demo board with an empty Discovery column and a full In Progress one. */
+  const openBoard = async (page: Page): Promise<Order> => {
+    const board = structuredClone(seedBoard);
+    board.columns[1].cardIds = [];
+    delete board.cards["card-3"];
+    for (let n = 1; n <= 12; n++) {
+      const id = `card-extra-${n}`;
+      board.cards[id] = { id, title: `Extra ${n}`, details: "" };
+      board.columns[2].cardIds.push(id);
+    }
+    const saved = await page.request.put("/api/boards/1", { data: board });
+    expect(saved.ok()).toBeTruthy();
+    await page.reload();
+    await expect(card(page, "card-extra-12")).toBeVisible();
+    return cardOrder(page);
+  };
+
+  const box = async (locator: Locator) => {
+    const found = await locator.boundingBox();
+    if (!found) {
+      throw new Error("Unable to resolve drag coordinates.");
+    }
+    return found;
+  };
+
+  /** Drag a card, held at a part of its height, until the mouse is at x, y. */
+  const dropAt = async (
+    page: Page,
+    id: string,
+    { x, y, grab = 0.5 }: { x: number; y: number; grab?: number }
+  ) => {
+    const start = await box(card(page, id));
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height * grab);
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 12 });
+    await page.mouse.up();
+  };
+
+  /** The card is where it was dropped, every other card stayed, and a reload keeps it. */
+  const expectMoved = async (
+    page: Page,
+    before: Order,
+    id: string,
+    columnId: string,
+    index: number
+  ) => {
+    const expected = Object.fromEntries(
+      Object.entries(before).map(([key, ids]) => [key, ids.filter((i) => i !== id)])
+    );
+    expected[columnId].splice(index, 0, id);
+    const timeout = 3_000;
+    await expect.poll(() => cardOrder(page), { timeout }).toEqual(expected);
+    // The save runs in the background, so wait for it before the reload.
+    await expect
+      .poll(async () => {
+        const response = await page.request.get("/api/boards/1");
+        const { board }: { board: BoardData } = await response.json();
+        return Object.fromEntries(board.columns.map((c) => [c.id, c.cardIds]));
+      }, { timeout })
+      .toEqual(expected);
+    await page.reload();
+    await expect.poll(() => cardOrder(page), { timeout }).toEqual(expected);
+  };
+
+  for (const [part, height] of [
+    ["top", 0.1],
+    ["middle", 0.5],
+    ["bottom", 0.95],
+  ] as const) {
+    for (const id of ["card-1", "card-6", "card-extra-1"]) {
+      test(`${id} lands at the ${part} of an empty column`, async ({ page }) => {
+        const before = await openBoard(page);
+        const end = await box(column(page, "col-discovery"));
+        await dropAt(page, id, {
+          x: end.x + end.width / 2,
+          y: end.y + end.height * height,
+        });
+        await expectMoved(page, before, id, "col-discovery", 0);
+      });
+    }
+  }
+
+  // From two other columns, and from above and below in the same column.
+  for (const id of ["card-1", "card-6", "card-extra-1", "card-extra-7"]) {
+    for (const [held, grab] of [
+      ["top", 0.2],
+      ["middle", 0.5],
+      ["bottom", 0.8],
+    ] as const) {
+      test(`${id}, held at its ${held}, lands between two cards of a full column`, async ({
+        page,
+      }) => {
+        const before = await openBoard(page);
+        const above = await box(card(page, "card-extra-4"));
+        const below = await box(card(page, "card-extra-5"));
+        await dropAt(page, id, {
+          x: above.x + above.width / 2,
+          y: (above.y + above.height + below.y) / 2,
+          grab,
+        });
+        const others = before["col-progress"].filter((other) => other !== id);
+        const index = others.indexOf("card-extra-5");
+        await expectMoved(page, before, id, "col-progress", index);
+      });
+    }
+  }
+
+  test("a card lands below the cards of a short column next to a long one", async ({
+    page,
+  }) => {
+    const before = await openBoard(page);
+    const end = await box(column(page, "col-review"));
+    await dropAt(page, "card-1", {
+      x: end.x + end.width / 2,
+      y: end.y + end.height * 0.7,
+    });
+    await expectMoved(page, before, "card-1", "col-review", 1);
+  });
 });
 
 test("renames a column", async ({ page }) => {

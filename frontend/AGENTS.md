@@ -12,6 +12,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/app/layout.tsx`: page metadata and fonts (Space Grotesk for headings, Manrope for body), fetched from Google at build time
 - `src/app/globals.css`: the color scheme as CSS variables. Use these rather than hardcoded colors
 - `src/lib/kanban.ts`: data types, `moveCard` and `createId`
+- `src/lib/dropTarget.ts`: picks the column or card a dragged card is dropped on
 - `src/lib/useBoardId.ts`: the open board, read from the page address (`#/boards/<id>`). No ID means the board list
 - `src/lib/api.ts`: board and chat requests. Throws `UnauthorizedError` on a 401, and `ApiError` with a message for the user on other errors
 - `src/lib/useBoard.ts`: loads one board and saves its changes, one save at a time. A failed save reloads the board
@@ -43,6 +44,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - A card cannot be dragged while it is being edited.
 - An open edit form closes if the AI changes that card's text, so old text is never saved over it.
 - The whole card is the drag handle. A mouse drag starts after 6px of movement, so buttons on the card still work. A touch drag starts after a short press, so a swipe still scrolls.
+- The pointer decides where a card is dropped, not the corners of the dragged card.
 - Keyboard dragging is not set up.
 
 ## Commands
