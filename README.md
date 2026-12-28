@@ -83,6 +83,10 @@ After you delete a card, "Card deleted" has an "Undo" button for 10 seconds. It 
 
 After the AI changes a board, "Undo AI change" brings it back exactly as it was. It is offered until you change something yourself or leave the page.
 
+## Known limits
+
+If the same board is open in two browser tabs, a change in one can overwrite a change made in the other.
+
 ## Data
 
 The boards are kept on the `pm-data` Docker volume, so they survive restarts.
