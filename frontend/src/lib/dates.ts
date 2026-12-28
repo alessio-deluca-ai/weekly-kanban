@@ -1,0 +1,17 @@
+/** The day on the clock of this browser, as YYYY-MM-DD. */
+export const localDay = (time: Date) =>
+  [
+    time.getFullYear(),
+    String(time.getMonth() + 1).padStart(2, "0"),
+    String(time.getDate()).padStart(2, "0"),
+  ].join("-");
+
+/** A YYYY-MM-DD day as text, such as 28 Dec 2026. */
+export const formatDay = (day: string) => {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(year, month - 1, date).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+};

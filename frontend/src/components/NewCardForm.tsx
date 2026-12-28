@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react";
+import { DueDateField } from "@/components/DueDateField";
 import { PlusIcon } from "@/components/icons";
+import type { CardFields } from "@/lib/kanban";
 
-const initialFormState = { title: "", details: "" };
+const initialFormState = { title: "", details: "", dueDate: "" };
 
 type NewCardFormProps = {
-  onAdd: (title: string, details: string) => void;
+  onAdd: (fields: CardFields) => void;
 };
 
 export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
@@ -21,7 +23,11 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
     if (!formState.title.trim()) {
       return;
     }
-    onAdd(formState.title.trim(), formState.details.trim());
+    onAdd({
+      title: formState.title.trim(),
+      details: formState.details.trim(),
+      dueDate: formState.dueDate || undefined,
+    });
     close();
   };
 
@@ -47,6 +53,10 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
             placeholder="Details"
             rows={3}
             className="w-full resize-none rounded-xl border border-[var(--line)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-muted)] transition"
+          />
+          <DueDateField
+            value={formState.dueDate}
+            onChange={(dueDate) => setFormState((prev) => ({ ...prev, dueDate }))}
           />
           <div className="flex items-center gap-2">
             <button

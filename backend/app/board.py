@@ -1,8 +1,15 @@
 from collections import Counter
-from typing import Annotated
+from datetime import date
+from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    SerializerFunctionWrapHandler,
+    StringConstraints,
+    model_serializer,
+    model_validator,
+)
 
 from app import db
 from app.auth import CurrentUser
@@ -14,6 +21,15 @@ class Card(BaseModel):
     id: str
     title: str
     details: str
+    dueDate: date | None = None
+
+    @model_serializer(mode="wrap")
+    def leave_out_no_date(self, dump: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Boards saved before cards had due dates do not have the field either."""
+        card = dump(self)
+        if self.dueDate is None:
+            del card["dueDate"]
+        return card
 
 
 class Column(BaseModel):
@@ -78,6 +94,9 @@ def check_change(board: Board, current: Board) -> None:
         raise ValueError("Columns cannot be added, removed or reordered")
     if not all(item.title.strip() for item in [*board.columns, *board.cards.values()]):
         raise ValueError("Titles cannot be blank")
+    # Linear tasks are shown next to the cards, but must never be saved with them.
+    if any(not id.startswith("card-") for id in board.cards.keys() - current.cards.keys()):
+        raise ValueError("Only the board's own cards can be saved")
 
 
 @router.get("/boards")

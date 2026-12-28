@@ -1,5 +1,6 @@
 import copy
 import json
+import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
@@ -48,6 +49,38 @@ def test_existing_database_is_left_unchanged_on_startup(client):
     with TestClient(app) as restarted:
         sign_in(restarted)
         assert get_board(restarted) == board
+
+
+def test_due_date_is_saved_changed_and_removed(client):
+    board = copy.deepcopy(SEED)
+    for due in ("2026-12-28", "2027-01-05"):
+        board["cards"]["card-1"]["dueDate"] = due
+        assert client.put(BOARD, json=board).status_code == 204
+        assert get_board(client) == board
+    board["cards"]["card-1"]["dueDate"] = None
+    assert client.put(BOARD, json=board).status_code == 204
+    assert get_board(client) == SEED
+
+
+def test_bad_due_date_is_rejected(client):
+    board = copy.deepcopy(SEED)
+    board["cards"]["card-1"]["dueDate"] = "2026-02-30"
+    assert client.put(BOARD, json=board).status_code == 422
+    assert get_board(client) == SEED
+
+
+def test_board_saved_before_due_dates_works_as_before(client, database):
+    old = json.dumps(SEED).replace("Backlog", "Ideas")
+    assert "dueDate" not in old
+    with sqlite3.connect(database) as connection:
+        connection.execute("UPDATE boards SET data = ?", (old,))
+
+    board = json.loads(old)
+    assert get_board(client) == board
+    board["columns"][4]["cardIds"].append(board["columns"][0]["cardIds"].pop(0))
+    board["cards"]["card-2"]["dueDate"] = "2026-12-28"
+    assert client.put(BOARD, json=board).status_code == 204
+    assert get_board(client) == board
 
 
 def remove_column(board):

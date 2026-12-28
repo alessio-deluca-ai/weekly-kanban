@@ -44,11 +44,14 @@ The same shape as `BoardData` in `frontend/src/lib/kanban.ts`:
     "card-1": {
       "id": "card-1",
       "title": "Align roadmap themes",
-      "details": "Draft quarterly themes."
+      "details": "Draft quarterly themes.",
+      "dueDate": "2027-01-15"
     }
   }
 }
 ```
+
+`dueDate` is a day without a time. A card without one does not have the field, so boards saved before due dates existed need no change.
 
 The order of `columns` is the order on screen, and the order of `cardIds` is the order within a column.
 
@@ -59,6 +62,7 @@ SQLite does not check the JSON. The backend checks these rules before each save:
 - Every ID in `cardIds` exists in `cards`.
 - Each key in `cards` matches that card's `id`.
 - Card and column titles are not blank.
+- A new card's ID starts with `card-`. Linear tasks have other IDs, so they can never be saved.
 
 ## Reading and saving
 

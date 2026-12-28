@@ -2,7 +2,12 @@ export type Card = {
   id: string;
   title: string;
   details: string;
+  /** A day as YYYY-MM-DD, without a time zone. */
+  dueDate?: string;
 };
+
+/** What the user can fill in on a card. */
+export type CardFields = Omit<Card, "id">;
 
 export type Column = {
   id: string;

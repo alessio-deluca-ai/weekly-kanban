@@ -16,6 +16,13 @@ def database(tmp_path, monkeypatch):
     return path
 
 
+@pytest.fixture(autouse=True)
+def no_linear_settings(monkeypatch):
+    """No test can read the user's real tasks."""
+    monkeypatch.delenv("LINEAR_API_KEY", raising=False)
+    monkeypatch.delenv("LINEAR_DEMO", raising=False)
+
+
 # The demo board, which is the first one in a new database.
 BOARD = "/api/boards/1"
 
