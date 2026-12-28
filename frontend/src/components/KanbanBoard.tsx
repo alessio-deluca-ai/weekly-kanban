@@ -9,12 +9,8 @@ import {
   TouchSensor,
   useSensor,
   useSensors,
-  closestCorners,
-  pointerWithin,
-  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
-  type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { Header } from "@/components/Header";
@@ -27,6 +23,7 @@ import {
   UnauthorizedError,
   type ChatMessage,
 } from "@/lib/api";
+import { findDropTarget } from "@/lib/dropTarget";
 import { createId, moveCard } from "@/lib/kanban";
 import { useBoard } from "@/lib/useBoard";
 
@@ -92,23 +89,6 @@ export const KanbanBoard = ({
       </main>
     );
   }
-
-  // Only the column under the pointer and its cards are drop targets. The corners of a
-  // tall column are far from the card, so a card in the next column can be closer.
-  const findDropTarget: CollisionDetection = (args) => {
-    const underPointer = pointerWithin(args).map(({ id }) => id);
-    const column = board.columns.find(({ id }) => underPointer.includes(id));
-    if (!column) {
-      return closestCorners(args);
-    }
-    const targets: UniqueIdentifier[] = [column.id, ...column.cardIds];
-    return closestCorners({
-      ...args,
-      droppableContainers: args.droppableContainers.filter(({ id }) =>
-        targets.includes(id)
-      ),
-    });
-  };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -237,7 +217,7 @@ export const KanbanBoard = ({
       <main className="flex min-h-0 flex-1 flex-col">
         <DndContext
           sensors={sensors}
-          collisionDetection={findDropTarget}
+          collisionDetection={findDropTarget(board.columns)}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >
