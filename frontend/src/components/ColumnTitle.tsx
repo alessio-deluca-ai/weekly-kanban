@@ -27,7 +27,7 @@ export const ColumnTitle = ({ title, onRename }: ColumnTitleProps) => {
           event.currentTarget.blur();
         }
       }}
-      className="w-full min-w-0 rounded-md bg-transparent px-1 font-display text-base font-semibold text-[var(--text)] transition hover:bg-[var(--hover)] focus:bg-[var(--background)]"
+      className="w-full min-w-0 rounded-lg bg-transparent px-1 font-display text-base font-semibold text-[var(--text)] transition hover:bg-[var(--hover)] focus:bg-[var(--background)]"
       aria-label="Column title"
     />
   );

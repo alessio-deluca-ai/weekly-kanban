@@ -1,3 +1,5 @@
+import { greyButtonClass, outlineButtonClass } from "@/components/styles";
+
 type WeekNavigationProps = {
   title: string;
   isThisWeek: boolean;
@@ -9,9 +11,6 @@ type WeekNavigationProps = {
   /** Null if this week cannot be planned. */
   onPlan: (() => void) | null;
 };
-
-const buttonClass =
-  "rounded-lg bg-[var(--card)] px-3 py-2 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--hover)] disabled:text-[var(--text-muted)]";
 
 export const WeekNavigation = ({
   title,
@@ -29,7 +28,7 @@ export const WeekNavigation = ({
       disabled={isLocked}
       aria-label="Week before"
       title="Week before"
-      className={buttonClass}
+      className={greyButtonClass}
     >
       &larr;
     </button>
@@ -39,7 +38,7 @@ export const WeekNavigation = ({
       disabled={isLocked}
       aria-label="Week after"
       title="Week after"
-      className={buttonClass}
+      className={greyButtonClass}
     >
       &rarr;
     </button>
@@ -47,7 +46,7 @@ export const WeekNavigation = ({
       type="button"
       onClick={onThisWeek}
       disabled={isThisWeek || isLocked}
-      className={buttonClass}
+      className={greyButtonClass}
     >
       This week
     </button>
@@ -56,7 +55,7 @@ export const WeekNavigation = ({
       type="button"
       onClick={onPlan ?? undefined}
       disabled={!onPlan || isLocked}
-      className="rounded-lg border border-[var(--text-muted)] px-3 py-2 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--hover)] disabled:border-[var(--line)] disabled:text-[var(--text-muted)] sm:ml-2"
+      className={`${outlineButtonClass} sm:ml-2`}
     >
       Plan my week
     </button>

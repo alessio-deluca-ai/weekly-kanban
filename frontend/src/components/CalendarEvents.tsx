@@ -7,7 +7,7 @@ export const CalendarEvents = ({ events }: { events: CalendarEvent[] }) => (
       <li
         key={index}
         data-testid="event"
-        className="break-words rounded-lg bg-[var(--hover)] px-2 py-1 text-xs leading-4 text-[var(--text-muted)]"
+        className="break-words rounded-lg bg-[var(--hover)] px-2 py-1 text-xs text-[var(--text-muted)]"
       >
         <span className="font-semibold">{event.time}</span> {event.title}
       </li>

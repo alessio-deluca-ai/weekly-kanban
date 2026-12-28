@@ -1,3 +1,5 @@
+import { fieldClass, quietButtonClass } from "@/components/styles";
+
 type DueDateFieldProps = {
   /** YYYY-MM-DD, or empty for no due date. */
   value: string;
@@ -13,14 +15,14 @@ export const DueDateField = ({ value, onChange }: DueDateFieldProps) => (
         value={value}
         max="9999-12-31"
         onChange={(event) => onChange(event.target.value)}
-        className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text)] transition"
+        className={fieldClass}
       />
     </label>
     {value ? (
       <button
         type="button"
         onClick={() => onChange("")}
-        className="rounded-lg px-2 py-1 text-xs font-semibold transition hover:bg-[var(--hover)] hover:text-[var(--text)]"
+        className={quietButtonClass}
       >
         Remove date
       </button>

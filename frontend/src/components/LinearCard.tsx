@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { CardText, cardClass } from "@/components/CardText";
 import { DueDate } from "@/components/DueDate";
 import type { LinearTask } from "@/lib/api";
 
@@ -20,27 +21,20 @@ export const LinearCard = ({ task, columnTitle, today }: LinearCardProps) => (
     title="Open in Linear"
     data-testid={`task-${task.identifier}`}
     className={clsx(
-      "block rounded-xl border border-dashed border-[var(--text-muted)] bg-[var(--panel)] transition hover:bg-[var(--card)]",
-      columnTitle ? "p-2" : "p-3"
+      cardClass(columnTitle !== undefined),
+      "block border-dashed border-[var(--text-muted)] shadow-[var(--shadow-card)] transition hover:shadow-[var(--shadow-card-hover)]"
     )}
   >
-    <span className="text-xs font-semibold text-[var(--text-muted)]">
-      Linear {task.identifier}
-    </span>
-    <h4
-      className={clsx(
-        "mt-0.5 break-words font-display font-semibold leading-snug text-[var(--text)]",
-        columnTitle ? "text-[13px]" : "text-[15px]"
-      )}
-    >
-      {task.title}
-    </h4>
-    {columnTitle ? (
-      <p className="mt-1 text-xs text-[var(--text-muted)]">Column: {columnTitle}</p>
-    ) : null}
-    <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-[var(--text-muted)]">
-      <span>{task.priorityLabel}</span>
-      {task.dueDate ? <DueDate day={task.dueDate} today={today} /> : null}
-    </p>
+    <CardText
+      title={task.title}
+      label={`Linear ${task.identifier}`}
+      columnTitle={columnTitle}
+      footer={
+        <>
+          <span className="mr-3">{task.priorityLabel}</span>
+          {task.dueDate ? <DueDate day={task.dueDate} today={today} /> : null}
+        </>
+      }
+    />
   </a>
 );

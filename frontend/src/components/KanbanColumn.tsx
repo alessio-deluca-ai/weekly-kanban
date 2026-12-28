@@ -43,7 +43,7 @@ export const KanbanColumn = ({
       )}
       data-testid={`column-${column.id}`}
     >
-      <div className="flex items-center gap-2 border-b-2 border-[var(--line)] pb-2">
+      <div className="flex items-center gap-2 border-b border-[var(--line)] pb-2">
         <ColumnTitle
           key={column.title}
           title={column.title}
@@ -51,7 +51,7 @@ export const KanbanColumn = ({
         />
         <span
           title="Cards in this column"
-          className="rounded-full bg-[var(--card)] px-2 py-0.5 text-xs font-semibold text-[var(--text)]"
+          className="rounded-full bg-[var(--card)] px-2 py-1 text-xs font-semibold text-[var(--text)]"
         >
           {cards.length + tasks.length}
         </span>
@@ -75,7 +75,7 @@ export const KanbanColumn = ({
           <LinearCard key={task.identifier} task={task} today={today} />
         ))}
         {cards.length + tasks.length === 0 && (
-          <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-[var(--line)] bg-[var(--background)] px-3 py-6 text-center text-sm text-[var(--text-muted)]">
+          <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed border-[var(--line)] bg-[var(--background)] px-3 py-6 text-center text-sm text-[var(--text-muted)]">
             {isSearching ? "No matches" : "Drop a card here"}
           </div>
         )}

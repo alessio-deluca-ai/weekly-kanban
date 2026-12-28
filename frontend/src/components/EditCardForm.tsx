@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { DueDateField } from "@/components/DueDateField";
+import { fieldClass, mainButtonClass, quietButtonClass } from "@/components/styles";
 import type { Card, CardFields } from "@/lib/kanban";
 
 type EditCardFormProps = {
@@ -30,7 +31,7 @@ export const EditCardForm = ({ card, onSave, onCancel }: EditCardFormProps) => {
         value={title}
         onChange={(event) => setTitle(event.target.value)}
         aria-label="Title"
-        className="w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-3 py-2 text-sm font-medium text-[var(--text)] transition"
+        className={`${fieldClass} w-full`}
         required
         autoFocus
       />
@@ -39,20 +40,20 @@ export const EditCardForm = ({ card, onSave, onCancel }: EditCardFormProps) => {
         onChange={(event) => setDetails(event.target.value)}
         aria-label="Details"
         rows={4}
-        className="w-full resize-none rounded-xl border border-[var(--line)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-muted)] transition"
+        className={`${fieldClass} w-full resize-none`}
       />
       <DueDateField value={dueDate} onChange={setDueDate} />
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="submit"
-          className="rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--on-accent)] transition hover:brightness-110"
+          className={mainButtonClass}
         >
           Save
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-full border border-[var(--line)] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)] transition hover:text-[var(--text)]"
+          className={quietButtonClass}
         >
           Cancel
         </button>

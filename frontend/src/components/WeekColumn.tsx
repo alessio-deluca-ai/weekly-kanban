@@ -61,7 +61,7 @@ export const WeekColumn = ({
       <div
         className={clsx(
           "flex flex-wrap items-center gap-x-1 gap-y-1 px-1",
-          isNarrow ? "sm:py-1" : "border-b-2 border-[var(--line)] pb-2"
+          isNarrow ? "sm:py-1" : "border-b border-[var(--line)] pb-2"
         )}
       >
         <h3 className="flex-auto whitespace-nowrap font-display text-sm font-semibold text-[var(--text)]">
@@ -69,12 +69,12 @@ export const WeekColumn = ({
         </h3>
         <span
           title="Cards in this column"
-          className="rounded-full bg-[var(--card)] px-2 py-0.5 text-xs font-semibold text-[var(--text)]"
+          className="rounded-full bg-[var(--card)] px-2 py-1 text-xs font-semibold text-[var(--text)]"
         >
           {count}
         </span>
         {isToday ? (
-          <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs font-semibold text-[var(--on-accent)]">
+          <span className="rounded-full bg-[var(--accent)] px-2 py-1 text-xs font-semibold text-[var(--on-accent)]">
             Today
           </span>
         ) : null}
@@ -82,7 +82,7 @@ export const WeekColumn = ({
       {load ? (
         <dl
           className={clsx(
-            "grid grid-cols-[auto_1fr] gap-x-1 whitespace-nowrap border-b border-[var(--line)] px-1 py-1.5 text-xs",
+            "grid grid-cols-[auto_1fr] gap-x-1 whitespace-nowrap border-b border-[var(--line)] px-1 py-1 text-xs",
             load.planned > load.free
               ? "font-semibold text-[var(--error)]"
               : "text-[var(--text-muted)]"

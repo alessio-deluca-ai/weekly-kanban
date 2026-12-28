@@ -17,6 +17,7 @@ import { formatDay, shortDay } from "@/lib/dates";
 import type { BoardData, CardFields, Column } from "@/lib/kanban";
 import { matchColumn } from "@/lib/linearMatch";
 import type { Load } from "@/lib/plan";
+import { dropAnimation } from "@/lib/reducedMotion";
 import { useDragSensors } from "@/lib/useDragSensors";
 import {
   addDays,
@@ -197,7 +198,7 @@ export const WeekView = ({
             );
           })}
         </section>
-        <DragOverlay>
+        <DragOverlay dropAnimation={dropAnimation()}>
           {activeCard && activeColumn ? (
             <KanbanCardPreview
               card={activeCard}

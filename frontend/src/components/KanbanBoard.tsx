@@ -15,6 +15,7 @@ import { BackIcon, ChatIcon } from "@/components/icons";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { PlanPanel } from "@/components/PlanPanel";
+import { iconButtonClass, mainButtonClass } from "@/components/styles";
 import { WeekView } from "@/components/WeekView";
 import {
   ApiError,
@@ -26,6 +27,7 @@ import {
 import { findDropTarget } from "@/lib/dropTarget";
 import { createId, moveCard, type CardFields } from "@/lib/kanban";
 import { matchColumn } from "@/lib/linearMatch";
+import { dropAnimation } from "@/lib/reducedMotion";
 import { useBoard } from "@/lib/useBoard";
 import { useCalendar } from "@/lib/useCalendar";
 import { useDragSensors } from "@/lib/useDragSensors";
@@ -92,14 +94,14 @@ export const KanbanBoard = ({
 
   if (!board) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-sm font-medium text-[var(--text-muted)]">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-sm text-[var(--text-muted)]">
         {error === "load" ? (
           <>
             <p role="alert">Could not load your board.</p>
             <button
               type="button"
               onClick={retryLoad}
-              className="rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--on-accent)] transition hover:brightness-110"
+              className={mainButtonClass}
             >
               Try again
             </button>
@@ -252,7 +254,7 @@ export const KanbanBoard = ({
             href="#"
             aria-label="All boards"
             title="All boards"
-            className="-ml-1.5 rounded-lg p-2.5 text-[var(--text-muted)] transition hover:bg-[var(--hover)] hover:text-[var(--text)]"
+            className={`${iconButtonClass} -ml-2 hover:text-[var(--text)]`}
           >
             <BackIcon />
           </a>
@@ -262,7 +264,7 @@ export const KanbanBoard = ({
             <button
               type="button"
               onClick={() => setIsChatOpen(true)}
-              className="flex items-center gap-2 rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-[var(--on-accent)] transition hover:brightness-110"
+              className={`${mainButtonClass} flex items-center gap-2`}
             >
               <ChatIcon />
               Ask AI
@@ -339,7 +341,7 @@ export const KanbanBoard = ({
                 />
               ))}
             </section>
-            <DragOverlay>
+            <DragOverlay dropAnimation={dropAnimation()}>
               {activeCard ? (
                 <KanbanCardPreview
                   card={activeCard}
@@ -368,7 +370,7 @@ export const KanbanBoard = ({
       {error === "save" || error === "undo" ? (
         <p
           role="alert"
-          className="fixed bottom-6 left-1/2 z-30 -translate-x-1/2 rounded-xl border border-[var(--error)] bg-[var(--card)] px-5 py-3 text-sm font-medium text-[var(--error)] shadow-[var(--shadow)]"
+          className="fixed inset-x-4 bottom-6 z-30 rounded-lg border border-[var(--error)] bg-[var(--card)] px-4 py-3 text-sm sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 text-[var(--error)] shadow-[var(--shadow)]"
         >
           {error === "save"
             ? "Your change could not be saved."

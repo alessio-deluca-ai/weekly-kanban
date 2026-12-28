@@ -12,12 +12,13 @@ export const DueDate = ({ day, today }: DueDateProps) => {
   return (
     <span
       className={clsx(
-        "text-xs",
+        "inline-block text-xs",
         isLate ? "font-semibold text-[var(--error)]" : "text-[var(--text-muted)]"
       )}
     >
       {isLate ? "Late: " : "Due "}
-      {formatDay(day)}
+      {/* If the column is too narrow, the line breaks before the date, never in it. */}
+      <span className="whitespace-nowrap">{formatDay(day)}</span>
     </span>
   );
 };

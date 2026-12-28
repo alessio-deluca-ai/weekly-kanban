@@ -1,4 +1,5 @@
 import { RefreshIcon } from "@/components/icons";
+import { fieldClass, greyButtonClass, outlineButtonClass } from "@/components/styles";
 import type { useCalendar } from "@/lib/useCalendar";
 import type { useLinearTasks } from "@/lib/useLinearTasks";
 import type { View } from "@/lib/useView";
@@ -83,7 +84,7 @@ export const BoardToolbar = ({
             disabled={isLocked}
             onClick={() => onView(value)}
             className={clsx(
-              "rounded-lg px-3 py-2 font-semibold transition",
+              "rounded-lg border border-transparent px-3 py-2 font-semibold transition",
               view === value
                 ? "bg-[var(--accent)] text-[var(--on-accent)]"
                 : "text-[var(--text)] hover:bg-[var(--hover)]"
@@ -98,7 +99,7 @@ export const BoardToolbar = ({
           type="button"
           onClick={onUndo}
           title={`Bring the board back to how it was before the ${undoName}`}
-          className="rounded-lg border border-[var(--text-muted)] px-3 py-2 font-semibold text-[var(--text)] transition hover:bg-[var(--hover)]"
+          className={outlineButtonClass}
         >
           Undo {undoName}
         </button>
@@ -109,7 +110,7 @@ export const BoardToolbar = ({
         onChange={(event) => onSearch(event.target.value)}
         aria-label="Search cards"
         placeholder="Search cards"
-        className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-sm text-[var(--text)] transition sm:w-56"
+        className={`${fieldClass} w-full sm:w-[224px]`}
       />
       <Switch label="Linear tasks" source={linear} isLocked={isLocked} />
       {linear.isSetUp === false ? (
@@ -129,7 +130,7 @@ export const BoardToolbar = ({
             type="button"
             onClick={refresh}
             disabled={linear.isLoading || isLocked}
-            className="flex items-center gap-2 rounded-lg bg-[var(--card)] px-3 py-2 font-semibold text-[var(--text)] transition hover:bg-[var(--hover)] disabled:text-[var(--text-muted)]"
+            className={`${greyButtonClass} flex items-center gap-2`}
           >
             <RefreshIcon />
             Refresh
@@ -146,7 +147,7 @@ export const BoardToolbar = ({
         </>
       ) : null}
       {[linear.error, calendar.problem].filter(Boolean).map((message) => (
-        <p key={message} role="alert" className="font-medium text-[var(--error)]">
+        <p key={message} role="alert" className="text-[var(--error)]">
           {message}
         </p>
       ))}

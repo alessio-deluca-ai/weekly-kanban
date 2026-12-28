@@ -10,7 +10,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 
 - `src/app/page.tsx`: renders `App`
 - `src/app/layout.tsx`: page metadata and fonts (Space Grotesk for headings, Manrope for body), fetched from Google at build time
-- `src/app/globals.css`: the color scheme as CSS variables. Use these rather than hardcoded colors
+- `src/app/globals.css`: the color scheme and the only sizes there are. Use these rather than hardcoded values
 - `src/lib/kanban.ts`: data types, `moveCard` and `createId`
 - `src/lib/dropTarget.ts`: picks the column or card a dragged card is dropped on
 - `src/lib/useBoardId.ts`: the open board, read from the page address (`#/boards/<id>`). Anything else means the board list
@@ -25,6 +25,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/lib/usePlan.ts`: the steps of "Plan my week" and what the user chose in the list. Only `accept` changes the board, and the board is locked while the list is open
 - `src/lib/plan.ts`: the sums for each day, which proposals do not fit, and the first day with room for them
 - `src/lib/linearMatch.ts`: picks the column for a Linear status, by name, then by type, then the first column
+- `src/lib/reducedMotion.ts`: no drop animation if the user asked for less motion
 - `src/test/board.ts`: sample board for unit tests
 - `src/components/App.tsx`: checks `/api/me`, then shows the login form, the board list or a board. Handles log out
 - `src/components/LoginForm.tsx`: sign in form, posts to `/api/login`
@@ -36,6 +37,8 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/components/BoardToolbar.tsx`: Board or Week, Undo, the search box, the Linear and Calendar switches, Refresh button and messages
 - `src/components/PlanPanel.tsx`: the list of proposals, in place of the chat
 - `src/components/CalendarEvents.tsx`: the calendar events of one day, as text only
+- `src/components/styles.ts`: the looks of fields and buttons
+- `src/components/CardText.tsx`: the box and the text of a card, shared by the user's own cards and Linear tasks
 - `src/components/LinearCard.tsx`: one Linear task, a link that opens it in a new tab
 - `src/components/DueDate.tsx`, `src/components/DueDateField.tsx`: show and edit a due date
 - `src/components/ChatSidebar.tsx`: AI chat. Keeps the messages, which are lost on refresh

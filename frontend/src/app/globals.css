@@ -7,6 +7,8 @@
   --card: #262626;
   --hover: #303030;
   --line: #212121;
+  /* Only for the edge of a field: 3 to 1 on every background. */
+  --field-line: #707070;
   --text: #f2f2f2;
   --text-muted: #c4c4c4;
   /* Only for the main button, the selected item and the focus ring. */
@@ -17,6 +19,39 @@
   --shadow-card: 0 1px 3px rgb(0 0 0 / 0.4);
   --shadow-card-hover: 0 4px 12px rgb(0 0 0 / 0.5);
   --shadow: 0 18px 40px rgb(0 0 0 / 0.6);
+}
+
+/* The only sizes there are: "initial" removes every other step of Tailwind. */
+@theme {
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 2.25rem;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+
+  --spacing-*: initial;
+  --spacing-0: 0px;
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+
+  /* lg for cards, buttons and fields, 2xl for columns and panels. */
+  --radius-*: initial;
+  --radius-lg: 0.5rem;
+  --radius-2xl: 1rem;
 }
 
 @theme inline {
@@ -48,4 +83,13 @@ body {
 ::placeholder {
   color: var(--text-muted);
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
