@@ -8,10 +8,11 @@ This project is building a Project Management App. Key features:
 - The Kanban board has fixed columns that can be renamed
 - The cards on the Kanban board can be moved with drag and drop, and edited
 - A click on a card opens its details, with the full text, the date, a menu to move it to another column, Edit and Delete
-- The user's open Linear tasks are shown on the boards, below the user's own cards. They are read-only: the app never changes Linear or saves the tasks. They are sent to the AI, for reading only, when the "Linear" switch is on, and never when it is off
+- The user's open Linear tasks are shown on the boards, below the user's own cards. A click opens one in a new tab, or in the Linear app with `LINEAR_OPEN_IN_APP=1`. They are read-only: the app never changes Linear or saves the tasks. They are sent to the AI, for reading only, when the "Linear" switch is on, and never when it is off
 - A board can also be shown as a week, as seven columns side by side or as a list with one row per day. A switch next to the dates changes it, remembered for each board, with Columns at first. Late is first, only if something is late, and cards without a date are on the right. Both show the same things and work the same
 - The week also shows the user's Google Calendar, read-only and never saved. When the "Calendar" switch is on, the AI gets the busy hours and the free time the app worked out, never titles, places, people or notes. If the calendar cannot be read, the chat works without it and says so
 - "Plan my week" asks the AI for a day, a reason and a size for each card that is late or has no date. It only proposes: Accept sets the date of one card. The app does the sums, never the AI. Linear tasks are never changed
+- A deleted card can be brought back for 10 seconds, to the same place. There is no question before. It never overwrites a change made somewhere else
 - A change by the AI can be undone until the user changes something
 - A card can have a due date. Late dates are red, except in the last column
 - There is an AI chat feature in a sidebar, closed at first; the AI is able to create / edit / move one or more cards

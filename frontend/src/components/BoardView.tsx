@@ -8,7 +8,7 @@ import { findDropTarget } from "@/lib/dropTarget";
 import type { BoardData, CardFields } from "@/lib/kanban";
 import { matchColumn } from "@/lib/linearMatch";
 import { dropAnimation } from "@/lib/reducedMotion";
-import { useDragSensors } from "@/lib/useDragSensors";
+import { dropTarget, useDragSensors } from "@/lib/useDragSensors";
 
 type BoardViewProps = {
   board: BoardData;
@@ -41,10 +41,12 @@ export const BoardView = ({
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const sensors = useDragSensors();
 
-  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+  const handleDragEnd = (event: DragEndEvent) => {
     setActiveCardId(null);
-    if (over && active.id !== over.id) {
-      onMoveCard(active.id as string, over.id as string);
+    const cardId = event.active.id as string;
+    const target = dropTarget(event);
+    if (target && target !== cardId) {
+      onMoveCard(cardId, target);
     }
   };
 

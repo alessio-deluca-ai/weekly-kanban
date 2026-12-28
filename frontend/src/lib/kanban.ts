@@ -110,6 +110,36 @@ export const moveCard = (
   });
 };
 
+/** A card that was deleted, and where it was. */
+export type DeletedCard = { card: Card; columnId: string; index: number };
+
+export const removeCard = (board: BoardData, cardId: string) => {
+  const column = board.columns.find(({ cardIds }) => cardIds.includes(cardId))!;
+  const { [cardId]: card, ...cards } = board.cards;
+  const deleted: DeletedCard = {
+    card,
+    columnId: column.id,
+    index: column.cardIds.indexOf(cardId),
+  };
+  const columns = board.columns.map((item) =>
+    item === column ? { ...item, cardIds: item.cardIds.filter((id) => id !== cardId) } : item
+  );
+  return { board: { columns, cards }, deleted };
+};
+
+/** Everything else stays as it is now. */
+export const putBackCard = (
+  board: BoardData,
+  { card, columnId, index }: DeletedCard
+): BoardData => ({
+  cards: { ...board.cards, [card.id]: card },
+  columns: board.columns.map((column) =>
+    column.id === columnId
+      ? { ...column, cardIds: column.cardIds.toSpliced(index, 0, card.id) }
+      : column
+  ),
+});
+
 export const createId = (prefix: string) => {
   const randomPart = Math.random().toString(36).slice(2, 8);
   const timePart = Date.now().toString(36);

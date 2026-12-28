@@ -231,7 +231,11 @@ describe("changes", () => {
     await renderLoadedBoard();
     const drop = (active: string, over: string) =>
       act(async () =>
-        dragEnd?.({ active: { id: active }, over: { id: over } } as DragEndEvent)
+        dragEnd?.({
+          active: { id: active },
+          over: { id: over },
+          collisions: [{ id: over }],
+        } as DragEndEvent)
       );
     await drop("card-1", "col-done");
     expect(column("col-done").getByText("First")).toBeInTheDocument();
