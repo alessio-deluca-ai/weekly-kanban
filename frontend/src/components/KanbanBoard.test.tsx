@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { DndContext, DragEndEvent } from "@dnd-kit/core";
 import { KanbanBoard } from "@/components/KanbanBoard";
@@ -64,6 +64,14 @@ const renderLoadedBoard = async () => {
 const column = (id: string) => within(screen.getByTestId(`column-${id}`));
 const click = (name: string | RegExp) =>
   userEvent.click(screen.getByRole("button", { name }));
+const editCard = async (title: string) => {
+  await click(title);
+  await click("Edit");
+};
+const deleteCard = async (title: string) => {
+  await click(title);
+  await click("Delete");
+};
 
 describe("loading", () => {
   it("shows a loading state, then the board", async () => {
@@ -134,23 +142,24 @@ describe("changes", () => {
     expect(saves[0].cards[id]).toEqual({ id, title: "New card", details: "Notes" });
   });
 
-  it("shows a placeholder for empty details without saving it", async () => {
+  it("shows and saves nothing for empty details", async () => {
     await renderLoadedBoard();
     const done = column("col-done");
     await userEvent.click(done.getByRole("button", { name: /add a card/i }));
     await userEvent.type(done.getByPlaceholderText("Card title"), "New card");
     await userEvent.click(done.getByRole("button", { name: "Add card" }));
 
-    expect(done.getByText("No details yet.")).toBeInTheDocument();
+    expect(done.getByText("New card")).toBeInTheDocument();
+    expect(done.queryByText(/no details/i)).not.toBeInTheDocument();
     const [id] = saves[0].columns[4].cardIds;
     expect(saves[0].cards[id].details).toBe("");
-    await click("Edit New card");
+    await editCard("New card");
     expect(screen.getByLabelText("Details")).toHaveValue("");
   });
 
   it("removes only the chosen card", async () => {
     await renderLoadedBoard();
-    await click("Delete First");
+    await deleteCard("First");
     expect(screen.queryByTestId("card-card-1")).not.toBeInTheDocument();
     expect(saves[0].columns[0].cardIds).toEqual(["card-2"]);
     expect(Object.keys(saves[0].cards)).toEqual(["card-2", "card-3"]);
@@ -158,7 +167,7 @@ describe("changes", () => {
 
   it("edits a card", async () => {
     await renderLoadedBoard();
-    await click("Edit First");
+    await editCard("First");
     const title = screen.getByLabelText("Title");
     const details = screen.getByLabelText("Details");
     expect(title).toHaveValue("First");
@@ -169,7 +178,7 @@ describe("changes", () => {
     await userEvent.type(details, "New details");
     await click("Save");
 
-    expect(screen.getByText("Changed")).toBeInTheDocument();
+    expect(column("col-backlog").getByText("Changed")).toBeInTheDocument();
     expect(screen.queryByLabelText("Title")).not.toBeInTheDocument();
     expect(saves).toEqual([
       {
@@ -184,11 +193,38 @@ describe("changes", () => {
 
   it("cancels an edit without saving", async () => {
     await renderLoadedBoard();
-    await click("Edit First");
+    await editCard("First");
     await userEvent.type(screen.getByLabelText("Title"), " changed");
     await click("Cancel");
-    expect(screen.getByText("First")).toBeInTheDocument();
+    expect(column("col-backlog").getByText("First")).toBeInTheDocument();
     expect(saves).toHaveLength(0);
+  });
+
+  it("moves a card to the end of the column chosen in the menu", async () => {
+    await renderLoadedBoard();
+    await click("Third");
+    await userEvent.selectOptions(screen.getByLabelText("Column"), "Backlog");
+    expect(saves[0].columns[0].cardIds).toEqual(["card-1", "card-2", "card-3"]);
+    expect(saves[0].cards).toEqual(testBoard.cards);
+    expect(screen.getByLabelText("Column")).toHaveValue("col-backlog");
+  });
+
+  it("changes only the date in the panel, and removes it only on request", async () => {
+    await renderLoadedBoard();
+    await click("First");
+    const date = screen.getByLabelText("Date");
+    // A year that is still being typed.
+    fireEvent.change(date, { target: { value: "0202-01-15" } });
+    expect(saves).toHaveLength(0);
+    fireEvent.change(date, { target: { value: "2027-01-15" } });
+    expect(saves[0].cards["card-1"]).toEqual({
+      ...testBoard.cards["card-1"],
+      dueDate: "2027-01-15",
+    });
+    fireEvent.change(date, { target: { value: "" } });
+    expect(saves).toHaveLength(1);
+    await click("Remove date");
+    await waitFor(() => expect(stored.cards).toEqual(testBoard.cards));
   });
 
   it("moves a card", async () => {
@@ -212,9 +248,9 @@ describe("saving", () => {
     const puts = () =>
       fetchMock.mock.calls.filter(([, init]) => init?.method === "PUT").length;
 
-    await click("Delete First");
-    await click("Delete Second");
-    await click("Delete Third");
+    await deleteCard("First");
+    await deleteCard("Second");
+    await deleteCard("Third");
     expect(puts()).toBe(1);
 
     await act(async () => firstSave.resolve(new Response(null, { status: 204 })));
@@ -225,12 +261,12 @@ describe("saving", () => {
   it("shows an error and reloads the board when a save fails", async () => {
     await renderLoadedBoard();
     respondOnce(500);
-    await click("Delete First");
+    await deleteCard("First");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("could not be saved");
     expect(screen.getByTestId("card-card-1")).toBeInTheDocument();
 
-    await click("Delete First");
+    await deleteCard("First");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(saves).toHaveLength(1);
   });
@@ -239,7 +275,7 @@ describe("saving", () => {
     await renderLoadedBoard();
     respondOnce(401);
     respondOnce(401);
-    await click("Delete First");
+    await deleteCard("First");
     await waitFor(() => expect(onSessionExpired).toHaveBeenCalledOnce());
   });
 });

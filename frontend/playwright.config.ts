@@ -6,6 +6,17 @@ const isLive = process.env.LIVE === "1";
 const port = process.env.E2E_PORT ?? "8001";
 const baseURL = `http://127.0.0.1:${port}`;
 
+// The week opens as columns. These run again with the list, with all there is in the week.
+const asList = {
+  testMatch: /(ai|calendar|details|look|plan|preview|week)\.spec\.ts/,
+  storageState: {
+    cookies: [],
+    origins: [
+      { origin: baseURL, localStorage: [{ name: "week-layout-1", value: "list" }] },
+    ],
+  },
+};
+
 export default defineConfig({
   testDir: "./tests",
   grep: isLive ? /@live/ : undefined,
@@ -33,6 +44,21 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // The engine of Safari.
+      name: "webkit",
+      use: { ...devices["Desktop Safari"] },
+    },
+    {
+      name: "chromium-list",
+      testMatch: asList.testMatch,
+      use: { ...devices["Desktop Chrome"], storageState: asList.storageState },
+    },
+    {
+      name: "webkit-list",
+      testMatch: asList.testMatch,
+      use: { ...devices["Desktop Safari"], storageState: asList.storageState },
     },
   ],
 });

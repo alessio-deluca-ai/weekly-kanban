@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import clsx from "clsx";
 import {
   DndContext,
@@ -7,28 +7,23 @@ import {
   type CollisionDetection,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import { KanbanCard } from "@/components/KanbanCard";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
-import { LinearCard } from "@/components/LinearCard";
 import { WeekColumn } from "@/components/WeekColumn";
-import { WeekNavigation } from "@/components/WeekNavigation";
+import { CardLinePreview } from "@/components/WeekLine";
+import { WeekRow } from "@/components/WeekRow";
 import type { CalendarEvent, LinearTask } from "@/lib/api";
-import { formatDay, shortDay } from "@/lib/dates";
-import type { BoardData, CardFields, Column } from "@/lib/kanban";
+import { shortDay, weekday } from "@/lib/dates";
+import type { BoardData, Column } from "@/lib/kanban";
 import { matchColumn } from "@/lib/linearMatch";
 import type { Load } from "@/lib/plan";
+import { dropAnimation } from "@/lib/reducedMotion";
 import { useDragSensors } from "@/lib/useDragSensors";
-import {
-  addDays,
-  LATE,
-  mondayOf,
-  NO_DATE,
-  weekDays,
-  weekPlace,
-  whyBlocked,
-} from "@/lib/week";
+import type { WeekLayout } from "@/lib/useView";
+import { LATE, NO_DATE, weekDays, weekPlace, whyBlocked } from "@/lib/week";
+import type { WeekPlace } from "@/lib/weekPlaces";
 
 type WeekViewProps = {
+  layout: WeekLayout;
   board: BoardData;
   /** The Linear tasks, none if they are switched off. */
   tasks: LinearTask[];
@@ -37,63 +32,72 @@ type WeekViewProps = {
   today: string;
   /** The Monday of the week to show. */
   monday: string;
-  onMonday: (monday: string) => void;
   events: CalendarEvent[];
   /** The board is read-only while the AI works. */
   isLocked: boolean;
   /** The free and planned time of each day while a plan is open, which also locks the
    * cards. */
   loads: Record<string, Load> | null;
-  onPlan: (() => void) | null;
-  onEditCard: (cardId: string, fields: CardFields) => void;
-  onDeleteCard: (columnId: string, cardId: string) => void;
+  /** The plan, in place of the cards without a date. */
+  plan: ReactNode;
+  onDate: (cardId: string, dueDate: string | undefined) => void;
+  onOpenCard: (cardId: string) => void;
 };
 
+/** The week as seven columns or as a list, with the cards that have no date next to it. */
 export const WeekView = ({
+  layout,
   board,
   tasks,
   isFound,
   isSearching,
   today,
   monday,
-  onMonday,
   events,
   isLocked,
   loads,
-  onPlan,
-  onEditCard,
-  onDeleteCard,
+  plan,
+  onDate,
+  onOpenCard,
 }: WeekViewProps) => {
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const sensors = useDragSensors();
-
-  const thisMonday = mondayOf(today);
   const days = weekDays(monday);
-  const places = [
-    { place: LATE, title: "Late" },
-    ...days.map((day) => ({ place: day, title: shortDay(day) })),
-    { place: NO_DATE, title: "No date" },
-  ];
-
   const isLast = (column: Column) => column === board.columns.at(-1);
+
   // In the order of the board, from its first column to its last.
-  const cards = board.columns
-    .flatMap((column) =>
-      column.cardIds.map((cardId) => ({ card: board.cards[cardId], column }))
-    )
-    .filter(({ card }) => isFound(card));
-  const linearCards = tasks
-    .filter(isFound)
-    .map((task) => ({ task, column: matchColumn(board.columns, task.state) }));
+  const cardsAt = (place: string) =>
+    board.columns
+      .flatMap((column) =>
+        column.cardIds.map((cardId) => ({ card: board.cards[cardId], column }))
+      )
+      .filter(
+        ({ card, column }) =>
+          isFound(card) && weekPlace(card.dueDate, isLast(column), today) === place
+      );
+  const tasksAt = (place: string) =>
+    tasks
+      .map((task) => ({ task, column: matchColumn(board.columns, task.state) }))
+      .filter(
+        ({ task, column }) =>
+          isFound(task) && weekPlace(task.dueDate, isLast(column), today) === place
+      );
 
   const activeCard = activeCardId ? board.cards[activeCardId] : null;
   const activeColumn = board.columns.find(
     ({ cardIds }) => activeCardId && cardIds.includes(activeCardId)
   );
+  const isActiveLate =
+    activeCard &&
+    activeColumn &&
+    weekPlace(activeCard.dueDate, isLast(activeColumn), today) === LATE;
+  const blockedAt = (place: string) =>
+    activeColumn ? whyBlocked(place, isLast(activeColumn)) : null;
 
-  // Only the columns are targets, not the cards in them.
-  const findColumn: CollisionDetection = (args) =>
-    pointerWithin(args).filter(({ id }) => places.some(({ place }) => place === id));
+  // Only the days and No date are targets, not the cards in them.
+  const places = [LATE, ...days, NO_DATE];
+  const findPlace: CollisionDetection = (args) =>
+    pointerWithin(args).filter(({ id }) => places.includes(id as string));
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     setActiveCardId(null);
@@ -103,110 +107,95 @@ export const WeekView = ({
     if (!place || !column || whyBlocked(place, isLast(column))) {
       return;
     }
-    const card = board.cards[cardId];
     const dueDate = place === NO_DATE ? undefined : place;
-    if (dueDate !== card.dueDate) {
-      onEditCard(cardId, { title: card.title, details: card.details, dueDate });
+    if (dueDate !== board.cards[cardId].dueDate) {
+      onDate(cardId, dueDate);
     }
   };
 
-  const columns = places.map(({ place, title }) => ({
-    place,
-    title,
-    own: cards.filter(
-      ({ card, column }) => weekPlace(card.dueDate, isLast(column), today) === place
-    ),
-    linear: linearCards.filter(
-      ({ task, column }) => weekPlace(task.dueDate, isLast(column), today) === place
-    ),
-  }));
-  // Late and No date only take room if they have cards.
-  const isNarrow = ({ place, own, linear }: (typeof columns)[number]) =>
-    (place === LATE || place === NO_DATE) && own.length + linear.length === 0;
-  const widths = columns
-    .map((column) => (isNarrow(column) ? "2.75rem" : "minmax(auto,1fr)"))
-    .join(" ");
+  const placeOf = (place: string): WeekPlace => {
+    const isDay = days.includes(place);
+    const name = place === LATE ? "Late" : "No date";
+    return {
+      place,
+      title: isDay ? shortDay(place) : name,
+      shortTitle: isDay ? `${weekday(place)} ${Number(place.slice(8))}` : name,
+      isToday: place === today,
+      lateToday: place === LATE ? today : null,
+      cards: cardsAt(place),
+      tasks: tasksAt(place),
+      events: events.filter(({ day }) => day === place),
+      load: loads?.[place] ?? null,
+      blocked: blockedAt(place),
+      canDrag: !isSearching && !loads,
+      isSearching,
+      onOpenCard,
+    };
+  };
+
+  // Late is only there if something is late.
+  const shown = [LATE, ...days]
+    .map(placeOf)
+    .filter(({ place, cards, tasks }) => place !== LATE || cards.length + tasks.length > 0);
+  const isList = layout === "list";
+  const columnProps = { hasLoads: loads !== null, isLocked };
 
   return (
-    <>
-      <WeekNavigation
-        title={`${formatDay(days[0])} to ${formatDay(days[6])}`}
-        isThisWeek={monday === thisMonday}
-        onBefore={() => onMonday(addDays(monday, -7))}
-        onAfter={() => onMonday(addDays(monday, 7))}
-        onThisWeek={() => onMonday(thisMonday)}
-        isLocked={isLocked || loads !== null}
-        onPlan={days[6] < today ? null : onPlan}
-      />
-      <DndContext
-        sensors={sensors}
-        collisionDetection={findColumn}
-        onDragStart={({ active }) => setActiveCardId(active.id as string)}
-        onDragEnd={handleDragEnd}
-        onDragCancel={() => setActiveCardId(null)}
+    <DndContext
+      sensors={sensors}
+      collisionDetection={findPlace}
+      onDragStart={({ active }) => setActiveCardId(active.id as string)}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => setActiveCardId(null)}
+    >
+      {/* The same elements in both layouts, so an open plan stays as it is. */}
+      <div
+        style={{ "--places": shown.length } as CSSProperties}
+        className={clsx(
+          "no-scrollbar grid flex-1 px-4 pb-6 pt-2 sm:min-h-0 sm:overflow-auto sm:px-8",
+          isList
+            ? "content-start gap-8 xl:grid-cols-[minmax(0,1fr)_380px] xl:content-stretch"
+            : // The days share the width, and scroll sideways at their minimum width.
+              "gap-6 sm:grid-flow-col sm:grid-cols-[repeat(var(--places),minmax(116px,1fr))] sm:grid-rows-[1fr] sm:gap-4 2xl:gap-6",
+          !isList &&
+            (plan
+              ? "xl:auto-cols-[320px] 2xl:auto-cols-[380px]"
+              : "sm:auto-cols-[minmax(145px,1.25fr)]")
+        )}
       >
         <section
           aria-label="Week"
           inert={isLocked}
-          style={{ "--week-columns": widths } as CSSProperties}
           className={clsx(
-            "grid flex-1 gap-2 p-4 transition-opacity",
-            "sm:min-h-0 sm:grid-cols-[var(--week-columns)] sm:grid-rows-[minmax(0,1fr)] sm:overflow-x-auto",
+            "min-w-0 transition-opacity",
+            !isList &&
+              "grid gap-6 sm:col-span-(--places) sm:grid-cols-subgrid sm:gap-4 2xl:gap-6",
             isLocked && "opacity-75"
           )}
         >
-          {columns.map((shown) => {
-            const { place, title, own, linear } = shown;
-            return (
-              <WeekColumn
-                key={place}
-                place={place}
-                title={title}
-                isToday={place === today}
-                isNarrow={isNarrow(shown)}
-                load={loads?.[place] ?? null}
-                events={events.filter(({ day }) => day === place)}
-                count={own.length + linear.length}
-                cardIds={own.map(({ card }) => card.id)}
-                blocked={
-                  activeColumn ? whyBlocked(place, isLast(activeColumn)) : null
-                }
-                emptyText={isSearching ? "No matches" : "No cards"}
-              >
-                {own.map(({ card, column }) => (
-                  <KanbanCard
-                    key={`${card.id}:${card.title}:${card.details}:${card.dueDate}`}
-                    card={card}
-                    columnTitle={column.title}
-                    today={isLast(column) ? null : today}
-                    canDrag={!isSearching && !loads}
-                    isReadOnly={loads !== null}
-                    onEdit={onEditCard}
-                    onDelete={(cardId) => onDeleteCard(column.id, cardId)}
-                  />
-                ))}
-                {linear.map(({ task, column }) => (
-                  <LinearCard
-                    key={task.identifier}
-                    task={task}
-                    columnTitle={column.title}
-                    today={isLast(column) ? null : today}
-                  />
-                ))}
-              </WeekColumn>
-            );
-          })}
+          {shown.map((item) =>
+            isList ? (
+              <WeekRow key={item.place} {...item} />
+            ) : (
+              <WeekColumn key={item.place} {...item} {...columnProps} />
+            )
+          )}
         </section>
-        <DragOverlay>
-          {activeCard && activeColumn ? (
+        {plan ?? <WeekColumn {...placeOf(NO_DATE)} {...columnProps} />}
+      </div>
+      <DragOverlay dropAnimation={dropAnimation()}>
+        {activeCard && activeColumn ? (
+          isList && activeCard.dueDate ? (
+            <CardLinePreview card={activeCard} columnTitle={activeColumn.title} />
+          ) : (
             <KanbanCardPreview
               card={activeCard}
               columnTitle={activeColumn.title}
-              today={isLast(activeColumn) ? null : today}
+              today={isActiveLate ? today : null}
             />
-          ) : null}
-        </DragOverlay>
-      </DndContext>
-    </>
+          )
+        ) : null}
+      </DragOverlay>
+    </DndContext>
   );
 };

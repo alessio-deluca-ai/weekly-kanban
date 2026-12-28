@@ -47,15 +47,20 @@ beforeEach(async () => {
       onSessionExpired={onSessionExpired}
     />
   );
-  await userEvent.click(await screen.findByRole("button", { name: "Ask AI" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Ask the AI" }));
 });
 
 afterEach(() => {
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
 const send = (text: string) =>
   userEvent.type(screen.getByLabelText("Message"), `${text}{Enter}`);
+const deleteFirst = async () => {
+  await userEvent.click(screen.getByRole("button", { name: "First" }));
+  await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+};
 const boardSection = () => screen.getByTestId("column-col-backlog").parentElement;
 
 it("shows the question and reply, and sends earlier messages as history", async () => {
@@ -102,24 +107,28 @@ it("shows the board the AI returned without saving it again", async () => {
   expect(requestsTo("/api/boards/1", "PUT")).toHaveLength(0);
 });
 
-it("closes an open edit form only if the AI changed that card", async () => {
-  await userEvent.click(screen.getByRole("button", { name: "Edit First" }));
-  await userEvent.click(screen.getByRole("button", { name: "Edit Second" }));
-  await userEvent.type(screen.getByDisplayValue("Second"), " draft");
-  chatResponses = [
+it("replaces the text in an open edit form only if the AI changed that card", async () => {
+  await userEvent.click(screen.getByRole("button", { name: "Second" }));
+  await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+  await userEvent.type(screen.getByLabelText("Title"), " draft");
+  const changed = (id: string) =>
     replyWith("Done.", {
       ...testBoard,
       cards: {
         ...testBoard.cards,
-        "card-1": { id: "card-1", title: "First", details: "From the AI" },
+        [id]: { ...testBoard.cards[id], details: `${id} from the AI` },
       },
-    }),
-  ];
+    });
+  chatResponses = [changed("card-1"), changed("card-2")];
   await send("Change the first card");
+  await waitFor(() => expect(boardSection()).not.toHaveAttribute("inert"));
+  expect(screen.getByLabelText("Title")).toHaveValue("Second draft");
 
-  expect(await screen.findByText("From the AI")).toBeInTheDocument();
-  expect(screen.queryByDisplayValue("First")).not.toBeInTheDocument();
-  expect(screen.getByDisplayValue("Second draft")).toBeInTheDocument();
+  await send("Change the second card");
+  await waitFor(() =>
+    expect(screen.getByLabelText("Details")).toHaveValue("card-2 from the AI")
+  );
+  expect(screen.getByLabelText("Title")).toHaveValue("Second");
 });
 
 it("makes the board read-only while waiting", async () => {
@@ -142,7 +151,7 @@ it("finishes pending saves before sending the question", async () => {
   const save = Promise.withResolvers<Response>();
   saveResponses = [save.promise];
   chatResponses = [replyWith("Hi.")];
-  await userEvent.click(screen.getByRole("button", { name: "Delete First" }));
+  await deleteFirst();
   await send("Hello");
   expect(boardSection()).toHaveAttribute("inert");
   expect(questions()).toHaveLength(0);
@@ -155,7 +164,7 @@ it("finishes pending saves before sending the question", async () => {
 it("does not send the question when a pending save fails", async () => {
   const save = Promise.withResolvers<Response>();
   saveResponses = [save.promise];
-  await userEvent.click(screen.getByRole("button", { name: "Delete First" }));
+  await deleteFirst();
   await send("Hello");
   await act(async () => save.resolve(new Response(null, { status: 500 })));
 
@@ -165,7 +174,7 @@ it("does not send the question when a pending save fails", async () => {
 
 it("clears an old save error when the AI changes the board", async () => {
   saveResponses = [Promise.resolve(new Response(null, { status: 500 }))];
-  await userEvent.click(screen.getByRole("button", { name: "Delete First" }));
+  await deleteFirst();
   expect(await screen.findByRole("alert")).toHaveTextContent("could not be saved");
 
   chatResponses = [replyWith("Done.", testBoard)];

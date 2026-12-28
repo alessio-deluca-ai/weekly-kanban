@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Logo } from "@/components/Logo";
+import { fieldClass, mainButtonClass } from "@/components/styles";
 
 type LoginFormProps = {
   onLogin: () => void;
 };
 
-const inputClass =
-  "mt-2 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-3 py-2 text-sm font-medium text-[var(--text)] transition";
+const inputClass = `${fieldClass} mt-2 w-full font-normal`;
 
 export const LoginForm = ({ onLogin }: LoginFormProps) => {
   const [username, setUsername] = useState("");
@@ -38,11 +38,11 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
     <main className="flex min-h-screen items-center justify-center px-6">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-5 rounded-[32px] border border-[var(--line)] bg-[var(--panel)] p-8 shadow-[var(--shadow)]"
+        className="w-full max-w-sm space-y-6 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-8 shadow-[var(--shadow)]"
       >
         <div>
-          <Logo className="h-14 w-14" />
-          <h1 className="mt-4 font-display text-3xl font-semibold text-[var(--text)]">
+          <Logo className="h-[56px] w-[56px]" />
+          <h1 className="mt-4 text-xl font-semibold text-[var(--text)]">
             Kanban Studio
           </h1>
           <p className="mt-2 text-sm text-[var(--text-muted)]">
@@ -71,13 +71,14 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
           />
         </label>
         {error ? (
-          <p role="alert" className="text-sm font-medium text-[var(--error)]">
+          <p role="alert" className="text-sm text-[var(--error)]">
             {error}
           </p>
         ) : null}
         <button
+          tabIndex={0}
           type="submit"
-          className="w-full rounded-full bg-[var(--accent)] px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[var(--on-accent)] transition hover:brightness-110"
+          className={`${mainButtonClass} w-full`}
         >
           Sign in
         </button>

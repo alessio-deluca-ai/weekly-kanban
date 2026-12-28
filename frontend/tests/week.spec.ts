@@ -5,6 +5,7 @@ import {
   card,
   column,
   dragOnto,
+  editCard,
   invented,
   openSeedBoard,
   RED,
@@ -83,8 +84,22 @@ test.describe("the week", () => {
 
   test("crosses the new year, with today marked", async ({ page }) => {
     await openWeek(page);
-    const titles = page.locator('[data-testid^="week-"] h3');
-    await expect(titles).toHaveText([
+    const columns = page.locator('[data-testid^="week-"]');
+    await expect(columns.locator("h3")).toHaveText([
+      "Late",
+      "Mon 28",
+      "Tue 29",
+      "Wed 30 · today",
+      "Thu 31",
+      "Fri 1",
+      "Sat 2",
+      "Sun 3",
+      "No date",
+    ]);
+    const names = await columns.evaluateAll((all) =>
+      all.map((item) => item.getAttribute("aria-label"))
+    );
+    expect(names).toEqual([
       "Late",
       "Mon 28 Dec",
       "Tue 29 Dec",
@@ -97,24 +112,25 @@ test.describe("the week", () => {
     ]);
     await expect(page.getByText("28 Dec 2026 to 3 Jan 2027")).toBeVisible();
     await expect(page.locator('[aria-current="date"]')).toHaveCount(1);
-    await expect(week(page, "2026-12-30").getByText("Today", { exact: true })).toBeVisible();
+    await expect(week(page, "2026-12-30").getByText("today", { exact: true })).toBeVisible();
     expect(await shown(page)).toEqual(WEEK);
   });
 
   test("each card says its board column, and late dates are red", async ({ page }) => {
     await openWeek(page);
-    await expect(card(page, "card-1").getByText("Column: Backlog")).toBeVisible();
-    await expect(card(page, "card-4").getByText("Column: In Progress")).toBeVisible();
-    await expect(task(page, "FRIDAY").getByText("Column: Review")).toBeVisible();
+    await expect(card(page, "card-1").getByText("Backlog", { exact: true })).toBeVisible();
+    await expect(card(page, "card-4").getByText("In Progress", { exact: true })).toBeVisible();
+    await expect(task(page, "FRIDAY").getByText("Review", { exact: true })).toBeVisible();
     for (const late of [card(page, "card-1"), task(page, "LATE")]) {
       await expect(late.getByText(/^Late: /)).toHaveCSS("color", RED);
     }
-    await expect(card(page, "card-7").getByText("Due 28 Dec 2026")).not.toHaveCSS(
-      "color",
-      RED
-    );
+    // The day of the column says the date already.
+    for (const onItsDay of [card(page, "card-7"), task(page, "FRIDAY")]) {
+      await expect(onItsDay.getByText(/^(Due|Late)/)).toHaveCount(0);
+    }
     await choose(page, "Board");
-    await expect(card(page, "card-1").getByText("Column: Backlog")).toHaveCount(0);
+    await expect(card(page, "card-7").getByText("Due 28 Dec")).not.toHaveCSS("color", RED);
+    await expect(card(page, "card-1").getByText("Backlog", { exact: true })).toHaveCount(0);
   });
 
   test("the arrows show other weeks, and This week goes back", async ({ page }) => {
@@ -139,9 +155,9 @@ test.describe("the week", () => {
 
   test("a new week starts at midnight on a page that stays open", async ({ page }) => {
     await openWeek(page, "2027-01-03T23:55:00");
-    await expect(week(page, "2027-01-03").getByText("Today", { exact: true })).toBeVisible();
+    await expect(week(page, "2027-01-03").getByText("today", { exact: true })).toBeVisible();
     await page.clock.runFor("10:00");
-    await expect(week(page, "2027-01-04").getByText("Today", { exact: true })).toBeVisible();
+    await expect(week(page, "2027-01-04").getByText("today", { exact: true })).toBeVisible();
     await expect(week(page, "late").getByTestId("card-card-4")).toBeVisible();
   });
 
@@ -184,8 +200,10 @@ test.describe("the week", () => {
       const { start, end } = await boxes(card(page, id), target);
       await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
       await page.mouse.down();
-      await page.mouse.move(end.x + end.width / 2, end.y + 300, { steps: 12 });
+      await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 12 });
       await expect(target.getByText(message)).toBeVisible();
+      // The message moves nothing, or a card would land in the wrong place.
+      expect(await target.boundingBox()).toEqual(end);
       await expect(target).toHaveCSS("box-shadow", new RegExp(RED.replace(/[()]/g, "\\$&")));
       await page.mouse.up();
       await expect(page.getByText("Not allowed")).toHaveCount(0);
@@ -199,7 +217,7 @@ test.describe("the week", () => {
     const { start, end } = await boxes(card(page, "card-4"), week(page, "none"));
     await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
     await page.mouse.down();
-    await page.mouse.move(end.x + end.width / 2, end.y + 300, { steps: 12 });
+    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 12 });
     await expect(week(page, "late").getByText("Not allowed")).toBeVisible();
     await expect(week(page, "none").getByText("Not allowed")).toHaveCount(0);
     await page.mouse.up();
@@ -210,7 +228,7 @@ test.describe("the week", () => {
     const { start, end } = await boxes(task(page, "UNDATED"), week(page, "2026-12-31"));
     await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
     await page.mouse.down();
-    await page.mouse.move(end.x + end.width / 2, end.y + 300, { steps: 12 });
+    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 12 });
     expect(await task(page, "UNDATED").boundingBox()).toEqual(start);
     await page.mouse.up();
     expect(await shown(page)).toEqual(WEEK);
@@ -219,15 +237,15 @@ test.describe("the week", () => {
 
   test("the search and the Linear switch work as on the board", async ({ page }) => {
     const board = await openWeek(page);
-    await search(page).fill("FRI");
+    await search(page, "FRI");
     expect(await shown(page)).toEqual({ "2027-01-01": ["FRIDAY"] });
-    await search(page).fill("signals");
+    await search(page, "signals");
     expect(await shown(page)).toEqual({ none: ["card-2"] });
     await dragOnto(page, card(page, "card-2"), week(page, "2026-12-31"));
     expect(await shown(page)).toEqual({ none: ["card-2"] });
     expect(await stored(page)).toEqual(board);
 
-    await search(page).fill("");
+    await search(page, "");
     await toggle(page).uncheck();
     expect(await shown(page)).toEqual({
       late: ["card-1"],
@@ -240,9 +258,7 @@ test.describe("the week", () => {
 
   test("a card can be edited in the week", async ({ page }) => {
     await openWeek(page);
-    await card(page, "card-2").getByRole("button", { name: /^edit/i }).click();
-    await card(page, "card-2").getByLabel("Due date").fill("2027-01-02");
-    await card(page, "card-2").getByRole("button", { name: "Save" }).click();
+    await editCard(page, "card-2", { "Due date": "2027-01-02" });
     await expect(week(page, "2027-01-02").getByTestId("card-card-2")).toBeVisible();
   });
 });
@@ -252,7 +268,7 @@ test("each board remembers Board or Week", async ({ page }) => {
   await expect(column(page, "col-backlog")).toBeVisible();
   await choose(page, "Week");
   await page.reload();
-  await expect(week(page, "late")).toBeVisible();
+  await expect(week(page, "none")).toBeVisible();
   await expect(column(page, "col-backlog")).toHaveCount(0);
 
   const other = await page.request.post("/api/boards", { data: { name: "Other" } });
@@ -261,7 +277,7 @@ test("each board remembers Board or Week", async ({ page }) => {
   await expect(column(page, "col-backlog")).toBeVisible();
   await page.request.delete(`/api/boards/${id}`);
   await page.goto("/#/boards/1");
-  await expect(week(page, "late")).toBeVisible();
+  await expect(week(page, "none")).toBeVisible();
 });
 
 for (const [timezoneId, time] of [
@@ -277,7 +293,7 @@ for (const [timezoneId, time] of [
       await openSeedBoard(page);
       await choose(page, "Week");
       await expect(
-        week(page, "2026-12-28").getByText("Today", { exact: true })
+        week(page, "2026-12-28").getByText("today", { exact: true })
       ).toBeVisible();
     });
   });
@@ -287,6 +303,6 @@ test("the week fits a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openSeedBoard(page);
   await choose(page, "Week");
-  await expect(week(page, "late")).toBeVisible();
+  await expect(week(page, "none")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });

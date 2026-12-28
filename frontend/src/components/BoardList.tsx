@@ -2,6 +2,13 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Header } from "@/components/Header";
 import { PencilIcon, TrashIcon } from "@/components/icons";
 import {
+  dangerButtonClass,
+  fieldClass,
+  iconButtonClass,
+  mainButtonClass,
+  quietButtonClass,
+} from "@/components/styles";
+import {
   createBoard,
   deleteBoard,
   errorMessage,
@@ -17,14 +24,7 @@ type BoardListProps = {
   onSessionExpired: () => void;
 };
 
-const inputClass =
-  "min-w-0 flex-1 rounded-lg border border-[var(--line)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text)] transition";
-const cancelClass =
-  "rounded-lg px-3 py-1.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--hover)]";
-const iconClass =
-  "rounded-md p-1.5 text-[var(--text-muted)] transition hover:bg-[var(--hover)]";
-const submitClass =
-  "rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)] transition hover:brightness-110 disabled:bg-[var(--hover)] disabled:text-[var(--text-muted)]";
+const inputClass = `${fieldClass} flex-1`;
 
 type RenameFormProps = {
   name: string;
@@ -57,16 +57,18 @@ const RenameForm = ({ name, onSave, onCancel }: RenameFormProps) => {
       />
       <div className="flex gap-2">
         <button
+          tabIndex={0}
           type="submit"
           disabled={!draft.trim()}
-          className={submitClass}
+          className={mainButtonClass}
         >
           Save
         </button>
         <button
+          tabIndex={0}
           type="button"
           onClick={onCancel}
-          className={cancelClass}
+          className={quietButtonClass}
         >
           Cancel
         </button>
@@ -143,9 +145,9 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
   return (
     <div className="flex min-h-dvh flex-col">
       <Header title="Kanban Studio" onLogout={onLogout} />
-      <main className="flex flex-col gap-4 p-4">
+      <main className="flex flex-col gap-4 px-4 pb-6 pt-2 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-semibold text-[var(--text)]">
+          <h2 className="text-base font-semibold text-[var(--text)]">
             Your boards
           </h2>
           <form onSubmit={handleCreate} className="flex w-full gap-2 sm:w-auto">
@@ -155,12 +157,13 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
               aria-label="New board name"
               placeholder="New board name"
               maxLength={100}
-              className={`${inputClass} sm:w-64`}
+              className={`${inputClass} sm:w-[256px]`}
             />
             <button
+              tabIndex={0}
               type="submit"
               disabled={isBusy || !name.trim()}
-              className={submitClass}
+              className={mainButtonClass}
             >
               Create board
             </button>
@@ -168,7 +171,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
         </div>
 
         {error ? (
-          <p role="alert" className="text-sm font-medium text-[var(--error)]">
+          <p role="alert" className="text-sm text-[var(--error)]">
             {error}
           </p>
         ) : null}
@@ -176,9 +179,10 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
         {boards === null ? (
           error ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => run(load)}
-              className={`self-start ${submitClass}`}
+              className={`self-start ${mainButtonClass}`}
             >
               Try again
             </button>
@@ -196,7 +200,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
             {boards.map((board) => (
               <li
                 key={board.id}
-                className="flex min-h-24 items-start gap-1 rounded-xl border border-[var(--line)] border-t-2 border-t-[var(--line)] bg-[var(--card)] p-3 shadow-[var(--shadow-card)] transition hover:shadow-[var(--shadow-card-hover)]"
+                className="flex min-h-[96px] items-start gap-1 rounded-lg border border-[var(--line)] bg-[var(--card)] p-3"
               >
                 {open?.id === board.id && open.action === "rename" ? (
                   <RenameForm
@@ -209,22 +213,24 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                 ) : open?.id === board.id ? (
                   <div className="flex min-w-0 flex-1 flex-col gap-3">
                     <p className="break-words text-sm text-[var(--text)]">
-                      Delete <strong>{board.name}</strong> and all its cards? This
+                      Delete <strong className="font-semibold">{board.name}</strong> and all its cards? This
                       cannot be undone.
                     </p>
                     <div className="flex gap-2">
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => change(() => deleteBoard(board.id))}
-                        className="rounded-lg bg-[var(--error)] px-3 py-1.5 text-sm font-semibold text-[var(--on-accent)] transition hover:brightness-110"
+                        className={dangerButtonClass}
                       >
                         Delete board
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => setOpen(null)}
                         autoFocus
-                        className={cancelClass}
+                        className={quietButtonClass}
                       >
                         Cancel
                       </button>
@@ -233,29 +239,32 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                 ) : (
                   <>
                     <a
+                      tabIndex={0}
                       href={boardUrl(board.id)}
-                      className="min-w-0 flex-1 self-stretch break-words font-display text-base font-semibold text-[var(--text)] transition hover:underline"
+                      className="min-w-0 flex-1 self-stretch break-words text-base font-semibold text-[var(--text)] transition hover:underline"
                     >
                       {board.name}
                     </a>
-                    <div className="-mr-1.5 -mt-1 flex shrink-0">
+                    <div className="-mr-2 -mt-2 flex shrink-0 max-sm:gap-2">
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => setOpen({ id: board.id, action: "rename" })}
                         disabled={isBusy}
                         aria-label={`Rename ${board.name}`}
                         title="Rename"
-                        className={`${iconClass} hover:text-[var(--text)]`}
+                        className={`${iconButtonClass} hover:text-[var(--text)]`}
                       >
                         <PencilIcon />
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         onClick={() => setOpen({ id: board.id, action: "delete" })}
                         disabled={isBusy}
                         aria-label={`Delete ${board.name}`}
                         title="Delete"
-                        className={`${iconClass} hover:text-[var(--error)]`}
+                        className={`${iconButtonClass} hover:text-[var(--error)]`}
                       >
                         <TrashIcon />
                       </button>

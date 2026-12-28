@@ -22,9 +22,13 @@ Open http://localhost:8000 and sign in with `user` and `password`.
 
 ## Week
 
-Choose "Week" at the top of a board to see its cards by due date: Late, Monday to Sunday, and No date. Drag a card to a day to set its date, or to No date to remove it. Finished cards, in the last column, are shown only on their day. Late and No date are narrow while they are empty.
+Choose "Week" at the top of a board to see its cards by day. The switch next to the dates shows the days side by side ("Columns") or below each other ("List"), remembered for each board. "Late" is first, only if something is late, and "No date" is on the right. Drag a card to a day to set its date, or to No date to remove it. Finished cards, in the last column, are shown only on their day.
 
-![The week of a board, with an invented calendar and invented Linear tasks](docs/week.png)
+A click on a card opens its details. The date and the column there do the same as dragging, also on a phone and with the keyboard: choose the last column to mark a card as done.
+
+![The week as columns, with an invented calendar and invented Linear tasks](docs/week.png)
+
+![The same week as a list](docs/week-list.png)
 
 ## Plan my week
 
@@ -35,7 +39,7 @@ Choose "Week" at the top of a board to see its cards by due date: Late, Monday t
 - **You decide.** Nothing changes until you press Accept, which sets the date of that one card. You can also refuse, or choose another day. "Undo plan" brings back all dates from before you opened the list, until you change something else or leave the page.
 - **The app does the sums.** A small card counts as 30 minutes, a medium one as 1 hour and a large one as 2 hours. Next to each day you see its free and planned hours. Each proposal says the same for its card, such as "Thu: 4 h free, this takes 1 h". One that goes over the free time is marked "Doesn't fit", with a button for the first day in that week that has room, or "No room left this week". If you change a size, the sums are done again. Sizes are not saved.
 - **What is sent to the Claude API** when you press the button: the titles and details of the cards to plan, the titles and days of the cards and Linear tasks that already have a day in that week, and the free time of each day. Never your calendar events.
-- **Switched off or not readable.** With "Linear tasks" or "Calendar" switched off, the plan is made without them and says so. If one is on but cannot be read, you choose to go on without it or to stop.
+- **Switched off or not readable.** With "Linear" or "Calendar" switched off, the plan is made without them and says so. If one is on but cannot be read, you choose to go on without it or to stop.
 
 The reasons are the AI's own words and can be wrong. They are only about the card: the app removes a reason that talks about free time or hours, so some proposals have none.
 
@@ -46,11 +50,11 @@ Your open Linear tasks appear on your boards, below your own cards, in the colum
 1. In Linear, create a personal API key under Settings > Security & access. Read access is enough.
 2. Add it to `.env` as `LINEAR_API_KEY=your-key` and start the app again.
 
-**With the "Linear tasks" switch on, your open Linear tasks (ID, title, status, priority and due date) are sent to the Claude API with each chat message.** "Plan my week" sends the titles and days of those in that week. The switch starts on. To stop this, turn off "Linear tasks" at the top of the board: the tasks are then hidden, and nothing from Linear is sent, including earlier chat messages that may repeat them. Each board remembers its own switch, in this browser, so turn it off on every board where you want this. To stop it everywhere, remove `LINEAR_API_KEY` from `.env` and start the app again.
+**With the "Linear" switch on, your open Linear tasks (ID, title, status, priority and due date) are sent to the Claude API with each chat message.** "Plan my week" sends the titles and days of those in that week. The switch starts on. To stop this, turn off "Linear" at the top of the board: the tasks are then hidden, and nothing from Linear is sent, including earlier chat messages that may repeat them. Each board remembers its own switch, in this browser, so turn it off on every board where you want this. To stop it everywhere, remove `LINEAR_API_KEY` from `.env` and start the app again.
 
 The AI can only read the tasks. The line at the top of the chat always says what it sees.
 
-To try it without a key, set `LINEAR_DEMO=1` in `.env`. The boards then show invented tasks, with a dashed edge:
+To try it without a key, set `LINEAR_DEMO=1` in `.env`. The boards then show invented tasks, inside a dashed line:
 
 ![A board with cards and invented Linear tasks](docs/linear-tasks.png)
 

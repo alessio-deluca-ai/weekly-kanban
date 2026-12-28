@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
 
 // Decorative only. The button around an icon carries the label.
-const Icon = ({ children }: { children: ReactNode }) => (
+const Icon = ({
+  children,
+  className = "h-4 w-4",
+}: {
+  children: ReactNode;
+  className?: string;
+}) => (
   <svg
     viewBox="0 0 24 24"
     fill="none"
@@ -9,7 +15,7 @@ const Icon = ({ children }: { children: ReactNode }) => (
     strokeWidth={2}
     strokeLinecap="round"
     strokeLinejoin="round"
-    className="h-4 w-4 shrink-0"
+    className={`${className} shrink-0`}
     aria-hidden="true"
   >
     {children}

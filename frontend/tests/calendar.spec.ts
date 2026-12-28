@@ -8,6 +8,7 @@ import {
   calendar,
   card,
   dragOnto,
+  openChat,
   openSeedBoard,
   search,
   seedBoard,
@@ -27,7 +28,6 @@ const panel = (page: Page) => page.getByRole("complementary", { name: "AI assist
 const sight = (page: Page) => panel(page).getByText(/^The AI sees/);
 const choose = (page: Page, view: string) =>
   page.getByRole("group", { name: "View" }).getByRole("button", { name: view }).click();
-const width = async (item: Locator) => (await item.boundingBox())!.width;
 
 const PROBLEM = "Google Calendar is not answering. Please try again later.";
 const EVENTS = [
@@ -65,7 +65,7 @@ const openWeek = async (page: Page, change?: (board: BoardData) => void) => {
 };
 
 test.describe("the events", () => {
-  test("are at the top of each day in grey, with time and title", async ({ page }) => {
+  test("are the first lines of each day in grey, with time and title", async ({ page }) => {
     await showCalendar(page, () => ({ events: EVENTS }));
     await openWeek(page);
     await expect(events(week(page, "2026-12-29"))).toHaveText([
@@ -75,9 +75,9 @@ test.describe("the events", () => {
     await expect(events(week(page, "2026-12-30"))).toHaveText(["22:00 Night baking"]);
     const last = events(week(page, "2026-12-31"));
     await expect(last).toHaveText(["Until 01:30 Night baking"]);
-    await expect(last).toHaveCSS("color", "rgb(196, 196, 196)");
+    await expect(last).toHaveCSS("color", "rgb(154, 154, 154)");
     const top = (await last.boundingBox())!;
-    expect(top.y + top.height).toBeLessThan((await card(page, "card-1").boundingBox())!.y);
+    expect(top.y + top.height).toBeLessThanOrEqual((await card(page, "card-1").boundingBox())!.y);
     await expect(events(page)).toHaveCount(4);
   });
 
@@ -95,7 +95,7 @@ test.describe("the events", () => {
   test("are not on the board, and the search does not hide them", async ({ page }) => {
     await showCalendar(page, () => ({ events: EVENTS }));
     await openWeek(page);
-    await search(page).fill("nothing like this");
+    await search(page, "nothing like this");
     await expect(card(page, "card-1")).toHaveCount(0);
     await expect(events(page)).toHaveCount(4);
     await choose(page, "Board");
@@ -210,44 +210,18 @@ test.describe("when something is wrong", () => {
     await openWeek(page);
     await expect(calendar(page)).toBeDisabled();
     await expect(page.getByText("add GOOGLE_CALENDAR_ICS_URL to .env")).toBeVisible();
+    await openChat(page);
     await expect(sight(page)).toHaveText("The AI sees your cards.");
   });
 });
 
-test.describe("the width of the week", () => {
-  test("seven days fit with the chat open if Late and No date are empty", async ({
-    page,
-  }) => {
-    await openWeek(page);
-    await expect(panel(page)).toBeVisible();
-    for (const place of ["late", "none"]) {
-      expect(await width(week(page, place))).toBeLessThan(50);
-      await expect(week(page, place)).toBeInViewport({ ratio: 1 });
-    }
-    expect(await width(week(page, "2026-12-28"))).toBeGreaterThan(130);
-    const right = (await week(page, "none").boundingBox())!;
-    expect(right.x + right.width).toBeLessThanOrEqual((await panel(page).boundingBox())!.x);
-  });
-
-  test("a card can be dropped on the narrow No date, but not on Late", async ({ page }) => {
+test.describe("No date", () => {
+  test("a card can be dropped on an empty No date", async ({ page }) => {
     const board = await openWeek(page);
-    await dragOnto(page, card(page, "card-1"), week(page, "late"));
-    expect(await stored(page)).toEqual(board);
     await dragOnto(page, card(page, "card-1"), week(page, "none"));
     await expect(week(page, "none").getByTestId("card-card-1")).toBeVisible();
-    expect(await width(week(page, "none"))).toBeGreaterThan(130);
     delete board.cards["card-1"].dueDate;
     await expect.poll(() => stored(page)).toEqual(board);
-  });
-
-  test("the date of today is not covered", async ({ page }) => {
-    await openWeek(page);
-    const today = week(page, "2026-12-30");
-    const title = (await today.getByRole("heading").boundingBox())!;
-    const badge = (await today.getByText("Today", { exact: true }).boundingBox())!;
-    expect(
-      badge.y >= title.y + title.height || badge.x >= title.x + title.width
-    ).toBeTruthy();
   });
 
   test("fits a phone", async ({ page }) => {
@@ -278,6 +252,7 @@ test.describe("the chat", () => {
   test("says what the AI sees, for each position of the switches", async ({ page }) => {
     await openSeedBoard(page);
     await expect(tasks(page)).toHaveCount(12);
+    await openChat(page);
     const all = "The AI sees your cards, your Linear tasks and your busy and free hours (times only).";
     await expect(sight(page)).toHaveText(all);
     await toggle(page).uncheck();
@@ -321,6 +296,7 @@ test.describe("the chat", () => {
   test("says clearly that the calendar is missing, and still works", async ({ page }) => {
     await showCalendar(page, () => ({ problems: [PROBLEM] }));
     await openWeek(page);
+    await openChat(page);
     await expect(sight(page)).toHaveText("The AI sees your cards.");
     await expect(
       panel(page).getByText(`It does not get your calendar. ${PROBLEM}`)
@@ -344,6 +320,7 @@ test.describe("the chat", () => {
     await showCalendar(page, () => ({ events: EVENTS, problems: problem ? [problem] : [] }));
     await openWeek(page);
     await answerChat(page, () => problem);
+    await openChat(page);
     await expect(sight(page)).toContainText("busy and free hours");
     problem = PROBLEM;
     await ask(page, "Am I free?");

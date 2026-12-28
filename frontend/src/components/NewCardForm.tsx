@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { DueDateField } from "@/components/DueDateField";
 import { PlusIcon } from "@/components/icons";
+import { fieldClass, quietButtonClass, strongButtonClass } from "@/components/styles";
 import type { CardFields } from "@/lib/kanban";
 
 const initialFormState = { title: "", details: "", dueDate: "" };
@@ -34,14 +35,18 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
   return (
     <div className="mt-2">
       {isOpen ? (
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-3 rounded-lg bg-[var(--card)] p-3"
+        >
           <input
             value={formState.title}
             onChange={(event) =>
               setFormState((prev) => ({ ...prev, title: event.target.value }))
             }
+            aria-label="Card title"
             placeholder="Card title"
-            className="w-full rounded-xl border border-[var(--line)] bg-[var(--background)] px-3 py-2 text-sm font-medium text-[var(--text)] transition"
+            className={`${fieldClass} w-full`}
             required
             autoFocus
           />
@@ -50,9 +55,10 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
             onChange={(event) =>
               setFormState((prev) => ({ ...prev, details: event.target.value }))
             }
+            aria-label="Details"
             placeholder="Details"
             rows={3}
-            className="w-full resize-none rounded-xl border border-[var(--line)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text-muted)] transition"
+            className={`${fieldClass} w-full resize-none`}
           />
           <DueDateField
             value={formState.dueDate}
@@ -60,15 +66,17 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
           />
           <div className="flex items-center gap-2">
             <button
+              tabIndex={0}
               type="submit"
-              className="rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--on-accent)] transition hover:brightness-110"
+              className={strongButtonClass}
             >
               Add card
             </button>
             <button
+              tabIndex={0}
               type="button"
               onClick={close}
-              className="rounded-full border border-[var(--line)] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)] transition hover:text-[var(--text)]"
+              className={quietButtonClass}
             >
               Cancel
             </button>
@@ -77,8 +85,9 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
       ) : (
         <button
           type="button"
+          tabIndex={0}
           onClick={() => setIsOpen(true)}
-          className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--hover)]"
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-[var(--text-muted)] transition hover:bg-[var(--hover)] hover:text-[var(--text)]"
         >
           <PlusIcon />
           Add a card

@@ -1,3 +1,36 @@
+import clsx from "clsx";
+import { iconButtonClass, textButtonClass } from "@/components/styles";
+import type { WeekLayout } from "@/lib/useView";
+
+const LAYOUTS = [
+  ["columns", "Columns"],
+  ["list", "List"],
+] as const;
+
+type LayoutSwitchProps = { layout: WeekLayout; onLayout: (layout: WeekLayout) => void };
+
+const LayoutSwitch = ({ layout, onLayout }: LayoutSwitchProps) => (
+  <div role="group" aria-label="Week as" className="flex rounded-lg bg-[var(--panel)] sm:ml-3">
+    {LAYOUTS.map(([value, label]) => (
+      <button
+        key={value}
+        type="button"
+        tabIndex={0}
+        aria-pressed={layout === value}
+        onClick={() => onLayout(value)}
+        className={clsx(
+          "rounded-lg px-2 py-1 text-xs transition max-sm:p-3",
+          layout === value
+            ? "bg-[var(--hover)] text-[var(--text)]"
+            : "text-[var(--text-muted)] hover:text-[var(--text)]"
+        )}
+      >
+        {label}
+      </button>
+    ))}
+  </div>
+);
+
 type WeekNavigationProps = {
   title: string;
   isThisWeek: boolean;
@@ -6,12 +39,9 @@ type WeekNavigationProps = {
   onThisWeek: () => void;
   /** Whether the week must stay as it is. */
   isLocked: boolean;
-  /** Null if this week cannot be planned. */
-  onPlan: (() => void) | null;
+  layout: WeekLayout;
+  onLayout: (layout: WeekLayout) => void;
 };
-
-const buttonClass =
-  "rounded-lg bg-[var(--card)] px-3 py-2 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--hover)] disabled:text-[var(--text-muted)]";
 
 export const WeekNavigation = ({
   title,
@@ -20,45 +50,42 @@ export const WeekNavigation = ({
   onAfter,
   onThisWeek,
   isLocked,
-  onPlan,
+  layout,
+  onLayout,
 }: WeekNavigationProps) => (
-  <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
+  <div className="flex flex-wrap items-center gap-1 text-sm max-[1359px]:order-last max-[1359px]:w-full">
     <button
       type="button"
+      tabIndex={0}
       onClick={onBefore}
       disabled={isLocked}
       aria-label="Week before"
       title="Week before"
-      className={buttonClass}
+      className={`${iconButtonClass} -ml-2`}
     >
       &larr;
     </button>
     <button
       type="button"
+      tabIndex={0}
       onClick={onAfter}
       disabled={isLocked}
       aria-label="Week after"
       title="Week after"
-      className={buttonClass}
+      className={iconButtonClass}
     >
       &rarr;
     </button>
+    <h2 className="mr-3 whitespace-nowrap text-[var(--text)]">{title}</h2>
     <button
       type="button"
+      tabIndex={0}
       onClick={onThisWeek}
       disabled={isThisWeek || isLocked}
-      className={buttonClass}
+      className={`${textButtonClass} whitespace-nowrap`}
     >
       This week
     </button>
-    <h2 className="text-sm font-semibold text-[var(--text)]">{title}</h2>
-    <button
-      type="button"
-      onClick={onPlan ?? undefined}
-      disabled={!onPlan || isLocked}
-      className="rounded-lg border border-[var(--text-muted)] px-3 py-2 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--hover)] disabled:border-[var(--line)] disabled:text-[var(--text-muted)] sm:ml-2"
-    >
-      Plan my week
-    </button>
+    <LayoutSwitch layout={layout} onLayout={onLayout} />
   </div>
 );

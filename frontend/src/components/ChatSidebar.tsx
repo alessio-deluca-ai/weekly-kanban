@@ -1,6 +1,12 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import clsx from "clsx";
 import { ChatIcon, CloseIcon } from "@/components/icons";
+import {
+  fieldClass,
+  greyButtonClass,
+  iconButtonClass,
+  mainButtonClass,
+} from "@/components/styles";
 import { errorMessage, type AISight, type ChatMessage } from "@/lib/api";
 
 type SentMessage = ChatMessage & {
@@ -22,6 +28,8 @@ const describeSight = (sees: AISight) => {
 
 type ChatSidebarProps = {
   isOpen: boolean;
+  /** Whether Send is the main button of the page, as there is only one. */
+  isMain: boolean;
   /** What is switched on for the AI, besides the cards. */
   sees: AISight;
   /** Why the calendar cannot be read, although it is switched on. */
@@ -36,7 +44,7 @@ type ChatSidebarProps = {
 const Message = ({ role, content }: ChatMessage) => (
   <p
     className={clsx(
-      "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-6",
+      "max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm",
       role === "user"
         ? "self-end bg-[var(--hover)] text-[var(--text)]"
         : "self-start border border-[var(--line)] bg-[var(--background)] text-[var(--text)]"
@@ -48,6 +56,7 @@ const Message = ({ role, content }: ChatMessage) => (
 
 export const ChatSidebar = ({
   isOpen,
+  isMain,
   sees,
   calendarProblem,
   onClose,
@@ -58,6 +67,7 @@ export const ChatSidebar = ({
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [error, setError] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
+  const sendRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (logRef.current) {
@@ -70,6 +80,10 @@ export const ChatSidebar = ({
     const question = draft.trim();
     if (!question || pendingQuestion !== null) {
       return;
+    }
+    // Send is disabled now. In Safari, Tab is stuck on a button that is.
+    if (document.activeElement === sendRef.current) {
+      logRef.current?.focus();
     }
     setDraft("");
     setError("");
@@ -111,21 +125,22 @@ export const ChatSidebar = ({
   return (
     <aside
       aria-label="AI assistant"
-      className="fixed inset-y-0 right-0 z-20 flex w-full flex-col border-l border-[var(--line)] bg-[var(--panel)] shadow-[var(--shadow)] sm:w-[320px]"
+      className="fixed inset-0 z-20 flex flex-col bg-[var(--panel)] sm:absolute sm:left-auto sm:w-[380px] sm:border-l sm:border-t sm:border-[var(--row-line)] sm:shadow-[var(--shadow)]"
     >
       <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
-        <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-[var(--text)]">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
           <span className="text-[var(--text)]">
             <ChatIcon />
           </span>
           AI assistant
         </h2>
         <button
+          tabIndex={0}
           type="button"
           onClick={onClose}
           aria-label="Hide AI assistant"
           title="Hide"
-          className="rounded-lg p-2.5 text-[var(--text-muted)] transition hover:bg-[var(--hover)] hover:text-[var(--text)]"
+          className={`${iconButtonClass} hover:text-[var(--text)]`}
         >
           <CloseIcon />
         </button>
@@ -133,7 +148,7 @@ export const ChatSidebar = ({
       <div className="border-b border-[var(--line)] px-4 py-2 text-xs text-[var(--text-muted)]">
         <p>The AI sees {describeSight({ ...sees, calendar: sees.calendar && !calendarProblem })}.</p>
         {calendarProblem ? (
-          <p className="mt-1 font-medium text-[var(--error)]">
+          <p className="mt-1 text-[var(--error)]">
             It does not get your calendar. {calendarProblem}
           </p>
         ) : null}
@@ -142,11 +157,12 @@ export const ChatSidebar = ({
       <div
         ref={logRef}
         role="log"
+        tabIndex={-1}
         aria-label="Messages"
-        className="flex flex-1 flex-col gap-3 overflow-y-auto p-4"
+        className="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4"
       >
         {messages.length === 0 && pendingQuestion === null ? (
-          <p className="text-sm leading-6 text-[var(--text-muted)]">
+          <p className="text-sm text-[var(--text-muted)]">
             Ask about your board, or ask for a change, such as &quot;Add a card to
             Backlog for booking the venue&quot;.
           </p>
@@ -155,7 +171,7 @@ export const ChatSidebar = ({
           <Fragment key={index}>
             <Message role={message.role} content={message.content} />
             {message.note ? (
-              <p className="text-xs font-medium text-[var(--error)]">{message.note}</p>
+              <p className="text-xs text-[var(--error)]">{message.note}</p>
             ) : null}
           </Fragment>
         ))}
@@ -164,14 +180,14 @@ export const ChatSidebar = ({
             <Message role="user" content={pendingQuestion} />
             <p
               role="status"
-              className="animate-pulse self-start text-sm font-medium text-[var(--text)]"
+              className="animate-pulse self-start text-sm text-[var(--text)]"
             >
               Thinking...
             </p>
           </>
         ) : null}
         {error ? (
-          <p role="alert" className="text-sm font-medium leading-6 text-[var(--error)]">
+          <p role="alert" className="text-sm text-[var(--error)]">
             {error}
           </p>
         ) : null}
@@ -197,12 +213,14 @@ export const ChatSidebar = ({
           aria-label="Message"
           placeholder="Ask about your board"
           rows={3}
-          className="w-full resize-none rounded-xl border border-[var(--line)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--text)] transition"
+          className={`${fieldClass} w-full resize-none`}
         />
         <button
+          ref={sendRef}
+          tabIndex={0}
           type="submit"
           disabled={pendingQuestion !== null || !draft.trim()}
-          className="w-full rounded-full bg-[var(--accent)] px-4 py-3 text-xs font-semibold uppercase tracking-wide text-[var(--on-accent)] transition hover:brightness-110 disabled:bg-[var(--hover)] disabled:text-[var(--text-muted)]"
+          className={`${isMain ? mainButtonClass : greyButtonClass} w-full`}
         >
           Send
         </button>

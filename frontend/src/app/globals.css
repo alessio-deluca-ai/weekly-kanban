@@ -3,20 +3,73 @@
 :root {
   color-scheme: dark;
   --background: #121212;
-  --panel: #1a1a1a;
-  --card: #262626;
-  --hover: #303030;
+  --panel: #181818;
+  --card: #1f1f1f;
+  /* A card under the mouse. */
+  --card-hover: #262626;
+  /* A button under the mouse. */
+  --hover: #2e2e2e;
   --line: #212121;
+  /* Between the days of the week and between Linear tasks. */
+  --row-line: #2a2a2a;
+  /* The dashes around the Linear tasks. */
+  --linear-line: #8a8a8a;
+  /* The edge of a quiet button. */
+  --quiet-line: #3a3a3a;
+  --scrollbar: #3a3a3a;
+  /* Only for the edge of a field: 3 to 1 on every background. */
+  --field-line: #707070;
   --text: #f2f2f2;
-  --text-muted: #c4c4c4;
-  /* Only for the main button, the selected item and the focus ring. */
+  --text-muted: #9a9a9a;
+  /* What can be clicked in the top bar. */
+  --text-soft: #bdbdbd;
+  /* Only for the main button, the name of today, the line under the open view, where a
+     card will land, and the focus ring. */
   --accent: #c6f432;
   /* Text on lime and on red. */
   --on-accent: #121212;
   --error: #ff6b6b;
-  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.4);
-  --shadow-card-hover: 0 4px 12px rgb(0 0 0 / 0.5);
   --shadow: 0 18px 40px rgb(0 0 0 / 0.6);
+}
+
+/* A touch screen, also on a computer that has a mouse as well. */
+@custom-variant touch {
+  @media (any-pointer: coarse), (hover: none) {
+    @slot;
+  }
+}
+
+/* The only sizes there are: "initial" removes every other step of Tailwind. */
+@theme {
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 2.25rem;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+
+  --spacing-*: initial;
+  --spacing-0: 0px;
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+
+  /* lg for cards, buttons and fields, 2xl for columns and panels. */
+  --radius-*: initial;
+  --radius-lg: 0.5rem;
+  --radius-2xl: 1rem;
 }
 
 @theme inline {
@@ -27,6 +80,30 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+
+/* Scrolls without a bar, so nothing takes space or moves. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* For a Safari that does not know scrollbar-color. */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background: var(--scrollbar);
+  }
 }
 
 body {
@@ -36,8 +113,14 @@ body {
   margin: 0;
 }
 
-.font-display {
-  font-family: var(--font-display), "Segoe UI", sans-serif;
+/* Its own arrow, as Safari gives a native menu a fixed, small height. The arrow is the
+   color --text-muted, which a picture cannot read. */
+.menu {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239a9a9a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 8px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
 }
 
 :focus-visible {
@@ -48,4 +131,13 @@ body {
 ::placeholder {
   color: var(--text-muted);
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

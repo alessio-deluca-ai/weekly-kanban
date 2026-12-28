@@ -1,7 +1,15 @@
 import clsx from "clsx";
+import { DueDate } from "@/components/DueDate";
 import { CloseIcon } from "@/components/icons";
+import {
+  iconButtonClass,
+  outlineButtonClass,
+  quietButtonClass,
+  selectClass,
+  strongButtonClass,
+} from "@/components/styles";
 import type { Planned, Proposal, Size } from "@/lib/api";
-import { formatDay, shortDay, weekday } from "@/lib/dates";
+import { shortDay, weekday } from "@/lib/dates";
 import type { BoardData } from "@/lib/kanban";
 import { formatMinutes, MINUTES, type Choice, type Load } from "@/lib/plan";
 import type { usePlan } from "@/lib/usePlan";
@@ -19,13 +27,6 @@ const SIZES: [Size, string][] = [
   ["large", "Large, 2 h"],
 ];
 
-const fieldClass =
-  "w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 py-1.5 text-sm text-[var(--text)] disabled:text-[var(--text-muted)]";
-const buttonClass =
-  "rounded-lg border border-[var(--text-muted)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--hover)] disabled:border-[var(--line)] disabled:text-[var(--text-muted)]";
-const mainButtonClass =
-  "rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-semibold text-[var(--on-accent)] transition hover:brightness-110 disabled:bg-[var(--hover)] disabled:text-[var(--text-muted)]";
-
 type SizeSelectProps = { title: string; size: Size; onSize: (size: Size) => void };
 
 const SizeSelect = ({ title, size, onSize }: SizeSelectProps) => (
@@ -33,7 +34,7 @@ const SizeSelect = ({ title, size, onSize }: SizeSelectProps) => (
     aria-label={`Size of ${title}`}
     value={size}
     onChange={(event) => onSize(event.target.value as Size)}
-    className={fieldClass}
+    className={selectClass}
   >
     {SIZES.map(([value, label]) => (
       <option key={value} value={value}>
@@ -59,6 +60,7 @@ type ProposalRowProps = {
   title: string;
   /** The date the card had, if it is late. */
   lateSince: string | undefined;
+  today: string;
   days: string[];
   /** The sums of the chosen day, and what was counted on it before this card. */
   load: Load | null;
@@ -76,6 +78,7 @@ const ProposalRow = ({
   choice,
   title,
   lateSince,
+  today,
   days,
   load,
   before,
@@ -90,15 +93,15 @@ const ProposalRow = ({
   return (
     <li
       data-testid={`proposal-${proposal.cardId}`}
-      className="flex flex-col gap-2 rounded-xl border border-[var(--line)] bg-[var(--card)] p-3"
+      className="flex flex-col gap-2 rounded-lg border border-[var(--line)] bg-[var(--card)] p-3"
     >
       <div>
-        <h4 className="break-words font-display text-sm font-semibold text-[var(--text)]">
+        <h4 className="break-words text-sm font-semibold text-[var(--text)]">
           {title}
         </h4>
         {lateSince ? (
-          <p className="text-xs font-semibold text-[var(--error)]">
-            Late: {formatDay(lateSince)}
+          <p className="flex">
+            <DueDate day={lateSince} today={today} />
           </p>
         ) : null}
       </div>
@@ -115,7 +118,7 @@ const ProposalRow = ({
           value={day ?? ""}
           disabled={state !== "open" || isAccepting}
           onChange={(event) => onChange({ day: event.target.value || null })}
-          className={fieldClass}
+          className={selectClass}
         >
           {days.map((value) => (
             <option key={value} value={value}>
@@ -137,10 +140,11 @@ const ProposalRow = ({
       {isTooFull && state === "open" ? (
         dayWithRoom ? (
           <button
+            tabIndex={0}
             type="button"
             disabled={isAccepting}
             onClick={() => onChange({ day: dayWithRoom })}
-            className={clsx(buttonClass, "self-start")}
+            className={clsx(outlineButtonClass, "self-start")}
           >
             Use {weekday(dayWithRoom)}
           </button>
@@ -154,20 +158,22 @@ const ProposalRow = ({
         <div className="flex gap-2">
           {day ? (
             <button
+              tabIndex={0}
               type="button"
               disabled={isRefused || isAccepting}
               onClick={() => onAccept(day)}
-              className={mainButtonClass}
+              className={strongButtonClass}
             >
               Accept
             </button>
           ) : null}
           <button
+            tabIndex={0}
             type="button"
             aria-pressed={isRefused}
             disabled={isAccepting}
             onClick={() => onChange({ isRefused: !isRefused })}
-            className={buttonClass}
+            className={isRefused ? outlineButtonClass : quietButtonClass}
           >
             {isRefused ? "Refused" : "Refuse"}
           </button>
@@ -182,7 +188,7 @@ type PlannedRowProps = { item: Planned; onSize: (size: Size) => void };
 const PlannedRow = ({ item, onSize }: PlannedRowProps) => (
   <li
     data-testid={`planned-${item.id}`}
-    className="flex flex-col gap-2 rounded-xl border border-[var(--line)] p-3"
+    className="flex flex-col gap-2 rounded-lg border border-[var(--line)] bg-[var(--card)] p-3"
   >
     <p className="break-words text-sm text-[var(--text)]">
       <span className="font-semibold">{shortDay(item.day)}:</span> {item.title}
@@ -196,42 +202,44 @@ const PlannedRow = ({ item, onSize }: PlannedRowProps) => (
 
 const WHY = { off: "switched off", unreadable: "not readable now" };
 
-/** The proposals of the AI for a week, in place of the chat. */
+/** The proposals of the AI for a week, in place of the cards without a date. On a narrow
+ * screen it is over the page. */
 export const PlanPanel = ({ plan, board, today }: PlanPanelProps) => {
   const { step, list } = plan;
   return (
     <aside
       aria-label="Plan my week"
-      className="fixed inset-y-0 right-0 z-20 flex w-full flex-col border-l border-[var(--line)] bg-[var(--panel)] shadow-[var(--shadow)] sm:w-[320px]"
+      className="no-scrollbar fixed inset-0 z-20 flex flex-col bg-[var(--panel)] sm:absolute sm:left-auto sm:w-[380px] sm:border-l sm:border-t sm:border-[var(--row-line)] xl:static xl:w-auto xl:min-h-0 xl:border-0 xl:bg-transparent"
     >
-      <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3">
-        <h2 className="font-display text-lg font-semibold text-[var(--text)]">
+      <div className="flex items-center justify-between px-4 py-2 xl:px-0 xl:pt-0">
+        <h2 className="text-base font-semibold text-[var(--text)]">
           Plan my week
         </h2>
         <button
+          tabIndex={0}
           type="button"
           onClick={plan.close}
           disabled={plan.isAsking || plan.isAccepting}
           aria-label="Close the plan"
           title="Close"
-          className="rounded-lg p-2.5 text-[var(--text-muted)] transition hover:bg-[var(--hover)] hover:text-[var(--text)]"
+          className={`${iconButtonClass} hover:text-[var(--text)]`}
         >
           <CloseIcon />
         </button>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 text-sm leading-6 text-[var(--text-muted)]">
+      <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-6 text-sm xl:px-0 text-[var(--text-muted)]">
         {step.name === "asking" ? <p role="status">The AI is planning your week...</p> : null}
         {step.name === "message" ? (
           <p
             role={step.isError ? "alert" : "status"}
-            className={clsx(step.isError && "font-medium text-[var(--error)]")}
+            className={clsx(step.isError && "text-[var(--error)]")}
           >
             {step.text}
           </p>
         ) : null}
         {step.name === "problems" ? (
           <>
-            <div role="alert" className="font-medium text-[var(--error)]">
+            <div role="alert" className="text-[var(--error)]">
               {step.problems.linear ? (
                 <p>Your Linear tasks cannot be read. {step.problems.linear}</p>
               ) : null}
@@ -241,10 +249,10 @@ export const PlanPanel = ({ plan, board, today }: PlanPanelProps) => {
             </div>
             <p>The AI was not asked yet. Without this, the sums leave something out.</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={plan.goOnWithout} className={buttonClass}>
+              <button tabIndex={0} type="button" onClick={plan.goOnWithout} className={outlineButtonClass}>
                 Go on without it
               </button>
-              <button type="button" onClick={plan.close} className={buttonClass}>
+              <button tabIndex={0} type="button" onClick={plan.close} className={outlineButtonClass}>
                 Stop
               </button>
             </div>
@@ -253,12 +261,12 @@ export const PlanPanel = ({ plan, board, today }: PlanPanelProps) => {
         {list ? (
           <>
             {list.without.linear ? (
-              <p className="font-medium text-[var(--text)]">
+              <p className="font-semibold text-[var(--text)]">
                 Planned without your Linear tasks: {WHY[list.without.linear]}.
               </p>
             ) : null}
             {list.without.calendar ? (
-              <p className="font-medium text-[var(--text)]">
+              <p className="font-semibold text-[var(--text)]">
                 Planned without your calendar: {WHY[list.without.calendar]}.
               </p>
             ) : null}
@@ -288,6 +296,7 @@ export const PlanPanel = ({ plan, board, today }: PlanPanelProps) => {
                     choice={choice}
                     title={card.title}
                     lateSince={isLate ? card.dueDate : undefined}
+                    today={today}
                     days={list.days.map(({ day }) => day)}
                     load={choice.day ? list.loads[choice.day] : null}
                     before={list.before[cardId] ?? 0}
@@ -302,7 +311,7 @@ export const PlanPanel = ({ plan, board, today }: PlanPanelProps) => {
             </ul>
             {list.planned.length > 0 ? (
               <>
-                <h3 className="font-display font-semibold text-[var(--text)]">
+                <h3 className="font-semibold text-[var(--text)]">
                   Already in this week
                 </h3>
                 <ul aria-label="Already in this week" className="flex flex-col gap-3">

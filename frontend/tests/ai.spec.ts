@@ -5,6 +5,9 @@ import {
   ask,
   card,
   dragOnto,
+  editCard,
+  openChat,
+  openCard,
   openSeedBoard,
   seedBoard,
   stored,
@@ -41,6 +44,7 @@ test.describe("what the AI sees", () => {
     });
     const cardsOnly = panel(page).getByText("The AI sees your cards.", { exact: true });
 
+    await openChat(page);
     await expect(both).toBeVisible();
     await ask(page, "With Linear");
     await expect(page.getByText("Answer 1")).toBeVisible();
@@ -72,6 +76,7 @@ test.describe("what the AI sees", () => {
       route.fulfill({ json: { isSetUp: false } })
     );
     await openSeedBoard(page);
+    await openChat(page);
     await expect(
       panel(page).getByText("The AI sees your cards.", { exact: true })
     ).toBeVisible();
@@ -136,10 +141,9 @@ test.describe("Undo", () => {
   });
 
   for (const [what, change] of [
-    ["an edit", async (page: Page) => {
-      await card(page, "card-2").getByRole("button", { name: /^edit/i }).click();
-      await card(page, "card-2").getByLabel("Title").fill("By hand");
-      await card(page, "card-2").getByRole("button", { name: "Save" }).click();
+    ["an edit", (page: Page) => editCard(page, "card-2", { Title: "By hand" })],
+    ["a move with the menu", async (page: Page) => {
+      await (await openCard(page, "card-2")).getByLabel("Column").selectOption("Done");
     }],
     ["a move", (page: Page) => dragOnto(page, card(page, "card-2"), card(page, "card-6"))],
     ["a new column title", async (page: Page) => {
@@ -148,6 +152,8 @@ test.describe("Undo", () => {
     }],
     ["a date in the week", async (page: Page) => {
       await page.getByRole("button", { name: "Week", exact: true }).click();
+      // It is over No date, where the card is.
+      await page.getByRole("button", { name: "Hide AI assistant" }).click();
       await dragOnto(
         page,
         card(page, "card-2"),

@@ -56,7 +56,7 @@ Success criteria: one command starts the app, `http://localhost:8000` shows the 
 - [x] Replace the placeholder page with the exported site
 - [x] Point Playwright at the container on port 8000
 
-The fonts come from Google at build time, so the Docker build needs internet access.
+The font comes from Google at build time, so the Docker build needs internet access.
 
 Tests:
 - [x] Vitest: existing tests pass, plus tests for card removal and moves to an empty column

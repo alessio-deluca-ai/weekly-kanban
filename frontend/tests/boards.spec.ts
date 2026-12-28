@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { card, column, openSeedBoard } from "./helpers";
+import { column, openCard, openSeedBoard, card } from "./helpers";
 
 test("creates a board, keeps its cards separate, renames and deletes it", async ({ page }) => {
   await openSeedBoard(page);
@@ -77,9 +77,9 @@ test("long names fit on a phone", async ({ page }) => {
   expect(await pageWidth()).toBe(390);
 
   await page.getByRole("link", { name }).click();
-  await expect(
-    card(page, "card-long").getByRole("button", { name: `Delete ${name}`, exact: true })
-  ).toBeInViewport({ ratio: 1 });
+  const panel = await openCard(page, "card-long");
+  await expect(panel.getByRole("button", { name: "Delete" })).toBeInViewport({ ratio: 1 });
+  expect(await panel.evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth)).toBe(0);
   expect(await pageWidth()).toBe(390);
   await page.request.delete(url);
 });

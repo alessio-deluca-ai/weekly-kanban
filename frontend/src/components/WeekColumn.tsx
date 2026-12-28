@@ -1,118 +1,118 @@
 import clsx from "clsx";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
-import type { ReactNode } from "react";
-import { CalendarEvents } from "@/components/CalendarEvents";
+import { DayName } from "@/components/DayName";
+import { BlockedNote, dropRingClass } from "@/components/DropHint";
+import { KanbanCard } from "@/components/KanbanCard";
+import { LinearGroup } from "@/components/LinearGroup";
 import type { CalendarEvent } from "@/lib/api";
-import { formatMinutes, type Load } from "@/lib/plan";
+import { NO_DATE } from "@/lib/week";
+import type { WeekPlace } from "@/lib/weekPlaces";
 
-type WeekColumnProps = {
-  /** "late", "none" or a day. */
-  place: string;
-  title: string;
-  isToday: boolean;
-  /** A strip with only its title, which still takes a drop. */
-  isNarrow: boolean;
-  /** The free and planned time, while a plan is open. */
-  load: Load | null;
-  events: CalendarEvent[];
-  count: number;
-  cardIds: string[];
-  /** Why the card being dragged cannot be dropped here, or null if it can. */
-  blocked: string | null;
-  emptyText: string;
-  children: ReactNode;
-};
-
-// The cards of a day keep the order of the board, so they never make room for another.
+// The cards keep the order of the board, so they never make room for another.
 const stayInPlace = () => null;
 
+/** The user's calendar: only text, so nothing to drag, edit or delete. */
+const EventText = ({ event }: { event: CalendarEvent }) => (
+  <li
+    data-testid="event"
+    title={event.title}
+    className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-2 text-xs text-[var(--text-muted)]"
+  >
+    <span className="font-semibold">{event.time}</span>{" "}
+    <span className="line-clamp-2 break-words">{event.title}</span>
+  </li>
+);
+
+type WeekColumnProps = WeekPlace & {
+  /** Whether the days have their hours under their name, which all make room for. */
+  hasLoads: boolean;
+  /** The column is read-only while the AI works. */
+  isLocked: boolean;
+};
+
+/** One day of the week, what is late, or what has no date. All of its height takes a card. */
 export const WeekColumn = ({
   place,
   title,
+  shortTitle,
   isToday,
-  isNarrow,
-  load,
+  lateToday,
+  cards,
+  tasks,
   events,
-  count,
-  cardIds,
+  load,
   blocked,
-  emptyText,
-  children,
+  canDrag,
+  isSearching,
+  onOpenCard,
+  hasLoads,
+  isLocked,
 }: WeekColumnProps) => {
   const { setNodeRef, isOver } = useDroppable({ id: place });
-
+  const count = cards.length + tasks.length;
+  const isNoDate = place === NO_DATE;
   return (
     <section
       ref={setNodeRef}
       aria-label={title}
       aria-current={isToday ? "date" : undefined}
+      inert={isLocked}
       data-testid={`week-${place}`}
-      className={clsx(
-        "flex min-w-0 flex-col rounded-2xl bg-[var(--panel)] p-2 transition",
-        isNarrow
-          ? "sm:overflow-hidden sm:[writing-mode:vertical-rl]"
-          : // Slim, but with room for the form while a card is edited.
-            "sm:min-w-[132px] sm:has-[form]:min-w-[208px]",
-        isOver && !blocked && "ring-2 ring-[var(--accent)]",
-        isOver && blocked && "ring-2 ring-[var(--error)]"
-      )}
+      className={clsx("flex min-w-0 flex-col", dropRingClass(isOver, blocked))}
     >
       <div
         className={clsx(
-          "flex flex-wrap items-center gap-x-1 gap-y-1 px-1",
-          isNarrow ? "sm:py-1" : "border-b-2 border-[var(--line)] pb-2"
+          "sticky top-0 z-10 bg-[var(--background)] pb-3",
+          isNoDate && "flex items-baseline gap-2",
+          hasLoads && "min-h-[64px]"
         )}
       >
-        <h3 className="flex-auto whitespace-nowrap font-display text-sm font-semibold text-[var(--text)]">
-          {title}
-        </h3>
-        <span
-          title="Cards in this column"
-          className="rounded-full bg-[var(--card)] px-2 py-0.5 text-xs font-semibold text-[var(--text)]"
-        >
-          {count}
-        </span>
-        {isToday ? (
-          <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs font-semibold text-[var(--on-accent)]">
-            Today
+        <DayName name={shortTitle} isToday={isToday} load={load} />
+        {isNoDate ? (
+          <span title="Cards without a date" className="text-sm text-[var(--text-muted)]">
+            {count || null}
           </span>
         ) : null}
+        {blocked ? <BlockedNote text={blocked} /> : null}
       </div>
-      {load ? (
-        <dl
-          className={clsx(
-            "grid grid-cols-[auto_1fr] gap-x-1 whitespace-nowrap border-b border-[var(--line)] px-1 py-1.5 text-xs",
-            load.planned > load.free
-              ? "font-semibold text-[var(--error)]"
-              : "text-[var(--text-muted)]"
-          )}
-        >
-          <dt>Free</dt>
-          <dd>{formatMinutes(load.free)}</dd>
-          <dt>Planned</dt>
-          <dd>{formatMinutes(load.planned)}</dd>
-        </dl>
+      {events.length > 0 ? (
+        <ul aria-label="Calendar" className="flex flex-col gap-2 pb-2">
+          {events.map((event, index) => (
+            <EventText key={index} event={event} />
+          ))}
+        </ul>
       ) : null}
-      {blocked ? (
-        <p className="px-1 pt-2 text-xs font-semibold text-[var(--error)]">{blocked}</p>
+      {cards.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          <SortableContext items={cards.map(({ card }) => card.id)} strategy={stayInPlace}>
+            {cards.map(({ card, column }) => (
+              <KanbanCard
+                key={card.id}
+                card={card}
+                columnTitle={column.title}
+                today={lateToday}
+                canDrag={canDrag}
+                onOpen={onOpenCard}
+              />
+            ))}
+          </SortableContext>
+        </div>
       ) : null}
-      <div
-        className={clsx(
-          "mt-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-1",
-          isNarrow && "sm:hidden"
-        )}
-      >
-        {events.length > 0 ? <CalendarEvents events={events} /> : null}
-        <SortableContext items={cardIds} strategy={stayInPlace}>
-          {children}
-        </SortableContext>
-        {count === 0 ? (
-          <p className="px-1 py-4 text-center text-sm text-[var(--text-muted)]">
-            {emptyText}
-          </p>
-        ) : null}
-      </div>
+      {tasks.length > 0 ? (
+        <div className={cards.length > 0 ? "mt-4" : events.length > 0 ? "mt-2" : undefined}>
+          <LinearGroup
+            tasks={tasks.map(({ task }) => task)}
+            columnTitle={(task) => tasks.find((item) => item.task === task)!.column.title}
+            today={lateToday}
+          />
+        </div>
+      ) : null}
+      {count === 0 && (isSearching || isNoDate) ? (
+        <p className="text-sm text-[var(--text-muted)]">
+          {isSearching ? "No matches" : "No cards"}
+        </p>
+      ) : null}
     </section>
   );
 };

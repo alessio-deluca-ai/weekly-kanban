@@ -1,20 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import clsx from "clsx";
-import {
-  DndContext,
-  DragOverlay,
-  type DragEndEvent,
-  type DragStartEvent,
-} from "@dnd-kit/core";
-import { BoardToolbar } from "@/components/BoardToolbar";
+import { BoardToolbar, SourceMessages } from "@/components/BoardToolbar";
+import { BoardView } from "@/components/BoardView";
+import { CardDetails } from "@/components/CardDetails";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { Header } from "@/components/Header";
-import { BackIcon, ChatIcon } from "@/components/icons";
-import { KanbanColumn } from "@/components/KanbanColumn";
-import { KanbanCardPreview } from "@/components/KanbanCardPreview";
+import { BackIcon } from "@/components/icons";
+import { openButtonId } from "@/components/OpenCardButton";
 import { PlanPanel } from "@/components/PlanPanel";
+import { iconButtonClass, mainButtonClass, outlineButtonClass } from "@/components/styles";
+import { ViewTabs } from "@/components/ViewTabs";
+import { WeekNavigation } from "@/components/WeekNavigation";
 import { WeekView } from "@/components/WeekView";
 import {
   ApiError,
@@ -23,17 +20,16 @@ import {
   type AIChange,
   type ChatMessage,
 } from "@/lib/api";
-import { findDropTarget } from "@/lib/dropTarget";
+import { formatDay } from "@/lib/dates";
 import { createId, moveCard, type CardFields } from "@/lib/kanban";
-import { matchColumn } from "@/lib/linearMatch";
 import { useBoard } from "@/lib/useBoard";
 import { useCalendar } from "@/lib/useCalendar";
-import { useDragSensors } from "@/lib/useDragSensors";
+import { useChatOpen } from "@/lib/useChatOpen";
 import { useLinearTasks } from "@/lib/useLinearTasks";
 import { usePlan } from "@/lib/usePlan";
 import { useToday } from "@/lib/useToday";
-import { useView } from "@/lib/useView";
-import { mondayOf } from "@/lib/week";
+import { useView, useWeekLayout } from "@/lib/useView";
+import { addDays, mondayOf } from "@/lib/week";
 
 type KanbanBoardProps = {
   boardId: number;
@@ -61,6 +57,7 @@ export const KanbanBoard = ({
   const linear = useLinearTasks(boardId, onSessionExpired);
   const today = useToday();
   const [view, setView] = useView(boardId);
+  const [layout, setLayout] = useWeekLayout(boardId);
   // No choice means the week of today, also after midnight on Sunday.
   const [chosenMonday, setChosenMonday] = useState<string | null>(null);
   const thisMonday = mondayOf(today);
@@ -76,34 +73,31 @@ export const KanbanBoard = ({
   const calendar = useCalendar(boardId, monday, onSessionExpired);
   // The chat also asks for a calendar with a problem, which may be over by now.
   const sees = { linear: linear.isOn, calendar: calendar.isOn };
+  const showWeek = (next: string) =>
+    setChosenMonday(next === thisMonday ? null : next);
   const [search, setSearch] = useState("");
-  const [isChatOpen, setIsChatOpen] = useState(() => window.innerWidth >= 1280);
+  const [isChatOpen, setIsChatOpen] = useChatOpen(boardId);
   // The board is read-only while the AI works or a change is undone, so neither
   // overwrites the other.
   const [isWaiting, setIsLocked] = useState(false);
   const isLocked = isWaiting || plan.isAsking || plan.isAccepting;
-  const [activeCardId, setActiveCardId] = useState<string | null>(null);
-
-  const sensors = useDragSensors();
-
-  const handleDragStart = (event: DragStartEvent) => {
-    setActiveCardId(event.active.id as string);
-  };
+  const [openCardId, setOpenCardId] = useState<string | null>(null);
 
   if (!board) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-sm font-medium text-[var(--text-muted)]">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-sm text-[var(--text-muted)]">
         {error === "load" ? (
           <>
             <p role="alert">Could not load your board.</p>
             <button
+              tabIndex={0}
               type="button"
               onClick={retryLoad}
-              className="rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--on-accent)] transition hover:brightness-110"
+              className={mainButtonClass}
             >
               Try again
             </button>
-            <a href="#" className="text-[var(--text)] underline">
+            <a tabIndex={0} href="#" className="text-[var(--text)] underline">
               All boards
             </a>
           </>
@@ -114,19 +108,8 @@ export const KanbanBoard = ({
     );
   }
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    setActiveCardId(null);
-
-    if (!over || active.id === over.id) {
-      return;
-    }
-
-    const columns = moveCard(
-      board.columns,
-      active.id as string,
-      over.id as string
-    );
+  const handleMoveCard = (cardId: string, overId: string) => {
+    const columns = moveCard(board.columns, cardId, overId);
     if (columns !== board.columns) {
       changeBoard({ ...board, columns });
     }
@@ -163,19 +146,15 @@ export const KanbanBoard = ({
     });
   };
 
-  const handleDeleteCard = (columnId: string, cardId: string) => {
+  const handleDeleteCard = (cardId: string) => {
     changeBoard({
       cards: Object.fromEntries(
         Object.entries(board.cards).filter(([id]) => id !== cardId)
       ),
-      columns: board.columns.map((column) =>
-        column.id === columnId
-          ? {
-              ...column,
-              cardIds: column.cardIds.filter((id) => id !== cardId),
-            }
-          : column
-      ),
+      columns: board.columns.map((column) => ({
+        ...column,
+        cardIds: column.cardIds.filter((id) => id !== cardId),
+      })),
     });
   };
 
@@ -224,158 +203,176 @@ export const KanbanBoard = ({
     setIsLocked(false);
   };
 
-  const activeCard = activeCardId ? board.cards[activeCardId] : null;
+  const handleCloseCard = () => {
+    setOpenCardId(null);
+    // Back to the card, which may have moved and so be another element now.
+    requestAnimationFrame(
+      () => openCardId && document.getElementById(openButtonId(openCardId))?.focus()
+    );
+  };
 
+  const openCard = openCardId ? board.cards[openCardId] : undefined;
   const query = search.trim().toLowerCase();
   const isFound = ({ title }: { title: string }) =>
     title.toLowerCase().includes(query);
-  const tasksIn = (columnId: string) =>
-    linear.tasks.filter(
-      (task) => matchColumn(board.columns, task.state).id === columnId
-    );
-  // Cards in the last column are finished, so they are never late.
-  const todayIn = (columnId?: string) =>
-    columnId === board.columns.at(-1)?.id ? null : today;
+  const isPlanShown = plan.isOpen && view === "week";
+  const isWeekKept = plan.isAsking || plan.list !== null;
+
+  const problem =
+    error === "save" || error === "undo" ? (
+      <p
+        role="alert"
+        className="fixed inset-x-4 bottom-6 z-30 rounded-lg border border-[var(--error)] bg-[var(--card)] px-4 py-3 text-sm text-[var(--error)] shadow-[var(--shadow)] sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2"
+      >
+        {error === "save"
+          ? "Your change could not be saved."
+          : "The change could not be undone. The board may have changed somewhere else."}{" "}
+        The board has been reloaded.
+      </p>
+    ) : null;
 
   return (
-    <div
-      className={clsx(
-        "flex min-h-dvh flex-col sm:h-dvh",
-        (isChatOpen || plan.isOpen) && "lg:pr-[320px]"
-      )}
-    >
+    <div className="flex min-h-dvh flex-col sm:h-dvh">
       <Header
         title={name}
         onLogout={onLogout}
         back={
           <a
             href="#"
+            tabIndex={0}
             aria-label="All boards"
             title="All boards"
-            className="-ml-1.5 rounded-lg p-2.5 text-[var(--text-muted)] transition hover:bg-[var(--hover)] hover:text-[var(--text)]"
+            className={`${iconButtonClass} -ml-2 hover:text-[var(--text)]`}
           >
             <BackIcon />
           </a>
         }
+        tabs={
+          <>
+            <ViewTabs view={view} onView={setView} isLocked={isWeekKept} />
+            {view === "week" ? (
+              <WeekNavigation
+                title={`${formatDay(monday)} to ${formatDay(addDays(monday, 6))}`}
+                isThisWeek={monday === thisMonday}
+                onBefore={() => showWeek(addDays(monday, -7))}
+                onAfter={() => showWeek(addDays(monday, 7))}
+                onThisWeek={() => showWeek(thisMonday)}
+                isLocked={isLocked || isWeekKept}
+                layout={layout}
+                onLayout={setLayout}
+              />
+            ) : null}
+          </>
+        }
         actions={
-          isChatOpen || plan.isOpen ? null : (
-            <button
-              type="button"
-              onClick={() => setIsChatOpen(true)}
-              className="flex items-center gap-2 rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-[var(--on-accent)] transition hover:brightness-110"
-            >
-              <ChatIcon />
-              Ask AI
-            </button>
-          )
+          <>
+            <BoardToolbar
+              search={search}
+              onSearch={setSearch}
+              linear={linear}
+              calendar={calendar}
+              isLocked={isWeekKept}
+              undoName={aiChange && !isLocked ? aiChange.name : null}
+              onUndo={() => aiChange && void handleUndo(aiChange)}
+            />
+            {isPlanShown ? null : (
+              <button
+                type="button"
+                tabIndex={0}
+                aria-expanded={isChatOpen}
+                onClick={() => setIsChatOpen(!isChatOpen)}
+                className={outlineButtonClass}
+              >
+                Ask the AI
+              </button>
+            )}
+            {view === "week" ? (
+              <button
+                type="button"
+                tabIndex={0}
+                onClick={() => plan.ask(monday, sees)}
+                // Not before it is known what is switched on, or for a week that is over.
+                disabled={
+                  linear.isSetUp === null ||
+                  calendar.isSetUp === null ||
+                  addDays(monday, 6) < today ||
+                  isLocked ||
+                  plan.list !== null
+                }
+                className={mainButtonClass}
+              >
+                Plan my week
+              </button>
+            ) : null}
+          </>
         }
       />
 
-      <main className="flex min-h-0 flex-1 flex-col">
-        <BoardToolbar
-          view={view}
-          onView={setView}
-          search={search}
-          onSearch={setSearch}
-          linear={linear}
-          calendar={calendar}
-          isLocked={plan.isAsking || plan.list !== null}
-          undoName={aiChange && !isLocked ? aiChange.name : null}
-          onUndo={() => aiChange && void handleUndo(aiChange)}
-        />
+      <SourceMessages linear={linear} calendar={calendar} />
+      <main className="relative flex min-h-0 flex-1 flex-col">
         {view === "week" ? (
           <WeekView
+            layout={layout}
             board={board}
             tasks={linear.tasks}
             isFound={isFound}
             isSearching={query !== ""}
             today={today}
             monday={monday}
-            onMonday={(next) => setChosenMonday(next === thisMonday ? null : next)}
             events={calendar.events}
             isLocked={isLocked}
             loads={plan.list?.loads ?? null}
-            onPlan={
-              // Not before it is known what is switched on.
-              linear.isSetUp === null || calendar.isSetUp === null
-                ? null
-                : () => plan.ask(monday, sees)
-            }
-            onEditCard={handleEditCard}
-            onDeleteCard={handleDeleteCard}
+            plan={plan.isOpen ? <PlanPanel plan={plan} board={board} today={today} /> : null}
+            onDate={(cardId, dueDate) => {
+              const { title, details } = board.cards[cardId];
+              handleEditCard(cardId, { title, details, dueDate });
+            }}
+            onOpenCard={setOpenCardId}
           />
         ) : (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={findDropTarget(board.columns)}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-          >
-            <section
-              aria-label="Board"
-              inert={isLocked}
-              className={clsx(
-                // Columns stack on a phone. Otherwise they share the full width, and
-                // scroll sideways once they reach their minimum width.
-                "grid flex-1 gap-3 p-4 transition-opacity",
-                "sm:min-h-0 sm:auto-cols-[minmax(208px,1fr)] sm:grid-flow-col sm:grid-rows-[minmax(0,1fr)] sm:overflow-x-auto",
-                isLocked && "opacity-75"
-              )}
-            >
-              {board.columns.map((column) => (
-                <KanbanColumn
-                  key={column.id}
-                  column={column}
-                  cards={column.cardIds
-                    .map((cardId) => board.cards[cardId])
-                    .filter(isFound)}
-                  tasks={tasksIn(column.id).filter(isFound)}
-                  today={todayIn(column.id)}
-                  isSearching={query !== ""}
-                  onRename={handleRenameColumn}
-                  onAddCard={handleAddCard}
-                  onEditCard={handleEditCard}
-                  onDeleteCard={handleDeleteCard}
-                />
-              ))}
-            </section>
-            <DragOverlay>
-              {activeCard ? (
-                <KanbanCardPreview
-                  card={activeCard}
-                  today={todayIn(
-                    board.columns.find(({ cardIds }) =>
-                      cardIds.includes(activeCard.id)
-                    )?.id
-                  )}
-                />
-              ) : null}
-            </DragOverlay>
-          </DndContext>
+          <BoardView
+            board={board}
+            tasks={linear.tasks}
+            isFound={isFound}
+            isSearching={query !== ""}
+            today={today}
+            isLocked={isLocked}
+            onMoveCard={handleMoveCard}
+            onRenameColumn={handleRenameColumn}
+            onAddCard={handleAddCard}
+            onOpenCard={setOpenCardId}
+          />
         )}
+        <ChatSidebar
+          isOpen={isChatOpen && !isPlanShown}
+          isMain={view === "board"}
+          sees={sees}
+          calendarProblem={calendar.isOn ? calendar.problem : ""}
+          onClose={() => setIsChatOpen(false)}
+          onAsk={handleAsk}
+        />
       </main>
 
-      <ChatSidebar
-        isOpen={isChatOpen && !plan.isOpen}
-        sees={sees}
-        calendarProblem={calendar.isOn ? calendar.problem : ""}
-        onClose={() => setIsChatOpen(false)}
-        onAsk={handleAsk}
-      />
-
-      {plan.isOpen ? <PlanPanel plan={plan} board={board} today={today} /> : null}
-
-      {error === "save" || error === "undo" ? (
-        <p
-          role="alert"
-          className="fixed bottom-6 left-1/2 z-30 -translate-x-1/2 rounded-xl border border-[var(--error)] bg-[var(--card)] px-5 py-3 text-sm font-medium text-[var(--error)] shadow-[var(--shadow)]"
+      {openCard ? (
+        <CardDetails
+          key={openCard.id}
+          card={openCard}
+          columns={board.columns}
+          today={today}
+          isReadOnly={plan.list !== null}
+          onEdit={handleEditCard}
+          onMove={handleMoveCard}
+          onDelete={(cardId) => {
+            handleDeleteCard(cardId);
+            handleCloseCard();
+          }}
+          onClose={handleCloseCard}
         >
-          {error === "save"
-            ? "Your change could not be saved."
-            : "The change could not be undone. The board may have changed somewhere else."}{" "}
-          The board has been reloaded.
-        </p>
-      ) : null}
+          {problem}
+        </CardDetails>
+      ) : (
+        problem
+      )}
     </div>
   );
 };
