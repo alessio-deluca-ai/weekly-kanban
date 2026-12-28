@@ -6,7 +6,9 @@ dependencies = [
     "anthropic>=2.25.0",
     "fastapi>=0.168.3",
     "httpx2>=2.18.1",
+    "icalendar>=7.3.3",
     "itsdangerous>=2.2.0",
+    "recurring-ical-events>=3.10.3",
     "uvicorn>=0.58.0",
 ]
 

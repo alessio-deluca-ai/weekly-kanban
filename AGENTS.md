@@ -9,6 +9,7 @@ This project is building a Project Management App. Key features:
 - The cards on the Kanban board can be moved with drag and drop, and edited
 - The user's open Linear tasks are shown on the boards, below the user's own cards. They are read-only: the app never changes Linear or saves the tasks. They are sent to the AI, for reading only, when the "Linear tasks" switch is on, and never when it is off
 - A board can also be shown as a week, by due date
+- The week also shows the user's Google Calendar, read-only and never saved. When the "Calendar" switch is on, the AI gets the busy hours and the free time the app worked out, never titles, places, people or notes. If the calendar cannot be read, the chat works without it and says so
 - A change by the AI can be undone until the user changes something
 - A card can have a due date. Late dates are red, except in the last column
 - There is an AI chat feature in a sidebar; the AI is able to create / edit / move one or more cards

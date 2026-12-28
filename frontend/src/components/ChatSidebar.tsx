@@ -1,16 +1,36 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import clsx from "clsx";
 import { ChatIcon, CloseIcon } from "@/components/icons";
-import { errorMessage, type ChatMessage } from "@/lib/api";
+import { errorMessage, type AISight, type ChatMessage } from "@/lib/api";
 
-type SentMessage = ChatMessage & { withLinear: boolean };
+type SentMessage = ChatMessage & {
+  /** What was switched on then, as the message may repeat it. */
+  saw: AISight;
+  note?: string;
+};
+
+const describeSight = (sees: AISight) => {
+  const parts = ["your cards"];
+  if (sees.linear) {
+    parts.push("your Linear tasks");
+  }
+  if (sees.calendar) {
+    parts.push("your busy and free hours (times only)");
+  }
+  return new Intl.ListFormat("en-GB").format(parts);
+};
 
 type ChatSidebarProps = {
   isOpen: boolean;
-  /** Whether the AI also gets the Linear tasks. */
-  seesLinear: boolean;
+  /** What is switched on for the AI, besides the cards. */
+  sees: AISight;
+  /** Why the calendar cannot be read, although it is switched on. */
+  calendarProblem: string;
   onClose: () => void;
-  onAsk: (question: string, history: ChatMessage[]) => Promise<string>;
+  onAsk: (
+    question: string,
+    history: ChatMessage[]
+  ) => Promise<{ reply: string; calendarProblem: string | null }>;
 };
 
 const Message = ({ role, content }: ChatMessage) => (
@@ -28,7 +48,8 @@ const Message = ({ role, content }: ChatMessage) => (
 
 export const ChatSidebar = ({
   isOpen,
-  seesLinear,
+  sees,
+  calendarProblem,
   onClose,
   onAsk,
 }: ChatSidebarProps) => {
@@ -54,15 +75,25 @@ export const ChatSidebar = ({
     setError("");
     setPendingQuestion(question);
     try {
-      // Messages from when the AI saw the Linear tasks may repeat them.
+      // Messages from when the AI saw more than now may repeat it.
       const history = messages
-        .filter(({ withLinear }) => seesLinear || !withLinear)
-        .map(({ role, content }) => ({ role, content }));
-      const reply = await onAsk(question, history);
+        .filter(
+          ({ saw }) =>
+            (sees.linear || !saw.linear) && (sees.calendar || !saw.calendar)
+        )
+        .map(({ role, content, saw }) => ({
+          role,
+          content,
+          ...(saw.calendar && { withCalendar: true as const }),
+        }));
+      const answer = await onAsk(question, history);
+      const note = answer.calendarProblem
+        ? `Answered without your calendar. ${answer.calendarProblem}`
+        : undefined;
       setMessages([
         ...messages,
-        { role: "user", content: question, withLinear: seesLinear },
-        { role: "assistant", content: reply, withLinear: seesLinear },
+        { role: "user", content: question, saw: sees },
+        { role: "assistant", content: answer.reply, saw: sees, note },
       ]);
     } catch (cause) {
       // Put the question back so it can be sent again.
@@ -99,9 +130,14 @@ export const ChatSidebar = ({
           <CloseIcon />
         </button>
       </div>
-      <p className="border-b border-[var(--line)] px-4 py-2 text-xs text-[var(--text-muted)]">
-        The AI sees {seesLinear ? "your cards and your Linear tasks" : "your cards"}.
-      </p>
+      <div className="border-b border-[var(--line)] px-4 py-2 text-xs text-[var(--text-muted)]">
+        <p>The AI sees {describeSight({ ...sees, calendar: sees.calendar && !calendarProblem })}.</p>
+        {calendarProblem ? (
+          <p className="mt-1 font-medium text-[var(--error)]">
+            It does not get your calendar. {calendarProblem}
+          </p>
+        ) : null}
+      </div>
 
       <div
         ref={logRef}
@@ -116,7 +152,12 @@ export const ChatSidebar = ({
           </p>
         ) : null}
         {messages.map((message, index) => (
-          <Message key={index} role={message.role} content={message.content} />
+          <Fragment key={index}>
+            <Message role={message.role} content={message.content} />
+            {message.note ? (
+              <p className="text-xs font-medium text-[var(--error)]">{message.note}</p>
+            ) : null}
+          </Fragment>
         ))}
         {pendingQuestion !== null ? (
           <>

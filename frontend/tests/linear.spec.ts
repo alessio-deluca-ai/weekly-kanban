@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   boxes,
+  calendar,
   card,
   column,
   dragOnto,
@@ -169,6 +170,9 @@ test.describe("Linear tasks on the board", () => {
     await expect(tasks(page)).toHaveCount(12);
     await toggle(page).uncheck();
     await expect(tasks(page)).toHaveCount(0);
+    // The calendar still needs the button.
+    await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
+    await calendar(page).uncheck();
     await expect(page.getByRole("button", { name: "Refresh" })).toHaveCount(0);
 
     let requests = 0;

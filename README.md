@@ -22,9 +22,9 @@ Open http://localhost:8000 and sign in with `user` and `password`.
 
 ## Week
 
-Choose "Week" at the top of a board to see its cards by due date: Late, Monday to Sunday, and No date. Drag a card to a day to set its date, or to No date to remove it. Finished cards, in the last column, are shown only on their day.
+Choose "Week" at the top of a board to see its cards by due date: Late, Monday to Sunday, and No date. Drag a card to a day to set its date, or to No date to remove it. Finished cards, in the last column, are shown only on their day. Late and No date are narrow while they are empty.
 
-![The week of a board, with invented Linear tasks](docs/week.png)
+![The week of a board, with an invented calendar and invented Linear tasks](docs/week.png)
 
 ## Linear tasks
 
@@ -40,6 +40,23 @@ The AI can only read the tasks. The line at the top of the chat always says what
 To try it without a key, set `LINEAR_DEMO=1` in `.env`. The boards then show invented tasks, with a dashed edge:
 
 ![A board with cards and invented Linear tasks](docs/linear-tasks.png)
+
+## Google Calendar
+
+Your events appear in the week, in grey at the top of each day. The app only reads them and never saves them.
+
+1. In Google Calendar on a computer, open the settings of your calendar and copy "Secret address in iCal format". Anyone with this address can read your calendar, so treat it like a password.
+2. Add it to `.env` as `GOOGLE_CALENDAR_ICS_URL=your-address` and start the app again. For several calendars, put commas between the addresses.
+
+**With the "Calendar" switch on, the hours you are busy this week and next week, and your free time per day, are sent to the Claude API with each chat message.** Never titles, places, people or notes. The switch starts on. To stop this, turn off "Calendar" at the top of the board: the events are then hidden, and nothing from the calendar is sent. Each board remembers its own switch, in this browser. To stop it everywhere, remove `GOOGLE_CALENDAR_ICS_URL` from `.env` and start the app again.
+
+Free time counts from 09:00 to 18:00 on every day. To change that, set `FREE_TIME_HOURS=08:30-17:00` in `.env`. Events marked as "free" in Google do not count as busy.
+
+If a calendar cannot be read, the chat still works, but without any calendar data, and says so.
+
+Google can take some hours to pass on a change to this address. "Refresh" shows what Google gives at that moment.
+
+`LINEAR_DEMO=1` also shows an invented calendar instead of yours.
 
 ## Undo
 

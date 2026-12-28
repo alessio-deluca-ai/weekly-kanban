@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { DueDate } from "@/components/DueDate";
 import type { LinearTask } from "@/lib/api";
 
@@ -18,12 +19,20 @@ export const LinearCard = ({ task, columnTitle, today }: LinearCardProps) => (
     draggable={false}
     title="Open in Linear"
     data-testid={`task-${task.identifier}`}
-    className="block rounded-xl border border-dashed border-[var(--text-muted)] bg-[var(--panel)] p-3 transition hover:bg-[var(--card)]"
+    className={clsx(
+      "block rounded-xl border border-dashed border-[var(--text-muted)] bg-[var(--panel)] transition hover:bg-[var(--card)]",
+      columnTitle ? "p-2" : "p-3"
+    )}
   >
     <span className="text-xs font-semibold text-[var(--text-muted)]">
       Linear {task.identifier}
     </span>
-    <h4 className="mt-0.5 break-words font-display text-[15px] font-semibold leading-snug text-[var(--text)]">
+    <h4
+      className={clsx(
+        "mt-0.5 break-words font-display font-semibold leading-snug text-[var(--text)]",
+        columnTitle ? "text-[13px]" : "text-[15px]"
+      )}
+    >
       {task.title}
     </h4>
     {columnTitle ? (

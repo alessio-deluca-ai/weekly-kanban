@@ -83,6 +83,7 @@ def test_an_answer_that_changes_nothing_is_not_a_change(client, claude, before):
         "reply": "Same.",
         "board": None,
         "previous": None,
+        "calendarProblem": None,
     }
 
 

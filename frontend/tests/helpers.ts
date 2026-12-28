@@ -58,6 +58,7 @@ export const RED = "rgb(255, 107, 107)";
 export const task = (page: Page, id: string) => page.getByTestId(`task-${id}`);
 export const tasks = (scope: Page | Locator) => scope.locator('[data-testid^="task-"]');
 export const toggle = (page: Page) => page.getByRole("switch", { name: "Linear tasks" });
+export const calendar = (page: Page) => page.getByRole("switch", { name: "Calendar" });
 export const search = (page: Page) => page.getByLabel("Search cards");
 
 export const stored = async (page: Page): Promise<BoardData> =>
@@ -80,8 +81,9 @@ export const dragOnto = async (page: Page, from: Locator, to: Locator) => {
   await page.mouse.down();
   await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 12 });
   await page.mouse.up();
-  // dnd-kit ignores clicks for 50 ms after a drop.
-  await page.waitForTimeout(100);
+  // dnd-kit ignores clicks for 50 ms after a drop, and a copy of the card covers it
+  // for 250 ms while it slides back.
+  await page.waitForTimeout(300);
 };
 
 /** An invented task, instead of the ones of the demo mode. */
@@ -100,13 +102,19 @@ export const showTasks = (page: Page, list: () => LinearTask[]) =>
   );
 
 /** Answer the next question like the AI, with the change saved on the server. */
-export const aiChanges = (page: Page, change: (board: BoardData) => void) =>
+export const aiChanges = (
+  page: Page,
+  change: (board: BoardData) => void,
+  calendarProblem: string | null = null
+) =>
   page.route("**/api/boards/1/chat", async (route) => {
     const previous = await stored(page);
     const board = structuredClone(previous);
     change(board);
     await page.request.put("/api/boards/1", { data: board });
-    await route.fulfill({ json: { reply: "Changed.", board, previous } });
+    await route.fulfill({
+      json: { reply: "Changed.", board, previous, calendarProblem },
+    });
   });
 
 export const ask = async (page: Page, question: string) => {

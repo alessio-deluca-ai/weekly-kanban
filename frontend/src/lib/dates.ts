@@ -6,6 +6,10 @@ export const localDay = (time: Date) =>
     String(time.getDate()).padStart(2, "0"),
   ].join("-");
 
+/** Such as Europe/Rome. */
+export const browserTimeZone = () =>
+  Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 /** A YYYY-MM-DD day as text, such as 28 Dec 2026. */
 export const formatDay = (day: string) => {
   const [year, month, date] = day.split("-").map(Number);
