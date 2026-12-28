@@ -18,7 +18,9 @@ Kanban boards with a weekly view and an AI assistant that can create, edit and m
 | Start | `scripts/start.sh` | `scripts/start.ps1` |
 | Stop | `scripts/stop.sh` | `scripts/stop.ps1` |
 
-Open http://localhost:8000 and sign in with `user` and `password`.
+Open http://localhost:8000 and sign in with `user` and `password`. The app can be reached only from this computer, not from other devices on your network.
+
+**To use it every day**, on Mac and Linux, set `KEEP_RUNNING=1` in `.env` and run `scripts/start.sh` again. The app then comes back by itself after a restart of the computer or of Docker, if Docker (or OrbStack) starts when you log in. `scripts/stop.sh` stops it until you start it again. Without this setting, the app is gone after a restart until you start it.
 
 ## Week
 
@@ -89,7 +91,7 @@ If the same board is open in two browser tabs, a change in one can overwrite a c
 
 ## Data
 
-The boards are kept on the `pm-data` Docker volume, so they survive restarts.
+The boards are kept on the `pm-data` Docker volume, so they survive restarts, and also `scripts/stop.sh`.
 
 ## Develop
 
