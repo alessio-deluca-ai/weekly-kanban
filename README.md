@@ -20,6 +20,19 @@ Kanban boards with an AI assistant that can create, edit and move cards. It runs
 
 Open http://localhost:8000 and sign in with `user` and `password`.
 
+## Linear board
+
+A read-only board with your open Linear tasks, next to your own boards. The app never changes anything in Linear, does not save the tasks and never sends them to the AI.
+
+1. In Linear, create a personal API key under Settings > Security & access. Read access is enough.
+2. Add it to `.env` as `LINEAR_API_KEY=your-key` and start the app again.
+
+To try it without a key, set `LINEAR_DEMO=1` in `.env`. The board then shows invented tasks:
+
+![The Linear board in demo mode, with invented tasks](docs/linear-board.png)
+
+## Data
+
 The boards are kept on the `pm-data` Docker volume, so they survive restarts.
 
 ## Develop

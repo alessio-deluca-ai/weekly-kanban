@@ -17,6 +17,25 @@ export type ChatReply = {
   board: BoardData | null;
 };
 
+export type LinearTask = {
+  identifier: string;
+  title: string;
+  url: string;
+  priorityLabel: string;
+  /** A day as YYYY-MM-DD, without a time zone. */
+  dueDate: string | null;
+};
+
+export type LinearColumn = {
+  title: string;
+  tasks: LinearTask[];
+};
+
+export type LinearBoardData = {
+  demo: boolean;
+  columns: LinearColumn[];
+};
+
 export class UnauthorizedError extends Error {}
 
 /** A request the server answered with an error. The message can be shown to the user. */
@@ -66,6 +85,9 @@ export const renameBoard = async (id: number, name: string): Promise<void> => {
 export const deleteBoard = async (id: number): Promise<void> => {
   await request(boardPath(id), { method: "DELETE" });
 };
+
+export const getLinearBoard = async (): Promise<LinearBoardData> =>
+  (await request("/api/linear", { cache: "no-store" })).json();
 
 export const getBoard = async (id: number): Promise<NamedBoard> =>
   (await request(boardPath(id))).json();

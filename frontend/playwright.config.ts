@@ -18,9 +18,10 @@ export default defineConfig({
     baseURL,
     trace: "retain-on-failure",
   },
-  // A throwaway container with no volume, so the real board is never touched.
+  // A throwaway container with no volume and invented Linear tasks, so the real board
+  // and the real tasks are never touched.
   webServer: {
-    command: `docker build -t pm .. && docker run --rm --name pm-e2e -p 127.0.0.1:8001:8000 ${isLive ? "--env-file ../.env" : ""} pm`,
+    command: `docker build -t pm .. && docker run --rm --name pm-e2e -p 127.0.0.1:8001:8000 -e LINEAR_DEMO=1 ${isLive ? "--env-file ../.env" : ""} pm`,
     url: `${baseURL}/api/health`,
     reuseExistingServer: false,
     timeout: 300_000,

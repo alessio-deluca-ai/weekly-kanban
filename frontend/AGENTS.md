@@ -13,9 +13,10 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/app/globals.css`: the color scheme as CSS variables. Use these rather than hardcoded colors
 - `src/lib/kanban.ts`: data types, `moveCard` and `createId`
 - `src/lib/dropTarget.ts`: picks the column or card a dragged card is dropped on
-- `src/lib/useBoardId.ts`: the open board, read from the page address (`#/boards/<id>`). No ID means the board list
+- `src/lib/useBoardId.ts`: the open board, read from the page address (`#/boards/<id>` or `#/linear`). Neither means the board list
 - `src/lib/api.ts`: board and chat requests. Throws `UnauthorizedError` on a 401, and `ApiError` with a message for the user on other errors
 - `src/lib/useBoard.ts`: loads one board and saves its changes, one save at a time. A failed save reloads the board
+- `src/lib/dates.ts`: days on the browser's clock, which decides if a Linear task is late
 - `src/test/board.ts`: sample board for unit tests
 - `src/components/App.tsx`: checks `/api/me`, then shows the login form, the board list or a board. Handles log out
 - `src/components/LoginForm.tsx`: sign in form, posts to `/api/login`
@@ -23,6 +24,9 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `src/components/Header.tsx`: the top bar of both pages
 - `src/components/Logo.tsx`: `public/logo.png`, cropped to its circle. The same file is the browser tab icon
 - `src/components/KanbanBoard.tsx`: the change handlers, the drag context, and the loading and error states
+- `src/components/LinearBoard.tsx`: the read-only Linear board. Loads on opening and on Refresh, never by itself. Keep it without drag, edit or chat
+- `src/components/LinearCard.tsx`: one Linear task, a link that opens it in a new tab
+- `src/components/ReadOnlyBadge.tsx`: marks the Linear board
 - `src/components/ChatSidebar.tsx`: AI chat. Keeps the messages, which are lost on refresh
 - `src/components/KanbanColumn.tsx`: drop target, title, card list, add form
 - `src/components/ColumnTitle.tsx`: editable title, saved on blur or Enter
@@ -55,7 +59,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `npm run lint`: ESLint
 - `npm run test:unit`: Vitest, files in `src/**/*.test.ts(x)`
 - `LIVE=1 npm run test:e2e`: only the tests tagged `@live`, which call the real AI and cost a little
-- `npm run test:e2e`: Playwright, files in `tests/`. Builds the image and runs it as a throwaway container on port 8001 with an empty database, so the real board is never touched. A new Playwright version needs `npx playwright install chromium`
+- `npm run test:e2e`: Playwright, files in `tests/`. Builds the image and runs it as a throwaway container on port 8001 with an empty database and invented Linear tasks, so the real board and tasks are never touched. A new Playwright version needs `npx playwright install chromium`
 
 Tests find elements through `data-testid="column-<id>"` and `data-testid="card-<id>"`.
 
