@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import clsx from "clsx";
 import { ChatIcon, CloseIcon } from "@/components/icons";
-import { ApiError, type ChatMessage } from "@/lib/api";
+import { errorMessage, type ChatMessage } from "@/lib/api";
 
 type ChatSidebarProps = {
   isOpen: boolean;
@@ -54,11 +54,7 @@ export const ChatSidebar = ({ isOpen, onClose, onAsk }: ChatSidebarProps) => {
     } catch (cause) {
       // Put the question back so it can be sent again.
       setDraft((current) => current || question);
-      setError(
-        cause instanceof ApiError
-          ? cause.message
-          : "Could not reach the server. Please try again."
-      );
+      setError(errorMessage(cause));
     } finally {
       setPendingQuestion(null);
     }

@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Header } from "@/components/Header";
 import { PencilIcon, TrashIcon } from "@/components/icons";
 import {
-  ApiError,
   createBoard,
   deleteBoard,
+  errorMessage,
   getBoards,
   renameBoard,
   UnauthorizedError,
@@ -26,6 +26,55 @@ const iconClass =
 const submitClass =
   "rounded-lg bg-[var(--secondary-purple)] px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50";
 
+type RenameFormProps = {
+  name: string;
+  onSave: (name: string) => void;
+  onCancel: () => void;
+};
+
+const RenameForm = ({ name, onSave, onCancel }: RenameFormProps) => {
+  const [draft, setDraft] = useState(name);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (draft.trim()) {
+      onSave(draft.trim());
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="flex min-w-0 flex-1 flex-col gap-3"
+    >
+      <input
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        aria-label="Board name"
+        maxLength={100}
+        autoFocus
+        className={inputClass}
+      />
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={!draft.trim()}
+          className={submitClass}
+        >
+          Save
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className={cancelClass}
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+};
+
 export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
   const [name, setName] = useState("");
@@ -34,7 +83,6 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
     id: number;
     action: "rename" | "delete";
   } | null>(null);
-  const [newName, setNewName] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,11 +92,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
         onSessionExpired();
         return;
       }
-      setError(
-        cause instanceof ApiError
-          ? cause.message
-          : "Could not reach the server. Please try again."
-      );
+      setError(errorMessage(cause));
     },
     [onSessionExpired]
   );
@@ -95,13 +139,6 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
         await load();
       }
     });
-
-  const handleRename = (event: FormEvent<HTMLFormElement>, id: number) => {
-    event.preventDefault();
-    if (newName.trim()) {
-      void change(() => renameBoard(id, newName.trim()));
-    }
-  };
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -162,35 +199,13 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                 className="flex min-h-24 items-start gap-1 rounded-xl border border-[var(--stroke)] border-t-2 border-t-[var(--accent-yellow)] bg-white p-3 shadow-[0_1px_3px_rgba(3,33,71,0.1)] transition hover:shadow-[0_4px_12px_rgba(3,33,71,0.14)]"
               >
                 {open?.id === board.id && open.action === "rename" ? (
-                  <form
-                    onSubmit={(event) => handleRename(event, board.id)}
-                    className="flex min-w-0 flex-1 flex-col gap-3"
-                  >
-                    <input
-                      value={newName}
-                      onChange={(event) => setNewName(event.target.value)}
-                      aria-label="Board name"
-                      maxLength={100}
-                      autoFocus
-                      className={inputClass}
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        type="submit"
-                        disabled={!newName.trim()}
-                        className={submitClass}
-                      >
-                        Save
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setOpen(null)}
-                        className={cancelClass}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
+                  <RenameForm
+                    name={board.name}
+                    onSave={(newName) =>
+                      change(() => renameBoard(board.id, newName))
+                    }
+                    onCancel={() => setOpen(null)}
+                  />
                 ) : open?.id === board.id ? (
                   <div className="flex min-w-0 flex-1 flex-col gap-3">
                     <p className="break-words text-sm text-[var(--navy-dark)]">
@@ -226,10 +241,7 @@ export const BoardList = ({ onLogout, onSessionExpired }: BoardListProps) => {
                     <div className="-mr-1.5 -mt-1 flex shrink-0">
                       <button
                         type="button"
-                        onClick={() => {
-                          setNewName(board.name);
-                          setOpen({ id: board.id, action: "rename" });
-                        }}
+                        onClick={() => setOpen({ id: board.id, action: "rename" })}
                         disabled={isBusy}
                         aria-label={`Rename ${board.name}`}
                         title="Rename"

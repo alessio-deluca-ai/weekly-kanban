@@ -22,6 +22,12 @@ export class UnauthorizedError extends Error {}
 /** A request the server answered with an error. The message can be shown to the user. */
 export class ApiError extends Error {}
 
+/** The message to show the user when a request fails. */
+export const errorMessage = (cause: unknown) =>
+  cause instanceof ApiError
+    ? cause.message
+    : "Could not reach the server. Please try again.";
+
 const request = async (path: string, init?: RequestInit) => {
   const response = await fetch(path, init);
   if (response.status === 401) {

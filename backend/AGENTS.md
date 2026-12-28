@@ -9,7 +9,7 @@ FastAPI app, managed by uv. Serves the API under `/api` and the static site at `
 - `app/board.py`: board models, validation and the `/api/boards` routes: list, create, read, save, rename and delete. A board the user does not own gives a 404
 - `app/db.py`: SQLite access. `DATABASE_PATH` sets the file, `pm.db` in the working directory by default. See `docs/DATABASE.md`
 - `app/chat.py`: `/api/boards/{id}/chat`. Sends the AI that board, history and question, then checks and saves any updated board. The AI cannot delete cards
-- `app/ai.py`: calls the AI model through OpenRouter, using Structured Outputs. Raises `AIError` with a message safe to show the user
+- `app/ai.py`: calls the Claude API, using Structured Outputs. Holds the model name and the longest answer allowed. Raises `AIError` with a message safe to show the user
 - `app/seed_board.json`: the demo board given to a new user
 - `tests/`: pytest
 
@@ -23,7 +23,7 @@ Run from `backend/`:
 
 - `uv sync`: install dependencies
 - `uv run pytest`: run the tests, without the live AI tests
-- `uv run --env-file ../.env pytest -m live`: run the live AI tests. These call OpenRouter and cost a little
+- `uv run --env-file ../.env pytest -m live`: run the live AI tests. These call the Claude API and cost a little
 - `uv run uvicorn app.main:app --reload`: development server on port 8000
 
 The `Dockerfile` is in the project root. To run the container, see `scripts/`.

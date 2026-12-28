@@ -9,7 +9,7 @@ from app import db
 from app.board import Board
 from app.chat import INSTRUCTIONS, AIAnswer, from_ai_board, to_ai_board
 from app.main import app
-from conftest import BOARD, completion, get_board
+from conftest import BOARD, api_error, completion, get_board
 
 CHAT = f"{BOARD}/chat"
 
@@ -18,7 +18,7 @@ AI_SEED = to_ai_board(Board(**SEED)).model_dump()
 
 
 @pytest.fixture
-def ai_says(openrouter):
+def ai_says(claude):
     """Set the AI's raw output, and return the list of requests it receives."""
 
     def use(content):
@@ -28,7 +28,7 @@ def ai_says(openrouter):
             requests.append(json.loads(request.content))
             return httpx2.Response(200, json=completion(content))
 
-        openrouter(handler)
+        claude(handler)
         return requests
 
     return use
@@ -70,10 +70,11 @@ def test_ai_receives_board_history_and_question(client, ai_says):
     ]
     client.post(CHAT, json={"question": "What next?", "history": history})
 
-    system, *rest = requests[0]["messages"]
-    assert system["role"] == "system"
-    assert json.loads(system["content"].removeprefix(INSTRUCTIONS)) == AI_SEED
-    assert rest == [*history, {"role": "user", "content": "What next?"}]
+    system = requests[0]["system"]
+    assert system.startswith(INSTRUCTIONS)
+    assert json.loads(system.removeprefix(INSTRUCTIONS)) == AI_SEED
+    question = {"role": "user", "content": "What next?"}
+    assert requests[0]["messages"] == [*history, question]
 
 
 @pytest.mark.parametrize("new_id", [None, "card-made-up"])
@@ -199,7 +200,7 @@ def test_malformed_output_changes_nothing(client, ai_says, content):
     assert get_board(client) == SEED
 
 
-def test_change_made_while_the_ai_works_is_kept(client, openrouter):
+def test_change_made_while_the_ai_works_is_kept(client, claude):
     changed = copy.deepcopy(SEED)
     changed["cards"]["card-1"]["title"] = "Changed by the user"
     ai_board = copy.deepcopy(AI_SEED)
@@ -209,7 +210,7 @@ def test_change_made_while_the_ai_works_is_kept(client, openrouter):
         assert client.put(BOARD, json=changed).status_code == 204
         return httpx2.Response(200, json=completion(answer(ai_board)))
 
-    openrouter(handler)
+    claude(handler)
     response = ask(client)
     assert response.status_code == 409
     assert "board changed" in response.json()["detail"]
@@ -227,7 +228,7 @@ def test_chat_changes_only_its_own_board(client, ai_says):
     assert get_board(client, second) == response.json()["board"]
     assert len(response.json()["board"]["cards"]) == 1
     assert get_board(client) == SEED
-    assert "Align roadmap themes" not in requests[0]["messages"][0]["content"]
+    assert "Align roadmap themes" not in requests[0]["system"]
 
 
 def test_chat_on_an_unknown_board(client, ai_says):
@@ -237,11 +238,65 @@ def test_chat_on_an_unknown_board(client, ai_says):
     assert requests == []
 
 
-def test_ai_failure_changes_nothing(client, openrouter):
-    openrouter(lambda request: httpx2.Response(500))
+def test_ai_failure_changes_nothing(client, claude):
+    claude(lambda request: httpx2.Response(500))
     response = ask(client)
     assert response.status_code == 502
     assert response.json() == {"detail": "The AI request failed with status 500"}
+    assert get_board(client) == SEED
+
+
+def renamed_board():
+    """A valid change, which must not be saved when the AI's answer is unusable."""
+    board = copy.deepcopy(AI_SEED)
+    board["columns"][0]["title"] = "Changed by the AI"
+    return answer(board)
+
+
+@pytest.mark.parametrize(
+    ("stop_reason", "error"),
+    [
+        ("max_tokens", "cut off"),
+        ("refusal", "refused"),
+        ("schema_enforcement_failed", "wrong format"),
+    ],
+)
+def test_unusable_answer_changes_nothing(client, claude, stop_reason, error):
+    body = completion(renamed_board(), stop_reason)
+    claude(lambda request: httpx2.Response(200, json=body))
+    response = ask(client)
+    assert response.status_code == 502
+    assert error in response.json()["detail"]
+    assert get_board(client) == SEED
+
+
+@pytest.mark.parametrize(
+    ("failure", "error"),
+    [
+        (api_error(402, "billing_error"), "no credit left"),
+        (api_error(429, "rate_limit_error"), "too many requests"),
+        (httpx2.ReadTimeout("Too slow"), "took too long"),
+        (httpx2.ConnectError("No network"), "could not be reached"),
+    ],
+)
+def test_failed_request_changes_nothing(client, claude, failure, error):
+    def handler(request):
+        if isinstance(failure, Exception):
+            raise failure
+        return failure
+
+    claude(handler)
+    response = ask(client)
+    assert response.status_code == 502
+    assert error in response.json()["detail"]
+    assert get_board(client) == SEED
+
+
+def test_missing_key_changes_nothing(client, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    response = ask(client)
+    assert response.status_code == 502
+    assert response.json() == {"detail": "ANTHROPIC_API_KEY is not set"}
     assert get_board(client) == SEED
 
 

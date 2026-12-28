@@ -133,10 +133,10 @@ Success criteria: every board change survives a refresh and a container restart.
 
 ## Part 8: AI connectivity
 
-Requires `.env` with `OPENROUTER_API_KEY` in the project root (the user will add it).
+Requires `.env` with `ANTHROPIC_API_KEY` in the project root (the user will add it).
 
 - [x] Pass `.env` to the container at run time, never copying it into the image
-- [x] Add an AI module that calls OpenRouter with `openai/gpt-oss-120b`
+- [x] Add an AI module that calls the Claude API
 - [x] Return a clear error if the key is missing or the call fails
 
 Tests:
@@ -150,7 +150,7 @@ Success criteria: the live test passes from inside the container.
 - [x] Add `POST /api/chat`, taking the question and conversation history
 - [x] Send the AI the current board, the history and the question
 - [x] Use Structured Outputs: `reply` (text) and `board` (a full updated board, or null)
-- [x] Set OpenRouter's `require_parameters` so that only providers supporting Structured Outputs are used
+- [x] Refuse an answer that was cut off, declined or does not match the schema
 - [x] Give new AI-created cards an ID on the backend
 - [x] Validate the AI's board with the Part 6 rules and save it only if valid. Otherwise keep the stored board and return an error
 - [x] Treat an AI board that leaves out an existing card as invalid, so the AI cannot delete cards

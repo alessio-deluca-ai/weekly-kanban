@@ -82,6 +82,15 @@ def test_delete_removes_only_that_board(client):
     assert client.delete(second).status_code == 404
 
 
+def test_id_too_big_for_the_database_is_not_found(client):
+    url = f"/api/boards/{2**63}"
+    assert client.get(url).status_code == 404
+    assert client.put(url, json=SEED).status_code == 404
+    assert client.patch(url, json={"name": "A"}).status_code == 404
+    assert client.delete(url).status_code == 404
+    assert client.post(f"{url}/chat", json={"question": "Hi"}).status_code == 404
+
+
 def test_deleted_id_is_not_reused(client):
     first = create(client, "First")["id"]
     client.delete(f"/api/boards/{first}")

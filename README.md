@@ -5,10 +5,10 @@ Kanban boards with an AI assistant that can create, edit and move cards. It runs
 ## Setup
 
 1. Install Docker and start it.
-2. Create `.env` in this folder with your [OpenRouter](https://openrouter.ai) key:
+2. Copy `.env.example` to `.env` and put in your [Claude API key](https://platform.claude.com/settings/keys):
 
    ```
-   OPENROUTER_API_KEY=your-key-here
+   ANTHROPIC_API_KEY=your-key-here
    ```
 
 ## Run
