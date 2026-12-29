@@ -57,8 +57,8 @@ Wait a few seconds, open http://localhost:8000, sign in with `user` and `passwor
 ## Known limits
 
 - The same board open in two tabs: a change in one can overwrite a change made in the other.
-- Very big boards: the AI writes the whole board again for each change, so the chat gets slow and then stops. In a test one change took 10 seconds with 50 cards and 36 seconds with 200, and failed with 300, or sooner with long details. The board then stays as it was.
-- Text in a card can give the AI orders. In a test, a card with a hidden order made the chat change a second card without saying so. Don't paste text you don't trust into a card before you use the chat. "Undo AI change" brings the board back.
+- Very big boards: the AI writes the whole board again for each change, so the chat gets slow and then stops. In a test one change took 10 seconds with 50 cards and 36 seconds with 200, and failed with 300. Long details probably make that sooner. The board then stays as it was.
+- Text in a card can give the AI orders. In a test, one crafted card did this every time: the chat changed a second card without saying so. The same text in a Linear title did nothing, in 10 tries. Don't paste text you don't trust into a card, and check the board after each answer: "Undo AI change" works only until you change something else or leave the page.
 - The AI sometimes says it changed something when it did not. The board shows what is true.
 - It is made for one person on one computer. The sign-in is fixed, so do not put it on the internet.
 
