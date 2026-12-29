@@ -5,13 +5,13 @@ Setup, daily use and all details of the app. The short version is in the [README
 ## Setup
 
 1. Install Docker and start it.
-2. Copy `.env.example` to `.env` and put in your [Claude API key](https://platform.claude.com/settings/keys):
+2. Copy `.env.example` to `.env`. For the AI, put in your [Claude API key](https://platform.claude.com/settings/keys):
 
    ```
    ANTHROPIC_API_KEY=your-key-here
    ```
 
-   Without a key everything works except the AI chat and "Plan my week".
+   Without a key, leave it empty: everything works except the AI chat and "Plan my week". To see invented Linear tasks and an invented calendar, set `LINEAR_DEMO=1`.
 
 ## Run
 
@@ -19,6 +19,8 @@ Setup, daily use and all details of the app. The short version is in the [README
 | --- | --- | --- |
 | Start | `scripts/start.sh` | `scripts/start.ps1` |
 | Stop | `scripts/stop.sh` | `scripts/stop.ps1` |
+
+The Windows scripts are not tested yet. The start script replaces any container called `pm`.
 
 Open http://localhost:8000 and sign in with `user` and `password`. The app can be reached only from this computer, not from other devices on your network.
 

@@ -6,6 +6,8 @@ A Kanban board that puts your own tasks, Linear and Google Calendar in one week,
 
 ## What it does
 
+Click a picture to see it larger.
+
 | | |
 | --- | --- |
 | **One week for everything.** Your cards, Linear tasks and calendar events, day by day. Drag a card to a day to give it a date. | <img src="docs/week.png" width="420" alt="A week with cards, Linear tasks and calendar events"> |
@@ -33,7 +35,7 @@ Never the titles, places, people or notes of your calendar events.
 
 ## Try it
 
-You need [Docker](https://docs.docker.com/get-started/get-docker/), started, and Mac or Linux. No keys: the Linear tasks and the calendar are invented.
+You need [Docker](https://docs.docker.com/get-started/get-docker/), started, and Mac or Linux. The boards and the week need no keys: the Linear tasks and the calendar are invented. The AI needs a key, see below.
 
 ```sh
 git clone https://github.com/alessio-deluca-ai/pm.git && cd pm
@@ -41,9 +43,9 @@ echo "LINEAR_DEMO=1" > .env
 scripts/start.sh
 ```
 
-Open http://localhost:8000, sign in with `user` and `password`, open "My board" and choose "Week". `scripts/stop.sh` stops the app.
+Wait a few seconds, open http://localhost:8000, sign in with `user` and `password`, open "My board" and choose "Week". The sample cards have no date yet: drag one to a day. `scripts/stop.sh` stops the app.
 
-**The chat and "Plan my week" need a [Claude API key](https://platform.claude.com/settings/keys)**, which costs a little per question. Add `ANTHROPIC_API_KEY=your-key` to `.env` and start again. For your own Linear and calendar, for Windows and for all details, see the [guide](docs/GUIDE.md).
+**The chat and "Plan my week" need a [Claude API key](https://platform.claude.com/settings/keys)**, which costs a little per question. Add `ANTHROPIC_API_KEY=your-key` to `.env` and run `scripts/start.sh` again. For your own Linear and calendar, for Windows (its scripts are not tested yet) and for all details, see the [guide](docs/GUIDE.md).
 
 ## How it was built
 

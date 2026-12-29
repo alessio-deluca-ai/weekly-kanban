@@ -99,10 +99,13 @@ const takeStills = async (browser) => {
 const takeChat = async (browser) => {
   const page = await openPage(browser, { width: 1440, height: 820 });
   await page.getByRole("button", { name: "Ask the AI" }).click();
-  const question = "Move the oven repair to Done, and add a card to call the coffee supplier tomorrow.";
+  const question = "Move the oven repair to Done, and add a card to Discovery to call the coffee supplier tomorrow.";
   await page.getByLabel("Message", { exact: true }).fill(question);
   await button(page, "Send").click();
   await expect(button(page, "Undo AI change")).toBeVisible({ timeout: 60_000 });
+  const discovery = page.getByTestId("column-col-discovery").locator('[data-testid^="card-"]');
+  await expect(discovery).toHaveCount(2);
+  await expect(discovery.last()).toContainText(/coffee supplier/i);
   await picture(page, "chat.png");
   await page.context().close();
 };
