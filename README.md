@@ -1,6 +1,6 @@
-A Kanban board that puts your own tasks, Linear and Google Calendar in one week, with an AI that proposes and never decides.
+A Kanban board that puts your own tasks, Linear and Google Calendar in one week, with an AI that plans your week and lets you decide.
 
-![Plan my week: the AI proposes a day for each card, one proposal is accepted and one is refused](docs/plan.gif)
+![Plan my week: the AI plans the week and lets you decide. One proposal is accepted and one is refused](docs/plan.gif)
 
 "Plan my week" with invented data: one proposal accepted, one refused. The wait for the AI is shortened.
 
