@@ -83,6 +83,7 @@ NextJS 16 (App Router), React 19, TypeScript, Tailwind CSS 4, dnd-kit for drag a
 - `npm run dev`: development server on port 3000. Forwards `/api` to a backend on port 8000, so start the app or the backend first
 - `npm run build`: static export to `out/`
 - `npm run lint`: ESLint
+- `node pictures/take.mjs`: takes the pictures of the README and the guide again, with invented data. Needs Docker, ffmpeg and the key in `../.env`, asks the real AI, and costs a little
 - `npm run test:unit`: Vitest, files in `src/**/*.test.ts(x)`
 - `LIVE=1 npm run test:e2e`: only the tests tagged `@live`, which call the real AI and cost a little
 - `npm run test:e2e`: Playwright, files in `tests/`, in Chromium and in WebKit, the engine of Safari. `--project=webkit` runs only one. The week opens as columns, and the projects `chromium-list` and `webkit-list` run the tests that use it again as a list. Builds the image and runs it as a throwaway container on port 8001 with an empty database and invented Linear tasks, so the real board and tasks are never touched. To run two parts at the same time, give each its own `E2E_PORT` and `--output`, and use `--shard`. A new Playwright version needs `npx playwright install chromium webkit`
