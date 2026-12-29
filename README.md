@@ -1,98 +1,65 @@
-# Project Management MVP
+A Kanban board that puts your own tasks, Linear and Google Calendar in one week, with an AI that proposes and never decides.
 
-Kanban boards with a weekly view and an AI assistant that can create, edit and move cards. It runs locally in one Docker container.
+![Plan my week: the AI proposes a day for each card, one proposal is accepted and one is refused](docs/plan.gif)
 
-## Setup
+"Plan my week" with invented data: one proposal accepted, one refused. The wait for the AI is shortened.
 
-1. Install Docker and start it.
-2. Copy `.env.example` to `.env` and put in your [Claude API key](https://platform.claude.com/settings/keys):
+## What it does
 
-   ```
-   ANTHROPIC_API_KEY=your-key-here
-   ```
+| | |
+| --- | --- |
+| **One week for everything.** Your cards, Linear tasks and calendar events, day by day. Drag a card to a day to give it a date. | <img src="docs/week.png" width="420" alt="A week with cards, Linear tasks and calendar events"> |
+| **Boards with your Linear tasks.** They appear below your own cards, in the column that matches their status. Read-only: the app never changes Linear. | <img src="docs/board.png" width="420" alt="A board with cards and Linear tasks"> |
+| **A plan you can check.** The AI suggests a day, a size and a reason. The app, not the AI, does the sums and says when a day is too full. | <img src="docs/plan.png" width="420" alt="The proposals next to the free and planned hours of each day"> |
+| **A chat that changes cards when you ask.** "Undo AI change" brings the board back. | <img src="docs/chat.png" width="420" alt="The chat after the AI moved one card and added another"> |
 
-## Run
+## What the AI can and can't do
 
-| | Mac and Linux | Windows PowerShell |
+- **In "Plan my week" it only proposes.** A date changes when you press Accept, one card at a time.
+- **In the chat it does what you ask, at once:** create, edit and move cards, set dates, rename columns. You can undo it until you change something else or leave the page.
+- **It can't** delete cards, or change Linear or your calendar.
+- It can be wrong, so look at what it changed.
+
+What is sent to the Claude API, and only when you use the chat or "Plan my week":
+
+| | Chat | Plan my week |
 | --- | --- | --- |
-| Start | `scripts/start.sh` | `scripts/start.ps1` |
-| Stop | `scripts/stop.sh` | `scripts/stop.ps1` |
+| Your cards | The whole open board | The cards to plan with their details, and the titles and days of those already in that week |
+| Linear, if switched on | ID, title, status, priority and date of your open tasks | IDs, titles and days of the tasks in that week |
+| Calendar, if switched on | Busy hours and free time | Free time per day |
+| The conversation | Your question and the earlier messages | Nothing |
 
-Open http://localhost:8000 and sign in with `user` and `password`. The app can be reached only from this computer, not from other devices on your network.
+Never the titles, places, people or notes of your calendar events.
 
-**To use it every day**, on Mac and Linux, set `KEEP_RUNNING=1` in `.env` and run `scripts/start.sh` again. The app then comes back by itself after a restart of the computer or of Docker, if Docker (or OrbStack) starts when you log in. `scripts/stop.sh` stops it until you start it again. Without this setting, the app is gone after a restart until you start it.
+## Try it
 
-## Week
+You need [Docker](https://docs.docker.com/get-started/get-docker/), started, and Mac or Linux. No keys: the Linear tasks and the calendar are invented.
 
-Choose "Week" at the top of a board to see its cards by day. The switch next to the dates shows the days side by side ("Columns") or below each other ("List"), remembered for each board. "Late" is first, only if something is late, and "No date" is on the right. Drag a card to a day to set its date, or to No date to remove it. Finished cards, in the last column, are shown only on their day.
+```sh
+git clone https://github.com/alessio-deluca-ai/pm.git && cd pm
+echo "LINEAR_DEMO=1" > .env
+scripts/start.sh
+```
 
-A click on a card opens its details. The date and the column there do the same as dragging, also on a phone and with the keyboard: choose the last column to mark a card as done.
+Open http://localhost:8000, sign in with `user` and `password`, open "My board" and choose "Week". `scripts/stop.sh` stops the app.
 
-![The week as columns, with an invented calendar and invented Linear tasks](docs/week.png)
+**The chat and "Plan my week" need a [Claude API key](https://platform.claude.com/settings/keys)**, which costs a little per question. Add `ANTHROPIC_API_KEY=your-key` to `.env` and start again. For your own Linear and calendar, for Windows and for all details, see the [guide](docs/GUIDE.md).
 
-![The same week as a list](docs/week-list.png)
+## How it was built
 
-## Plan my week
-
-"Plan my week" in the Week view asks the AI for a day for each of your cards that is late or has no date, except in the last column. It plans the week on the screen, from today on, Saturday and Sunday included.
-
-![The proposals for a week, with invented data](docs/plan.png)
-
-- **You decide.** Nothing changes until you press Accept, which sets the date of that one card. You can also refuse, or choose another day. "Undo plan" brings back all dates from before you opened the list, until you change something else or leave the page.
-- **The app does the sums.** A small card counts as 30 minutes, a medium one as 1 hour and a large one as 2 hours. Next to each day you see its free and planned hours. Each proposal says the same for its card, such as "Thu: 4 h free, this takes 1 h". One that goes over the free time is marked "Doesn't fit", with a button for the first day in that week that has room, or "No room left this week". If you change a size, the sums are done again. Sizes are not saved.
-- **What is sent to the Claude API** when you press the button: the titles and details of the cards to plan, the titles and days of the cards and Linear tasks that already have a day in that week, and the free time of each day. Never your calendar events.
-- **Switched off or not readable.** With "Linear" or "Calendar" switched off, the plan is made without them and says so. If one is on but cannot be read, you choose to go on without it or to stop.
-
-The reasons are the AI's own words and can be wrong. They are only about the card: the app removes a reason that talks about free time or hours, so some proposals have none.
-
-## Linear tasks
-
-Your open Linear tasks appear on your boards, below your own cards, in the column that matches their status. Each one is a link to Linear. The app never changes anything in Linear and does not save the tasks.
-
-1. In Linear, create a personal API key under Settings > Security & access. Read access is enough.
-2. Add it to `.env` as `LINEAR_API_KEY=your-key` and start the app again.
-
-**With the "Linear" switch on, your open Linear tasks (ID, title, status, priority and due date) are sent to the Claude API with each chat message.** "Plan my week" sends the titles and days of those in that week. The switch starts on. To stop this, turn off "Linear" at the top of the board: the tasks are then hidden, and nothing from Linear is sent, including earlier chat messages that may repeat them. Each board remembers its own switch, in this browser, so turn it off on every board where you want this. To stop it everywhere, remove `LINEAR_API_KEY` from `.env` and start the app again.
-
-The AI can only read the tasks. The line at the top of the chat always says what it sees.
-
-To open a task in the Linear desktop app instead of a browser tab, set `LINEAR_OPEN_IN_APP=1` in `.env` and start the app again. The Linear app must be installed: without it, a click does nothing or shows a message of the browser.
-
-To try it without a key, set `LINEAR_DEMO=1` in `.env`. The boards then show invented tasks, inside a dashed line:
-
-![A board with cards and invented Linear tasks](docs/linear-tasks.png)
-
-## Google Calendar
-
-Your events appear in the week, in grey at the top of each day. The app only reads them and never saves them.
-
-1. In Google Calendar on a computer, open the settings of your calendar and copy "Secret address in iCal format". Anyone with this address can read your calendar, so treat it like a password.
-2. Add it to `.env` as `GOOGLE_CALENDAR_ICS_URL=your-address` and start the app again. For several calendars, put commas between the addresses.
-
-**With the "Calendar" switch on, the hours you are busy this week and next week, and your free time per day, are sent to the Claude API with each chat message.** "Plan my week" sends the free time of that week. Never titles, places, people or notes. The switch starts on. To stop this, turn off "Calendar" at the top of the board: the events are then hidden, and nothing from the calendar is sent. Each board remembers its own switch, in this browser. To stop it everywhere, remove `GOOGLE_CALENDAR_ICS_URL` from `.env` and start the app again.
-
-Free time counts from 09:00 to 18:00 on every day. To change that, set `FREE_TIME_HOURS=08:30-17:00` in `.env`. Events marked as "free" in Google do not count as busy.
-
-If a calendar cannot be read, the chat still works, but without any calendar data, and says so.
-
-Google can take some hours to pass on a change to this address. "Refresh" shows what Google gives at that moment.
-
-`LINEAR_DEMO=1` also shows an invented calendar instead of yours.
-
-## Undo
-
-After you delete a card, "Card deleted" has an "Undo" button for 10 seconds. It puts the card back in its place, with its date and details, and keeps what else you changed on this page. If the board changed somewhere else, such as in another browser tab, it changes nothing and says so.
-
-After the AI changes a board, "Undo AI change" brings it back exactly as it was. It is offered until you change something yourself or leave the page.
+- **From the course:** the starting point is [ed-donner/pm](https://github.com/ed-donner/pm), from Ed Donner's course [AI Coder](https://edwarddonner.com/2026/02/17/ai-coder-vibe-coder-to-agentic-engineer/): a Kanban demo that ran only in the browser, the brief for the app with sign-in, database, Docker and AI chat, and the outline of the plan. Thank you, Ed.
+- **Mine:** everything after his three commits. First the app of the brief, then what the brief does not ask for: several boards, due dates, the week, Linear, Google Calendar, "Plan my week", undo and the look.
+- **With Claude Code:** it wrote the code. I decided what to build, and what to keep.
+- **Tests, all passed on 29 December 2026:** 298 for the backend, 94 for the frontend, 570 in real browsers (Chromium and WebKit, the engine of Safari), and 18 that ask the real AI.
 
 ## Known limits
 
-If the same board is open in two browser tabs, a change in one can overwrite a change made in the other.
+- The same board open in two tabs: a change in one can overwrite a change made in the other.
+- Very big boards: the AI writes the whole board again for each change, so the chat gets slow and then stops. In a test one change took 10 seconds with 50 cards and 36 seconds with 200, and failed with 300, or sooner with long details. The board then stays as it was.
+- Text in a card can give the AI orders. In a test, a card with a hidden order made the chat change a second card without saying so. Don't paste text you don't trust into a card before you use the chat. "Undo AI change" brings the board back.
+- The AI sometimes says it changed something when it did not. The board shows what is true.
+- It is made for one person on one computer. The sign-in is fixed, so do not put it on the internet.
 
-## Data
+## Licence
 
-The boards are kept on the `pm-data` Docker volume, so they survive restarts, and also `scripts/stop.sh`.
-
-## Develop
-
-See `backend/AGENTS.md` and `frontend/AGENTS.md` for the code and tests, and `docs/` for the plan and database design.
+None yet. The course code it starts from has no licence, so please ask before you reuse this code.
